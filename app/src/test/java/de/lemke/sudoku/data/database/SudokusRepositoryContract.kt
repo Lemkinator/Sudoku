@@ -486,6 +486,74 @@ abstract class SudokusRepositoryContract {
         }
 
     @Test
+    fun `observeRecentlyUpdatedNormalSummary emits null, then each newer normal sudoku`() =
+        runTest {
+            repository.saveSudoku(sudoku(mode = GameMode.Level(1)))
+
+            repository.observeRecentlyUpdatedNormalSummary().test {
+                awaitItem().shouldBeNull()
+
+                val older = sudoku(updated = LocalDateTime.now().minusDays(1))
+                repository.saveSudoku(older)
+                awaitItem()?.info?.id shouldBe older.info.id
+
+                val newer = sudoku(updated = LocalDateTime.now())
+                repository.saveSudoku(newer)
+                awaitItem()?.info?.id shouldBe newer.info.id
+            }
+        }
+
+    @Test
+    fun `observeRecentlyUpdatedNormalSummary emits null again after the sudoku is deleted`() =
+        runTest {
+            val saved = sudoku()
+            repository.saveSudoku(saved)
+
+            repository.observeRecentlyUpdatedNormalSummary().test {
+                awaitItem()?.info?.id shouldBe saved.info.id
+
+                repository.deleteSudokus(listOf(saved.info.id))
+
+                awaitItem().shouldBeNull()
+            }
+        }
+
+    @Test
+    fun `observeDailyCompleted follows the daily of the day from open to completed`() =
+        runTest {
+            val day = LocalDateTime.of(2026, 11, 3, 8, 0)
+            val open = testSudoku(mode = GameMode.Daily(day.toLocalDate()), created = day)
+
+            repository.observeDailyCompleted(day.toLocalDate()).test {
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(open)
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(testSudoku(mode = GameMode.Daily(day.toLocalDate()), created = day, completed = true))
+                awaitItem() shouldBe true
+            }
+        }
+
+    @Test
+    fun `observeDailyCompleted ignores a completed daily of another day and a completed normal game`() =
+        runTest {
+            val day = LocalDateTime.of(2026, 11, 3, 8, 0)
+
+            repository.observeDailyCompleted(day.toLocalDate()).test {
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(
+                    testSudoku(mode = GameMode.Daily(day.toLocalDate().minusDays(1)), created = day.minusDays(1), completed = true),
+                )
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(testSudoku(created = day, completed = true))
+                awaitItem() shouldBe false
+            }
+        }
+
+    @Test
     fun `observeAllNormalSudokus only emits normal-mode sudokus`() =
         runTest {
             repository.observeNormalSummaries().test {

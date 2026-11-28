@@ -71,6 +71,7 @@ class FakeSudokusRepository : SudokusRepository {
     var beforeGetMaxSudokuLevel: suspend () -> Unit = {}
     var beforeGetCompletedSummaries: suspend () -> Unit = {}
     var beforeGetRecentlyUpdatedNormalSummary: suspend () -> Unit = {}
+    var beforeObserveRecentlyUpdatedNormalSummary: suspend () -> Unit = {}
     var saveFailure: Throwable? = null
 
     /** Stores [sudokus] without recording a save. */
@@ -86,6 +87,26 @@ class FakeSudokusRepository : SudokusRepository {
     override fun observeDailySummaries(): Flow<List<GameSummary>> = observe { it.dailies() }
 
     override fun observeLevelSummaries(size: SudokuSize): Flow<List<GameSummary>> = observe { it.levels(size) }
+
+    override fun observeRecentlyUpdatedNormalSummary(): Flow<GameSummary?> =
+        table
+            .map { current ->
+                current.games
+                    .normal()
+                    .maxByOrNull { it.sudoku.info.updated }
+                    ?.sudoku
+                    ?.summary()
+            }.onStart { beforeObserveRecentlyUpdatedNormalSummary() }
+            .tracked()
+
+    override fun observeDailyCompleted(date: LocalDate): Flow<Boolean> =
+        table
+            .map { current ->
+                current.games
+                    .dailies()
+                    .summaries()
+                    .any { it.completed && it.info.dailyDate == date }
+            }.tracked()
 
     override suspend fun getCompletedSummaries(): List<GameSummary> {
         beforeGetCompletedSummaries()
@@ -160,11 +181,12 @@ class FakeSudokusRepository : SudokusRepository {
         return id == other.id || sameLevel || sameDailyDate
     }
 
-    private fun observe(query: (List<Stored>) -> List<Stored>): Flow<List<GameSummary>> {
+    private fun observe(query: (List<Stored>) -> List<Stored>): Flow<List<GameSummary>> =
+        observed(table.map { query(it.games).summaries() }).tracked()
+
+    private fun <T> Flow<T>.tracked(): Flow<T> {
         observeCalls++
-        return observed(table.map { query(it.games).summaries() })
-            .onStart { activeObservers++ }
-            .onCompletion { activeObservers-- }
+        return onStart { activeObservers++ }.onCompletion { activeObservers-- }
     }
 
     private fun List<Stored>.summaries(): List<GameSummary> = map { it.sudoku.summary() }

@@ -38,6 +38,12 @@ interface SudokusRepository {
 
     fun observeLevelSummaries(size: SudokuSize): Flow<List<GameSummary>>
 
+    /** The most recently updated normal game, or null if there is none. Emits again after every write to the games. */
+    fun observeRecentlyUpdatedNormalSummary(): Flow<GameSummary?>
+
+    /** Whether the daily game of [date] is completed. Emits again after every write to the games. */
+    fun observeDailyCompleted(date: LocalDate): Flow<Boolean>
+
     suspend fun getCompletedSummaries(): List<GameSummary>
 
     suspend fun isDailyCompleted(date: LocalDate): Boolean
@@ -73,6 +79,10 @@ class DefaultSudokusRepository @Inject constructor(
     override fun observeDailySummaries() = gameDao.observeDailyHeaders().map { it.summaries() }
 
     override fun observeLevelSummaries(size: SudokuSize) = gameDao.observeLevelHeaders(size.value).map { it.summaries() }
+
+    override fun observeRecentlyUpdatedNormalSummary() = gameDao.observeRecentlyUpdatedNormalHeader().map { it?.toSummary(clock.zone) }
+
+    override fun observeDailyCompleted(date: LocalDate) = gameDao.observeDailyCompleted(date.toEpochDay())
 
     override suspend fun getCompletedSummaries(): List<GameSummary> = gameDao.getCompletedHeaders().summaries()
 
