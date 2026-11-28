@@ -115,25 +115,6 @@ abstract class SudokusRepositoryContract {
         }
 
     @Test
-    fun `getRecentlyUpdatedNormalSummary returns null when there are no normal sudokus`() =
-        runTest {
-            repository.saveSudoku(sudoku(mode = GameMode.Level(1)))
-
-            repository.getRecentlyUpdatedNormalSummary().shouldBeNull()
-        }
-
-    @Test
-    fun `getRecentlyUpdatedNormalSummary returns the most recently updated normal sudoku`() =
-        runTest {
-            val older = sudoku(updated = LocalDateTime.now().minusDays(1))
-            val newer = sudoku(updated = LocalDateTime.now())
-            repository.saveSudoku(older)
-            repository.saveSudoku(newer)
-
-            repository.getRecentlyUpdatedNormalSummary()?.info?.id shouldBe newer.info.id
-        }
-
-    @Test
     fun `observeLevelSummaries returns level sudokus for the given size ordered by level descending`() =
         runTest {
             repository.saveSudoku(sudoku(size = SudokuSize.FOUR, mode = GameMode.Level(1)))

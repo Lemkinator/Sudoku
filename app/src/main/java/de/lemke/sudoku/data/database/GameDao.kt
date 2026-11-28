@@ -71,10 +71,6 @@ interface GameDao {
 
     @RewriteQueriesToDropUnusedColumns
     @Query("SELECT * FROM game WHERE mode = ${GameMode.CODE_NORMAL} ORDER BY updatedAt DESC LIMIT 1")
-    suspend fun getRecentlyUpdatedNormalHeader(): GameHeader?
-
-    @RewriteQueriesToDropUnusedColumns
-    @Query("SELECT * FROM game WHERE mode = ${GameMode.CODE_NORMAL} ORDER BY updatedAt DESC LIMIT 1")
     fun observeRecentlyUpdatedNormalHeader(): Flow<GameHeader?>
 
     @Query("SELECT EXISTS(SELECT 1 FROM game WHERE dailyDate = :epochDay AND completed = 1)")

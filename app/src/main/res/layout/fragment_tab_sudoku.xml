@@ -122,11 +122,13 @@
             app:seslSeekBarMode="level_bar" />
 
         <LinearLayout
+            android:id="@+id/newGameRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
             android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="invisible">
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/newGameButton"
@@ -154,10 +156,12 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/levelsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="invisible">
 
             <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/levelsButton"

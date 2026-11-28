@@ -70,8 +70,7 @@ class FakeSudokusRepository : SudokusRepository {
     var beforeDelete: suspend (SudokuId) -> Unit = {}
     var beforeGetMaxSudokuLevel: suspend () -> Unit = {}
     var beforeGetCompletedSummaries: suspend () -> Unit = {}
-    var beforeGetRecentlyUpdatedNormalSummary: suspend () -> Unit = {}
-    var beforeObserveRecentlyUpdatedNormalSummary: suspend () -> Unit = {}
+    var observedRecentlyUpdatedNormal: (Flow<GameSummary?>) -> Flow<GameSummary?> = { it }
     var saveFailure: Throwable? = null
 
     /** Stores [sudokus] without recording a save. */
@@ -89,15 +88,15 @@ class FakeSudokusRepository : SudokusRepository {
     override fun observeLevelSummaries(size: SudokuSize): Flow<List<GameSummary>> = observe { it.levels(size) }
 
     override fun observeRecentlyUpdatedNormalSummary(): Flow<GameSummary?> =
-        table
-            .map { current ->
+        observedRecentlyUpdatedNormal(
+            table.map { current ->
                 current.games
                     .normal()
                     .maxByOrNull { it.sudoku.info.updated }
                     ?.sudoku
                     ?.summary()
-            }.onStart { beforeObserveRecentlyUpdatedNormalSummary() }
-            .tracked()
+            },
+        ).tracked()
 
     override fun observeDailyCompleted(date: LocalDate): Flow<Boolean> =
         table
@@ -130,15 +129,6 @@ class FakeSudokusRepository : SudokusRepository {
             .map {
                 (it.sudoku.info.mode as GameMode.Level).number
             }.toSet()
-
-    override suspend fun getRecentlyUpdatedNormalSummary(): GameSummary? {
-        beforeGetRecentlyUpdatedNormalSummary()
-        return games
-            .normal()
-            .maxByOrNull { it.sudoku.info.updated }
-            ?.sudoku
-            ?.summary()
-    }
 
     override suspend fun getSummaryById(sudokuId: SudokuId): GameSummary? = games.firstOrNull { it.id == sudokuId }?.sudoku?.summary()
 

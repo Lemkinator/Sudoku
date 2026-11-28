@@ -19,25 +19,38 @@ package de.lemke.sudoku.ui.fragments
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import app.cash.turbine.test
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
+import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
-import de.lemke.sudoku.domain.GetRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
 import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import io.kotest.assertions.throwables.shouldThrow
+import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Clock
+import java.time.LocalDateTime
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,36 +64,80 @@ class TabSudokuViewModelLoadFailureTest {
     private val repository = FakeSudokusRepository()
     private val dispatcher = UnconfinedTestDispatcher()
     private val settingsScope = CoroutineScope(Job() + dispatcher)
-    private val viewModel =
+    private lateinit var viewModel: TabSudokuViewModel
+
+    private fun createViewModel() =
         TabSudokuViewModel(
             UserSettings(freshTestPreferences(), settingsScope),
             GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher),
             SaveSudokuUseCase(repository, dispatcher),
-            GetRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
-            IsDailySudokuCompletedUseCase(repository, Clock.systemUTC(), dispatcher),
+            ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
+            ObserveDailySudokuCompletedUseCase(repository, dispatcher),
+            GameTime(Clock.systemUTC(), TimeSource.Monotonic),
         )
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+    }
 
     @After
     fun tearDown() {
         settingsScope.cancel()
+        Dispatchers.resetMain()
     }
 
     @Test
-    fun `returns null and logs the error when the database read fails`() =
+    fun `a failing first load is LoadFailed and logs the error`() =
         runTest {
-            repository.beforeGetRecentlyUpdatedNormalSummary = { throw SQLiteException("no such table: game") }
+            repository.observedRecentlyUpdatedNormal = { it.onStart { throw SQLiteException("no such table: game") } }
+            viewModel = createViewModel()
 
-            viewModel.loadStartTab() shouldBe null
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.LoadFailed
+            }
 
             ShadowLog.getLogsForTag("TabSudokuViewModel").map { it.type to it.msg } shouldBe
                 listOf(Log.ERROR to "Failed to load the sudoku tab")
         }
 
     @Test
-    fun `lets a failure that is no database failure through`() =
+    fun `a failing later load keeps the last good state and logs the error`() =
         runTest {
-            repository.beforeGetRecentlyUpdatedNormalSummary = { throw IllegalStateException("bug") }
+            val first = testSudoku(created = LocalDateTime.of(2026, 1, 1, 10, 0))
+            val second = testSudoku(created = LocalDateTime.of(2026, 1, 2, 10, 0))
+            repository.store(first)
+            repository.observedRecentlyUpdatedNormal =
+                { flow -> flow.onEach { if (it?.info?.id == second.info.id) throw SQLiteException("disk I/O error") } }
+            viewModel = createViewModel()
 
-            shouldThrow<IllegalStateException> { viewModel.loadStartTab() }.message shouldBe "bug"
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = first.summary(), dailyCompleted = false)
+
+                repository.saveSudoku(second)
+
+                expectNoEvents()
+            }
+
+            viewModel.startTab.value shouldBe StartTabUiState.Loaded(continuable = first.summary(), dailyCompleted = false)
+            ShadowLog.getLogsForTag("TabSudokuViewModel").map { it.type to it.msg } shouldBe
+                listOf(Log.ERROR to "Failed to load the sudoku tab")
+        }
+
+    @Test
+    fun `LoadFailed stays through a new-game tap and the tab stopping`() =
+        runTest {
+            repository.observedRecentlyUpdatedNormal = { it.onStart { throw SQLiteException("no such table: game") } }
+            viewModel = createViewModel()
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.LoadFailed
+
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+                viewModel.onStartTabStopped()
+
+                expectNoEvents()
+            }
         }
 }

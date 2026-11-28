@@ -17,11 +17,14 @@
 package de.lemke.sudoku.ui.fragments
 
 import android.content.Intent
+import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -60,8 +63,10 @@ import de.lemke.sudoku.ui.SudokuLevelActivity
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -227,7 +232,7 @@ class TabSudokuFragmentTest {
                 started.getStringExtra(KEY_SUDOKU_ID) shouldBe generated.info.id.value
                 shadowOf(activity).nextStartedActivity shouldBe null
             }
-            viewModel.newGame.value shouldBe NewGame.Idle
+            viewModel.newGame.value shouldBe NewGame.Opened
         }
     }
 
@@ -341,7 +346,7 @@ class TabSudokuFragmentTest {
         }
 
     @Test
-    fun `onResume shows the continue button when a continuable sudoku exists`() {
+    fun `the continue button shows when a continuable sudoku exists`() {
         runBlocking { saveSudoku(formulaicSudoku()) }
         launch { fragment ->
             fragment
@@ -353,27 +358,6 @@ class TabSudokuFragmentTest {
     }
 
     @Test
-    fun `a failing database read on refresh keeps the buttons of the last good load and throws nothing`() =
-        failOnUncaughtException {
-            runBlocking { saveSudoku(formulaicSudoku()) }
-            launch { fragment ->
-                val view = fragment.requireView()
-                val continueButton = view.findViewById<View>(R.id.continueGameButton)
-                val dailyButton = view.findViewById<View>(R.id.dailyButton)
-                val dailyAvailableButton = view.findViewById<View>(R.id.dailyAvailableButton)
-                listOf(continueButton.isVisible, dailyButton.isVisible, dailyAvailableButton.isVisible) shouldBe
-                    listOf(true, false, true)
-                database.openHelper.writableDatabase.execSQL("DROP TABLE game")
-
-                fragment.onHiddenChanged(false)
-                idleMainLooper()
-
-                listOf(continueButton.isVisible, dailyButton.isVisible, dailyAvailableButton.isVisible) shouldBe
-                    listOf(true, false, true)
-            }
-        }
-
-    @Test
     fun `continue button starts the continuable sudoku`() {
         runBlocking { saveSudoku(formulaicSudoku()) }
         launch { fragment ->
@@ -381,11 +365,16 @@ class TabSudokuFragmentTest {
             val started = shadowOf(fragment.requireActivity()).nextStartedActivity
             started.shouldNotBeNull()
             started.component?.className shouldBe SudokuActivity::class.java.name
+            fragment
+                .requireView()
+                .findViewById<View>(R.id.continueGameButton)
+                .isVisible
+                .shouldBeTrue()
         }
     }
 
     @Test
-    fun `draining the main looper before MainActivity starts leaves the continue button to the resumed view`() =
+    fun `a sudoku saved before MainActivity starts shows the continue button once the view is resumed`() =
         failOnUncaughtException {
             runBlocking { saveSudoku(formulaicSudoku()) }
             Robolectric.buildActivity(MainActivity::class.java).use { controller ->
@@ -402,26 +391,7 @@ class TabSudokuFragmentTest {
         }
 
     @Test
-    fun `showing the sudoku tab before its view exists refreshes it once the view is resumed`() =
-        failOnUncaughtException {
-            runBlocking { saveSudoku(formulaicSudoku()) }
-            Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-                controller.create()
-                controller.get().onTabItemSelected(0)
-                controller.get().onTabItemSelected(1)
-                idleMainLooper()
-                controller.start().resume()
-                idleMainLooper()
-                controller
-                    .get()
-                    .findViewById<View>(R.id.continueGameButton)
-                    .isVisible
-                    .shouldBeTrue()
-            }
-        }
-
-    @Test
-    fun `switching back to the sudoku tab refreshes the continue button`() =
+    fun `a sudoku saved while another tab shows reaches the continue button`() =
         launch { fragment ->
             val activity = fragment.requireActivity() as MainActivity
             activity.onTabItemSelected(0)
@@ -437,7 +407,202 @@ class TabSudokuFragmentTest {
         }
 
     @Test
-    fun `onResume hides the continue button when there is nothing to continue`() =
+    fun `both button rows are not shown while the tab loads`() {
+        val rows = listOf(R.id.newGameRow, R.id.levelsRow)
+        pausableDefaultDispatcher.pause()
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.fragments
+                    .filterIsInstance<TabSudoku>()
+                    .first()
+                    .requireView()
+                    .let { view -> rows.map { view.findViewById<View>(it).isInvisible } } shouldBe listOf(true, true)
+            }
+            pausableDefaultDispatcher.resume()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.fragments
+                    .filterIsInstance<TabSudoku>()
+                    .first()
+                    .requireView()
+                    .let { view -> rows.map { view.findViewById<View>(it).isVisible } } shouldBe listOf(true, true)
+            }
+        }
+    }
+
+    @Test
+    fun `returning to the tab does not resize newGameButton`() {
+        runBlocking { saveSudoku(formulaicSudoku()) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            val widths = mutableSetOf<Int>()
+            lateinit var newGameButton: View
+            scenario.onActivity { activity ->
+                newGameButton = activity.findViewById(R.id.newGameButton)
+                widths += newGameButton.width
+                newGameButton.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ -> widths += right - left }
+            }
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            widths.size shouldBe 1
+            widths.single() shouldBe newGameButton.width
+            newGameButton.width shouldBeGreaterThan 0
+        }
+    }
+
+    @Test
+    fun `a new-game tap keeps the continue button gone and newGameButton at its width while the tab is started`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            val widths = mutableSetOf<Int>()
+            lateinit var newGameButton: View
+            lateinit var continueGameButton: View
+            scenario.onActivity { activity ->
+                newGameButton = activity.findViewById(R.id.newGameButton)
+                continueGameButton = activity.findViewById(R.id.continueGameButton)
+                widths += newGameButton.width
+                newGameButton.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ -> widths += right - left }
+                newGameButton.performClick()
+            }
+            idleMainLooper()
+
+            runBlocking { sudokusRepository.observeAllSummaries().first() }.size shouldBe 1
+            scenario.onActivity { activity ->
+                shadowOf(activity).nextStartedActivity.component?.className shouldBe SudokuActivity::class.java.name
+            }
+            continueGameButton.isVisible.shouldBeFalse()
+            widths.size shouldBe 1
+            newGameButton.width shouldBeGreaterThan 0
+        }
+    }
+
+    @Test
+    fun `after a new-game tap the tab shows Continue from the first render once it returns within 5 s`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.newGameButton).performClick() }
+            idleMainLooper()
+            runBlocking { sudokusRepository.observeAllSummaries().first() }.size shouldBe 1
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeTrue()
+                listOf(R.id.newGameRow, R.id.levelsRow).map { activity.findViewById<View>(it).isVisible } shouldBe listOf(true, true)
+            }
+        }
+    }
+
+    @Test
+    fun `a rotation after a new-game tap keeps the continue button gone`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.newGameButton).performClick() }
+            idleMainLooper()
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeFalse()
+                activity.findViewById<View>(R.id.newGameRow).isVisible.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `after a new-game tap the tab shows Continue when it resumes without a stop`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.newGameButton).performClick() }
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeFalse() }
+
+            scenario.moveToState(Lifecycle.State.STARTED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeTrue()
+                listOf(R.id.newGameRow, R.id.levelsRow).map { activity.findViewById<View>(it).isVisible } shouldBe listOf(true, true)
+            }
+        }
+    }
+
+    @Test
+    fun `hiding and showing the tab keeps the continue button gone after a new-game tap`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.newGameButton).performClick() }
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.onTabItemSelected(0)
+                activity.onTabItemSelected(1)
+            }
+            idleMainLooper()
+
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeFalse() }
+        }
+    }
+
+    @Test
+    fun `hiding and showing the tab keeps the continue button gone while a created game waits for the launch`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.singleLaunchActivity(Intent(activity, SudokuLevelActivity::class.java)) shouldBe true
+                val fragment =
+                    activity.supportFragmentManager.fragments
+                        .filterIsInstance<TabSudoku>()
+                        .first()
+                ViewModelProvider(fragment)[TabSudokuViewModel::class.java].onNewGame(SudokuSize.FOUR, Difficulty.VERY_EASY)
+            }
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.onTabItemSelected(0)
+                activity.onTabItemSelected(1)
+            }
+            idleMainLooper()
+
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeFalse() }
+        }
+    }
+
+    @Test
+    fun `returning after more than 5 s hides both rows until the fresh state arrives`() {
+        val unfinished = formulaicSudoku()
+        runBlocking { saveSudoku(unfinished) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeTrue() }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            runBlocking { saveSudoku(unfinished.copy(board = formulaicSudoku(allCorrect = true).board)) }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(6))
+            pausableDefaultDispatcher.pause()
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                listOf(R.id.newGameRow, R.id.levelsRow).map { activity.findViewById<View>(it).isInvisible } shouldBe listOf(true, true)
+            }
+            pausableDefaultDispatcher.resume()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                listOf(R.id.newGameRow, R.id.levelsRow).map { activity.findViewById<View>(it).isVisible } shouldBe listOf(true, true)
+                activity.findViewById<View>(R.id.continueGameButton).isVisible.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `the continue button hides when there is nothing to continue`() =
         launch { fragment ->
             fragment
                 .requireView()
@@ -447,7 +612,7 @@ class TabSudokuFragmentTest {
         }
 
     @Test
-    fun `onResume shows the daily button when today's daily sudoku is already completed`() {
+    fun `the daily button shows when today's daily sudoku is already completed`() {
         runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now()), allCorrect = true)) }
         launch { fragment ->
             fragment
@@ -464,7 +629,7 @@ class TabSudokuFragmentTest {
     }
 
     @Test
-    fun `onResume shows the daily-available button when today's daily sudoku is unfinished`() {
+    fun `the daily-available button shows when today's daily sudoku is unfinished`() {
         runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now()), allCorrect = false)) }
         launch { fragment ->
             fragment

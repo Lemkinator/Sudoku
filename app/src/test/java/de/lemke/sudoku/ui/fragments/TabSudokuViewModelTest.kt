@@ -16,13 +16,15 @@
 
 package de.lemke.sudoku.ui.fragments
 
+import app.cash.turbine.test
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
+import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
-import de.lemke.sudoku.domain.GetRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
 import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.domain.SolvedBoardGenerator
@@ -33,7 +35,6 @@ import de.lemke.sudoku.testSudoku
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -41,12 +42,15 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 private const val GENERATE = "generate"
@@ -55,33 +59,46 @@ private const val SAVE = "save"
 @OptIn(ExperimentalCoroutinesApi::class)
 class TabSudokuViewModelTest : ShouldSpec(
     {
-        val clock = Clock.fixed(Instant.parse("2026-01-15T12:00:00Z"), ZoneOffset.UTC)
+        var now = Instant.parse("2026-01-15T12:00:00Z")
+        val clock =
+            object : Clock() {
+                override fun getZone(): ZoneId = ZoneOffset.UTC
+
+                override fun withZone(zone: ZoneId): Clock = this
+
+                override fun instant(): Instant = now
+            }
         lateinit var settingsScope: CoroutineScope
         lateinit var userSettings: UserSettings
         lateinit var repository: FakeSudokusRepository
         val events = mutableListOf<String>()
         lateinit var viewModel: TabSudokuViewModel
 
-        beforeEach {
-            settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
-            userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
-            repository = FakeSudokusRepository()
-            events.clear()
-            repository.beforeSave = { events += SAVE }
+        fun createViewModel(): TabSudokuViewModel {
             val dispatcher = UnconfinedTestDispatcher()
             val solvedBoardGenerator =
                 SolvedBoardGenerator { schema ->
                     events += GENERATE
                     PatternSolvedBoardGenerator().generate(schema)
                 }
-            viewModel =
-                TabSudokuViewModel(
-                    userSettings,
-                    GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), dispatcher),
-                    SaveSudokuUseCase(repository, dispatcher),
-                    GetRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
-                    IsDailySudokuCompletedUseCase(repository, clock, dispatcher),
-                )
+            return TabSudokuViewModel(
+                userSettings,
+                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), dispatcher),
+                SaveSudokuUseCase(repository, dispatcher),
+                ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
+                ObserveDailySudokuCompletedUseCase(repository, dispatcher),
+                GameTime(clock, TimeSource.Monotonic),
+            )
+        }
+
+        beforeEach {
+            now = Instant.parse("2026-01-15T12:00:00Z")
+            settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
+            userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
+            repository = FakeSudokusRepository()
+            events.clear()
+            repository.beforeSave = { events += SAVE }
+            viewModel = createViewModel()
         }
 
         afterEach { settingsScope.cancel() }
@@ -144,18 +161,35 @@ class TabSudokuViewModelTest : ShouldSpec(
             generations() shouldBe 1
         }
 
-        should("onNewGameHandled returns to idle, so the next onNewGame generates again") {
+        should("onNewGameHandled opens the game, and the next onNewGame generates again") {
             viewModel.onNewGame(SudokuSize.NINE, Difficulty.HARD)
             val first = viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>()
 
             viewModel.onNewGameHandled(first)
 
-            viewModel.newGame.value shouldBe NewGame.Idle
+            viewModel.newGame.value shouldBe NewGame.Opened
             viewModel.onNewGame(SudokuSize.NINE, Difficulty.HARD)
             val second = savedIds().last()
             second shouldNotBe first.sudokuId
             viewModel.newGame.value shouldBe NewGame.Created(second)
             generations() shouldBe 2
+        }
+
+        should("onStartTabStopped returns an opened game to idle") {
+            viewModel.onNewGame(SudokuSize.NINE, Difficulty.HARD)
+            viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+
+            viewModel.onStartTabStopped()
+
+            viewModel.newGame.value shouldBe NewGame.Idle
+        }
+
+        should("onStartTabStopped keeps a created game that is not opened yet") {
+            viewModel.onNewGame(SudokuSize.NINE, Difficulty.HARD)
+
+            viewModel.onStartTabStopped()
+
+            viewModel.newGame.value shouldBe NewGame.Created(savedIds().single())
         }
 
         should("onNewGameHandled for another sudoku keeps the pending one") {
@@ -166,40 +200,89 @@ class TabSudokuViewModelTest : ShouldSpec(
             viewModel.newGame.value shouldBe NewGame.Created(savedIds().single())
         }
 
-        should("loadStartTab offers no continuable sudoku when getRecentSudoku finds nothing") {
-            viewModel.loadStartTab().shouldNotBeNull().continuable shouldBe null
+        should("startTab is Loading until the first load completes") {
+            val loadStarted = CompletableDeferred<Unit>()
+            repository.observedRecentlyUpdatedNormal = { it.onStart { loadStarted.await() } }
+            viewModel = createViewModel()
+
+            viewModel.startTab.test {
+                awaitItem() shouldBe StartTabUiState.Loading
+                loadStarted.complete(Unit)
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
         }
 
-        should("loadStartTab offers no continuable sudoku when the recent sudoku is already completed") {
+        should("startTab offers no continuable sudoku when there is no sudoku") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
+        }
+
+        should("startTab offers no continuable sudoku when the recent sudoku is already completed") {
             repository.store(testSudoku(completed = true))
 
-            viewModel.loadStartTab().shouldNotBeNull().continuable shouldBe null
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
         }
 
-        should("loadStartTab offers no continuable sudoku when the recent sudoku's error limit is reached") {
+        should("startTab offers no continuable sudoku when the recent sudoku's error limit is reached") {
             val fresh = testSudoku()
             val sudoku = fresh.copy(info = fresh.info.copy(errorsMade = userSettings.errorLimit))
             repository.store(sudoku)
 
             sudoku.info.errorLimitReached(userSettings.errorLimit).shouldBeTrue()
-            viewModel.loadStartTab().shouldNotBeNull().continuable shouldBe null
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
         }
 
-        should("loadStartTab returns the sudoku when it is neither completed nor error-limit-reached") {
+        should("startTab offers the sudoku when it is neither completed nor error-limit-reached") {
             val sudoku = testSudoku()
             repository.store(sudoku)
 
             sudoku.info.errorLimitReached(userSettings.errorLimit).shouldBeFalse()
-            viewModel.loadStartTab()?.continuable shouldBe sudoku.summary()
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = sudoku.summary(), dailyCompleted = false)
+            }
         }
 
-        should("loadStartTab reports the daily completed when today's daily sudoku is completed") {
+        should("startTab withdraws the sudoku when the error limit drops to its errors") {
+            val fresh = testSudoku()
+            val sudoku = fresh.copy(info = fresh.info.copy(errorsMade = 2))
+            userSettings.errorLimit = 3
+            repository.store(sudoku)
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = sudoku.summary(), dailyCompleted = false)
+
+                userSettings.errorLimit = 2
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
+        }
+
+        should("startTab offers a sudoku that is saved while it is collected") {
+            val sudoku = testSudoku()
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+
+                repository.saveSudoku(sudoku)
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = sudoku.summary(), dailyCompleted = false)
+            }
+        }
+
+        should("startTab reports the daily completed when today's daily sudoku is completed") {
             repository.store(testSudoku(mode = GameMode.Daily(LocalDate.now(clock)), created = LocalDateTime.now(clock), completed = true))
 
-            viewModel.loadStartTab()?.dailyCompleted shouldBe true
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = true)
+            }
         }
 
-        should("loadStartTab reports the daily open when only an earlier daily and a normal sudoku are completed") {
+        should("startTab reports the daily open when only an earlier daily and a normal sudoku are completed") {
             repository.store(
                 testSudoku(mode = GameMode.Daily(LocalDate.now(clock)), created = LocalDateTime.now(clock)),
                 testSudoku(
@@ -210,7 +293,178 @@ class TabSudokuViewModelTest : ShouldSpec(
                 testSudoku(completed = true),
             )
 
-            viewModel.loadStartTab()?.dailyCompleted shouldBe false
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
+        }
+
+        should("startTab reports the daily completed once the daily is completed while it is collected") {
+            val open = testSudoku(mode = GameMode.Daily(LocalDate.now(clock)), created = LocalDateTime.now(clock))
+            repository.store(open)
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+
+                repository.saveSudoku(
+                    testSudoku(
+                        sudokuId = open.info.id,
+                        mode = GameMode.Daily(LocalDate.now(clock)),
+                        created = LocalDateTime.now(clock),
+                        completed = true,
+                    ),
+                )
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = true)
+            }
+        }
+
+        should("startTab keeps no continuable sudoku from a new-game tap until the tab stops, then offers the new sudoku") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+                expectNoEvents()
+
+                viewModel.onStartTabStopped()
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = repository.saves.single().summary(), dailyCompleted = false)
+            }
+        }
+
+        should("startTab keeps the continuable sudoku from a new-game tap until the tab stops, then offers the new sudoku") {
+            val earlier = testSudoku(created = LocalDateTime.of(2026, 1, 1, 10, 0))
+            repository.store(earlier)
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = earlier.summary(), dailyCompleted = false)
+
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                expectNoEvents()
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+                expectNoEvents()
+
+                viewModel.onStartTabStopped()
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = repository.saves.single().summary(), dailyCompleted = false)
+            }
+        }
+
+        should("startTab shows the held state to a collector that joins while the new game is on its way") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+            }
+
+            viewModel.startTab.test {
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                expectNoEvents()
+            }
+        }
+
+        should("startTab keeps the state when the tab stops while the created game is not opened yet") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+                viewModel.onStartTabStopped()
+
+                expectNoEvents()
+            }
+        }
+
+        should("startTab offers the new sudoku when the tab resumes after it paused behind the opened game") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+                viewModel.onStartTabPaused()
+                expectNoEvents()
+
+                viewModel.onStartTabResumed()
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = repository.saves.single().summary(), dailyCompleted = false)
+            }
+            viewModel.newGame.value shouldBe NewGame.Idle
+        }
+
+        should("startTab keeps the state when the tab resumes without having paused behind the opened game") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+
+                viewModel.onStartTabResumed()
+
+                expectNoEvents()
+            }
+            viewModel.newGame.value shouldBe NewGame.Opened
+        }
+
+        should("startTab offers the new sudoku when the tab stops after it paused behind the opened game") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+                viewModel.onStartTabPaused()
+
+                viewModel.onStartTabStopped()
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = repository.saves.single().summary(), dailyCompleted = false)
+            }
+        }
+
+        should("startTab keeps the state when the tab shows again while the created game is not opened yet") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+                viewModel.onStartTabShown()
+
+                expectNoEvents()
+            }
+        }
+
+        should("startTab keeps the state when the tab shows again while the game is opened") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                viewModel.onNewGameHandled(viewModel.newGame.value.shouldBeInstanceOf<NewGame.Created>())
+
+                viewModel.onStartTabShown()
+
+                expectNoEvents()
+            }
+        }
+
+        should("startTab reports the daily open once the clock passes midnight and the tab shows again") {
+            val yesterday = LocalDate.of(2026, 1, 14)
+            repository.store(testSudoku(mode = GameMode.Daily(yesterday), created = yesterday.atStartOfDay(), completed = true))
+            now = Instant.parse("2026-01-14T23:59:00Z")
+            viewModel.onStartTabShown()
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = true)
+
+                now = Instant.parse("2026-01-15T00:01:00Z")
+                viewModel.onStartTabShown()
+
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+            }
+        }
+
+        should("startTab changes nothing when the tab shows again on the same day") {
+            val today = LocalDate.of(2026, 1, 15)
+            repository.store(testSudoku(mode = GameMode.Daily(today), created = today.atStartOfDay(), completed = true))
+
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = true)
+
+                now = Instant.parse("2026-01-15T23:59:00Z")
+                viewModel.onStartTabShown()
+
+                expectNoEvents()
+            }
         }
     },
 )

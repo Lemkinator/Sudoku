@@ -52,8 +52,6 @@ interface SudokusRepository {
 
     suspend fun getLevelNumbers(size: SudokuSize): Set<Int>
 
-    suspend fun getRecentlyUpdatedNormalSummary(): GameSummary?
-
     /** The summary of the game with [sudokuId], or null if there is none or its header cannot be read. The board is never read. */
     suspend fun getSummaryById(sudokuId: SudokuId): GameSummary?
 
@@ -91,8 +89,6 @@ class DefaultSudokusRepository @Inject constructor(
     override suspend fun hasDaily(date: LocalDate): Boolean = gameDao.hasDaily(date.toEpochDay())
 
     override suspend fun getLevelNumbers(size: SudokuSize): Set<Int> = gameDao.getLevelNumbers(size.value).toSet()
-
-    override suspend fun getRecentlyUpdatedNormalSummary(): GameSummary? = gameDao.getRecentlyUpdatedNormalHeader()?.toSummary(clock.zone)
 
     override suspend fun getSummaryById(sudokuId: SudokuId): GameSummary? = gameDao.getHeaderById(sudokuId.value)?.toSummary(clock.zone)
 
