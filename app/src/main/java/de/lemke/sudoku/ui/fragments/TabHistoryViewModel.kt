@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui.fragments
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,14 +29,18 @@ import de.lemke.sudoku.domain.model.SudokuListItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import java.time.LocalDateTime
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
-/** The deletion of the selected sudokus. The tab ends its action mode on a [Result] and then reports it handled. */
+/**
+ * The deletion of the selected sudokus. The tab ends its action mode on [Finished], shows the error on [Failed], and then reports the
+ * result handled.
+ */
 sealed interface HistoryDeletion {
     sealed interface Result : HistoryDeletion
 
@@ -44,7 +49,11 @@ sealed interface HistoryDeletion {
     data object Running : HistoryDeletion
 
     data object Finished : Result
+
+    data object Failed : Result
 }
+
+private const val TAG = "TabHistoryViewModel"
 
 @HiltViewModel
 class TabHistoryViewModel @Inject constructor(
@@ -74,8 +83,8 @@ class TabHistoryViewModel @Inject constructor(
                 if (previous != null) {
                     sudokus.firstOrNull { previous[it.info.id] != it.info.updated }?.let { reveal.value = it.info.id }
                 }
-            }.catch { e ->
-                if (e is CancellationException) throw e
+            }.catch {
+                currentCoroutineContext().ensureActive()
                 loadFailed.value = true
             }.stateInViewModel(viewModelScope, emptyList())
 
@@ -85,11 +94,18 @@ class TabHistoryViewModel @Inject constructor(
     fun onDeleteSelected(ids: List<SudokuId>) {
         if (deletion.value == HistoryDeletion.Running) return
         deletion.value = HistoryDeletion.Running
-        viewModelScope.launch {
-            deleteSudoku(ids)
-            deletion.value = HistoryDeletion.Finished
-        }
+        viewModelScope.launch { deletion.value = delete(ids) }
     }
+
+    private suspend fun delete(ids: List<SudokuId>): HistoryDeletion.Result =
+        runCatching {
+            deleteSudoku(ids)
+            HistoryDeletion.Finished
+        }.getOrElse { e ->
+            currentCoroutineContext().ensureActive()
+            Log.e(TAG, "Failed to delete the sudokus", e)
+            HistoryDeletion.Failed
+        }
 
     fun onDeletionHandled(result: HistoryDeletion.Result) {
         deletion.compareAndSet(result, HistoryDeletion.Idle)

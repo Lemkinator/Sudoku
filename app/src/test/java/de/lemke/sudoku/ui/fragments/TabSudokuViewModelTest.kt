@@ -401,6 +401,39 @@ class TabSudokuViewModelTest : ShouldSpec(
             viewModel.newGame.value shouldBe NewGame.Opened
         }
 
+        should("startTab keeps the state when the tab pauses and resumes while the new game generates") {
+            val saved = CompletableDeferred<Unit>()
+            repository.beforeSave = { saved.await() }
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+                viewModel.onStartTabPaused()
+                viewModel.onStartTabResumed()
+
+                viewModel.newGame.value shouldBe NewGame.Generating
+                expectNoEvents()
+
+                saved.complete(Unit)
+
+                viewModel.newGame.value shouldBe NewGame.Created(savedIds().single())
+                expectNoEvents()
+            }
+        }
+
+        should("startTab keeps the state when the tab pauses and resumes while the created game is not opened yet") {
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+                viewModel.onStartTabPaused()
+                viewModel.onStartTabResumed()
+
+                viewModel.newGame.value shouldBe NewGame.Created(savedIds().single())
+                expectNoEvents()
+            }
+        }
+
         should("startTab offers the new sudoku when the tab stops after it paused behind the opened game") {
             viewModel.startTab.test {
                 expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)

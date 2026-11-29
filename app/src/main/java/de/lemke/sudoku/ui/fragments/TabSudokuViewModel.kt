@@ -32,6 +32,8 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,8 +49,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * The generation of a new sudoku. The fragment opens a [Result] and reports it handled, which makes it [Opened]. The start tab keeps
- * the rows it shows from the tap until the tab resumes after the game opened, or stops.
+ * The generation of a new sudoku. The fragment opens a [Created] game, which makes it [Opened] once handled, or shows the error of a
+ * [Failed] one, which makes it [Idle] once handled. The start tab keeps the rows it shows from the tap until the tab resumes after the
+ * game opened, or stops.
  */
 sealed interface NewGame {
     sealed interface Result : NewGame
@@ -58,6 +61,8 @@ sealed interface NewGame {
     data object Generating : NewGame
 
     data class Created(val sudokuId: SudokuId) : Result
+
+    data object Failed : Result
 
     /** The game is opening and the tab is still resumed. */
     data object Opened : NewGame
@@ -158,18 +163,29 @@ class TabSudokuViewModel @Inject constructor(
         val current = newGame.value
         if (current == NewGame.Generating || current is NewGame.Result) return
         newGame.value = NewGame.Generating
-        viewModelScope.launch {
-            try {
-                val sudoku = generateSudoku(size, difficulty)
-                saveSudoku(sudoku)
-                newGame.value = NewGame.Created(sudoku.info.id)
-            } finally {
-                newGame.compareAndSet(NewGame.Generating, NewGame.Idle)
-            }
-        }
+        viewModelScope.launch { newGame.value = createGame(size, difficulty) }
     }
 
     fun onNewGameHandled(result: NewGame.Result) {
-        newGame.compareAndSet(result, NewGame.Opened)
+        val next =
+            when (result) {
+                is NewGame.Created -> NewGame.Opened
+                NewGame.Failed -> NewGame.Idle
+            }
+        newGame.compareAndSet(result, next)
     }
+
+    private suspend fun createGame(
+        size: SudokuSize,
+        difficulty: Difficulty,
+    ): NewGame.Result =
+        runCatching {
+            val sudoku = generateSudoku(size, difficulty)
+            saveSudoku(sudoku)
+            NewGame.Created(sudoku.info.id)
+        }.getOrElse { e ->
+            currentCoroutineContext().ensureActive()
+            Log.e(TAG, "Failed to create a new game", e)
+            NewGame.Failed
+        }
 }
