@@ -140,6 +140,15 @@ timeout, so Room queries run only while the screen collects. The upstream restar
 steps (`initDailySudokus`, `initSudokuLevel`) therefore run once, eagerly, in a `viewModelScope.async` that the upstream awaits. A
 `catch` ahead of `stateInViewModel` sets the screen's `loadFailed` state once per failed run; the next return retries.
 A refused next-level start (its level is already saved) also restarts the level list query.
+`TabSudokuViewModel.startTab` is a `StartTabUiState` (`Loading`, then `Loaded` with the continuable game and the daily
+completion, or `LoadFailed`). It combines the recent normal game, the daily completion of today's date, `errorLimitFlow` and whether a new game is on its way.
+The fragment shows both button rows only once the state is `Loaded` or `LoadFailed`, and the rows change only with a data change: from a
+"New game" tap (`NewGame` leaves `Idle`) until the tab stops (`onStartTabStopped`) or resumes after it paused behind the opened game (`onStartTabPaused` turns
+`Opened` into `Left`, `onStartTabResumed` turns `Left` back to `Idle`; a rotation keeps both), the shown state
+stays, even when the new game reaches the database first. The state shares with the 5 s stop timeout and `replayExpirationMillis = 0`:
+after 5 s without a collector it drops back to `Loading`, so a return never draws a stale `Loaded`. A first load that fails yields
+`LoadFailed` (the layout defaults); a failure in a running collection keeps the state until the next restart. The ViewModel reads
+today's date again from `GameTime` when the tab shows (`onStartTabShown`, from `onStart`, `onResume` and `onHiddenChanged(false)`); there is no ticker.
 `SudokuViewModel` owns the played sudoku (`SudokuGame`), its moves (`onMove`), the player's input (`BoardInput`: selection and notes mode,
 reduced from taps by `reduceInput`) and its one ticker job, and keeps its id and input in the
 `SavedStateHandle`, so a restart, a rotation or a follow-up game survives recreation. Every write of the played sudoku goes through

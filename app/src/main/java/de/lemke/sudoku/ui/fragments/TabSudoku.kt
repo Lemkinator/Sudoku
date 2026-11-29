@@ -28,7 +28,6 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle.State.RESUMED
-import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
@@ -44,7 +43,6 @@ import de.lemke.sudoku.ui.SudokuLevelActivity
 import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
 import dev.oneuiproject.oneui.delegates.ViewYTranslator
 import dev.oneuiproject.oneui.layout.DrawerLayout
-import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
@@ -123,18 +121,35 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
                 }
             },
         )
+        collectState(viewModel.startTab) { render(it) }
         collectState(viewModel.newGame) { binding.newSudokuProgressBar.isInvisible = it != NewGame.Generating }
         collectState(viewModel.newGame, minActiveState = RESUMED) { if (it is NewGame.Result) onNewGameResult(it) }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.onStartTabShown()
+    }
+
     override fun onResume() {
         super.onResume()
-        refresh()
+        viewModel.onStartTabShown()
+        viewModel.onStartTabResumed()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (!requireActivity().isChangingConfigurations) viewModel.onStartTabPaused()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!requireActivity().isChangingConfigurations) viewModel.onStartTabStopped()
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
-        if (!hidden) refresh()
+        if (!hidden) viewModel.onStartTabShown()
     }
 
     private fun onNewGameResult(result: NewGame.Result) {
@@ -149,29 +164,45 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
         if (handled) viewModel.onNewGameHandled(result)
     }
 
-    private fun refresh() {
-        if (view == null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val startTab = viewModel.loadStartTab() ?: return@launch
-            val sudoku = startTab.continuable
-            if (sudoku != null) {
-                binding.continueGameButton.isVisible = true
-                binding.continueGameButton.text =
-                    getString(
-                        R.string.continue_game,
-                        sudoku.info.size.getLocalString(resources),
-                        sudoku.info.difficulty.getLocalString(resources),
-                    )
-                binding.continueGameButton.onSingleLaunchClick {
-                    binding.continueGameButton.transformToActivity(
-                        Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudoku.info.id.value),
-                    )
-                }
-            } else {
-                binding.continueGameButton.isVisible = false
+    private fun render(state: StartTabUiState) {
+        when (state) {
+            StartTabUiState.Loading -> {
+                binding.newGameRow.isInvisible = true
+                binding.levelsRow.isInvisible = true
             }
-            binding.dailyAvailableButton.isVisible = !startTab.dailyCompleted
-            binding.dailyButton.isVisible = startTab.dailyCompleted
+
+            is StartTabUiState.Loaded -> {
+                val sudoku = state.continuable
+                if (sudoku != null) {
+                    binding.continueGameButton.text =
+                        getString(
+                            R.string.continue_game,
+                            sudoku.info.size.getLocalString(resources),
+                            sudoku.info.difficulty.getLocalString(resources),
+                        )
+                    binding.continueGameButton.onSingleLaunchClick {
+                        binding.continueGameButton.transformToActivity(
+                            Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudoku.info.id.value),
+                        )
+                    }
+                }
+                binding.continueGameButton.isVisible = sudoku != null
+                binding.dailyAvailableButton.isVisible = !state.dailyCompleted
+                binding.dailyButton.isVisible = state.dailyCompleted
+                showRows()
+            }
+
+            StartTabUiState.LoadFailed -> {
+                binding.continueGameButton.isVisible = false
+                binding.dailyAvailableButton.isVisible = false
+                binding.dailyButton.isVisible = true
+                showRows()
+            }
         }
+    }
+
+    private fun showRows() {
+        binding.newGameRow.isVisible = true
+        binding.levelsRow.isVisible = true
     }
 }

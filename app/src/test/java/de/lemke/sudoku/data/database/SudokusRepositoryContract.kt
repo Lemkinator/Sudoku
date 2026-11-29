@@ -115,25 +115,6 @@ abstract class SudokusRepositoryContract {
         }
 
     @Test
-    fun `getRecentlyUpdatedNormalSummary returns null when there are no normal sudokus`() =
-        runTest {
-            repository.saveSudoku(sudoku(mode = GameMode.Level(1)))
-
-            repository.getRecentlyUpdatedNormalSummary().shouldBeNull()
-        }
-
-    @Test
-    fun `getRecentlyUpdatedNormalSummary returns the most recently updated normal sudoku`() =
-        runTest {
-            val older = sudoku(updated = LocalDateTime.now().minusDays(1))
-            val newer = sudoku(updated = LocalDateTime.now())
-            repository.saveSudoku(older)
-            repository.saveSudoku(newer)
-
-            repository.getRecentlyUpdatedNormalSummary()?.info?.id shouldBe newer.info.id
-        }
-
-    @Test
     fun `observeLevelSummaries returns level sudokus for the given size ordered by level descending`() =
         runTest {
             repository.saveSudoku(sudoku(size = SudokuSize.FOUR, mode = GameMode.Level(1)))
@@ -482,6 +463,74 @@ abstract class SudokusRepositoryContract {
                 repository.saveSudoku(saved)
 
                 awaitItem().single().info.id shouldBe saved.info.id
+            }
+        }
+
+    @Test
+    fun `observeRecentlyUpdatedNormalSummary emits null, then each newer normal sudoku`() =
+        runTest {
+            repository.saveSudoku(sudoku(mode = GameMode.Level(1)))
+
+            repository.observeRecentlyUpdatedNormalSummary().test {
+                awaitItem().shouldBeNull()
+
+                val older = sudoku(updated = LocalDateTime.now().minusDays(1))
+                repository.saveSudoku(older)
+                awaitItem()?.info?.id shouldBe older.info.id
+
+                val newer = sudoku(updated = LocalDateTime.now())
+                repository.saveSudoku(newer)
+                awaitItem()?.info?.id shouldBe newer.info.id
+            }
+        }
+
+    @Test
+    fun `observeRecentlyUpdatedNormalSummary emits null again after the sudoku is deleted`() =
+        runTest {
+            val saved = sudoku()
+            repository.saveSudoku(saved)
+
+            repository.observeRecentlyUpdatedNormalSummary().test {
+                awaitItem()?.info?.id shouldBe saved.info.id
+
+                repository.deleteSudokus(listOf(saved.info.id))
+
+                awaitItem().shouldBeNull()
+            }
+        }
+
+    @Test
+    fun `observeDailyCompleted follows the daily of the day from open to completed`() =
+        runTest {
+            val day = LocalDateTime.of(2026, 11, 3, 8, 0)
+            val open = testSudoku(mode = GameMode.Daily(day.toLocalDate()), created = day)
+
+            repository.observeDailyCompleted(day.toLocalDate()).test {
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(open)
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(testSudoku(mode = GameMode.Daily(day.toLocalDate()), created = day, completed = true))
+                awaitItem() shouldBe true
+            }
+        }
+
+    @Test
+    fun `observeDailyCompleted ignores a completed daily of another day and a completed normal game`() =
+        runTest {
+            val day = LocalDateTime.of(2026, 11, 3, 8, 0)
+
+            repository.observeDailyCompleted(day.toLocalDate()).test {
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(
+                    testSudoku(mode = GameMode.Daily(day.toLocalDate().minusDays(1)), created = day.minusDays(1), completed = true),
+                )
+                awaitItem() shouldBe false
+
+                repository.saveSudoku(testSudoku(created = day, completed = true))
+                awaitItem() shouldBe false
             }
         }
 

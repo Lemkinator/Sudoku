@@ -38,6 +38,12 @@ interface SudokusRepository {
 
     fun observeLevelSummaries(size: SudokuSize): Flow<List<GameSummary>>
 
+    /** The most recently updated normal game, or null if there is none. Emits again after every write to the games. */
+    fun observeRecentlyUpdatedNormalSummary(): Flow<GameSummary?>
+
+    /** Whether the daily game of [date] is completed. Emits again after every write to the games. */
+    fun observeDailyCompleted(date: LocalDate): Flow<Boolean>
+
     suspend fun getCompletedSummaries(): List<GameSummary>
 
     suspend fun isDailyCompleted(date: LocalDate): Boolean
@@ -45,8 +51,6 @@ interface SudokusRepository {
     suspend fun hasDaily(date: LocalDate): Boolean
 
     suspend fun getLevelNumbers(size: SudokuSize): Set<Int>
-
-    suspend fun getRecentlyUpdatedNormalSummary(): GameSummary?
 
     /** The summary of the game with [sudokuId], or null if there is none or its header cannot be read. The board is never read. */
     suspend fun getSummaryById(sudokuId: SudokuId): GameSummary?
@@ -74,6 +78,10 @@ class DefaultSudokusRepository @Inject constructor(
 
     override fun observeLevelSummaries(size: SudokuSize) = gameDao.observeLevelHeaders(size.value).map { it.summaries() }
 
+    override fun observeRecentlyUpdatedNormalSummary() = gameDao.observeRecentlyUpdatedNormalHeader().map { it?.toSummary(clock.zone) }
+
+    override fun observeDailyCompleted(date: LocalDate) = gameDao.observeDailyCompleted(date.toEpochDay())
+
     override suspend fun getCompletedSummaries(): List<GameSummary> = gameDao.getCompletedHeaders().summaries()
 
     override suspend fun isDailyCompleted(date: LocalDate): Boolean = gameDao.isDailyCompleted(date.toEpochDay())
@@ -81,8 +89,6 @@ class DefaultSudokusRepository @Inject constructor(
     override suspend fun hasDaily(date: LocalDate): Boolean = gameDao.hasDaily(date.toEpochDay())
 
     override suspend fun getLevelNumbers(size: SudokuSize): Set<Int> = gameDao.getLevelNumbers(size.value).toSet()
-
-    override suspend fun getRecentlyUpdatedNormalSummary(): GameSummary? = gameDao.getRecentlyUpdatedNormalHeader()?.toSummary(clock.zone)
 
     override suspend fun getSummaryById(sudokuId: SudokuId): GameSummary? = gameDao.getHeaderById(sudokuId.value)?.toSummary(clock.zone)
 

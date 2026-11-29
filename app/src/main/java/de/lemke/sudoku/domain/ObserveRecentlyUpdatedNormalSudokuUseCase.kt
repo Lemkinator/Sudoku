@@ -21,11 +21,14 @@ import de.lemke.sudoku.data.database.SudokusRepository
 import de.lemke.sudoku.domain.model.GameSummary
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 
-class GetRecentlyUpdatedNormalSudokuUseCase @Inject constructor(
+class ObserveRecentlyUpdatedNormalSudokuUseCase @Inject constructor(
     private val sudokusRepository: SudokusRepository,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(): GameSummary? = withContext(defaultDispatcher) { sudokusRepository.getRecentlyUpdatedNormalSummary() }
+    operator fun invoke(): Flow<GameSummary?> =
+        sudokusRepository.observeRecentlyUpdatedNormalSummary().distinctUntilChanged().flowOn(defaultDispatcher)
 }

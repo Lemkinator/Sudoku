@@ -59,7 +59,7 @@ class ScrollBenchmark {
                 startActivityAndSkipOnboarding()
                 if (!historySeeded) {
                     repeat(HISTORY_SEED_COUNT) {
-                        device.clickNewGame(GENERATION_TIMEOUT_MS)
+                        device.clickAndWaitForNewWindow(By.res(PACKAGE_NAME, "newGameButton"), GENERATION_TIMEOUT_MS)
                         device.waitAndFindObject(By.res(PACKAGE_NAME, "board"), GENERATION_TIMEOUT_MS)
                         device.pressBack()
                         device.waitForIdle()

@@ -16,26 +16,40 @@
 
 package de.lemke.sudoku.ui.fragments
 
-import android.database.sqlite.SQLiteException
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
-import de.lemke.sudoku.domain.GetRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
+import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameSummary
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.runningReduce
+import kotlinx.coroutines.flow.scan
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The generation of a new sudoku. The fragment opens a [Result] and then reports it handled. */
+/**
+ * The generation of a new sudoku. The fragment opens a [Result] and reports it handled, which makes it [Opened]. The start tab keeps
+ * the rows it shows from the tap until the tab resumes after the game opened, or stops.
+ */
 sealed interface NewGame {
     sealed interface Result : NewGame
 
@@ -44,23 +58,39 @@ sealed interface NewGame {
     data object Generating : NewGame
 
     data class Created(val sudokuId: SudokuId) : Result
+
+    /** The game is opening and the tab is still resumed. */
+    data object Opened : NewGame
+
+    /** The tab paused behind the open game. A rotation keeps this state. */
+    data object Left : NewGame
 }
 
-/** What the start tab offers besides a new game: the sudoku the player can continue as [continuable], and whether today's daily is done. */
-data class StartTab(
-    val continuable: GameSummary?,
-    val dailyCompleted: Boolean,
-)
+/** What the start tab draws: its buttons show once [Loaded] and keep their shape until the data changes. */
+sealed interface StartTabUiState {
+    data object Loading : StartTabUiState
+
+    /** [continuable] is the sudoku the player can continue, and [dailyCompleted] says whether today's daily is done. */
+    data class Loaded(
+        val continuable: GameSummary?,
+        val dailyCompleted: Boolean,
+    ) : StartTabUiState
+
+    /** The first load failed: the tab draws its layout defaults. */
+    data object LoadFailed : StartTabUiState
+}
 
 private const val TAG = "TabSudokuViewModel"
+private const val START_TAB_STOP_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
 class TabSudokuViewModel @Inject constructor(
     private val userSettings: UserSettings,
     private val generateSudoku: GenerateSudokuUseCase,
     private val saveSudoku: SaveSudokuUseCase,
-    private val getRecentSudoku: GetRecentlyUpdatedNormalSudokuUseCase,
-    private val isDailySudokuCompleted: IsDailySudokuCompletedUseCase,
+    observeRecentSudoku: ObserveRecentlyUpdatedNormalSudokuUseCase,
+    observeDailySudokuCompleted: ObserveDailySudokuCompletedUseCase,
+    private val gameTime: GameTime,
 ) : ViewModel() {
     var difficultySliderValue: Int
         get() = userSettings.difficultySliderValue
@@ -77,32 +107,69 @@ class TabSudokuViewModel @Inject constructor(
     val newGame: StateFlow<NewGame>
         field = MutableStateFlow<NewGame>(NewGame.Idle)
 
+    private val today = MutableStateFlow(gameTime.today())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val startTabData: Flow<StartTabUiState> =
+        combine(
+            observeRecentSudoku(),
+            today.flatMapLatest { observeDailySudokuCompleted(it) },
+            userSettings.errorLimitFlow,
+        ) { recent, dailyCompleted, errorLimit ->
+            StartTabUiState.Loaded(
+                continuable = recent?.takeIf { !it.completed && !it.info.errorLimitReached(errorLimit) },
+                dailyCompleted = dailyCompleted,
+            )
+        }.catch<StartTabUiState> { e ->
+            Log.e(TAG, "Failed to load the sudoku tab", e)
+            emit(StartTabUiState.LoadFailed)
+        }.runningReduce { shown, next -> if (next is StartTabUiState.LoadFailed) shown else next }
+
+    val startTab: StateFlow<StartTabUiState> =
+        combine(startTabData, newGame.map { it != NewGame.Idle }.distinctUntilChanged()) { data, holding -> data to holding }
+            .scan<Pair<StartTabUiState, Boolean>, StartTabUiState>(StartTabUiState.Loading) { shown, (data, holding) ->
+                if (holding && shown != StartTabUiState.Loading) shown else data
+            }.stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(START_TAB_STOP_TIMEOUT_MS, replayExpirationMillis = 0),
+                StartTabUiState.Loading,
+            )
+
+    fun onStartTabShown() {
+        today.value = gameTime.today()
+    }
+
+    fun onStartTabPaused() {
+        newGame.compareAndSet(NewGame.Opened, NewGame.Left)
+    }
+
+    fun onStartTabResumed() {
+        newGame.compareAndSet(NewGame.Left, NewGame.Idle)
+    }
+
+    fun onStartTabStopped() {
+        newGame.compareAndSet(NewGame.Left, NewGame.Idle) || newGame.compareAndSet(NewGame.Opened, NewGame.Idle)
+    }
+
     fun onNewGame(
         size: SudokuSize,
         difficulty: Difficulty,
     ) {
-        if (newGame.value != NewGame.Idle) return
+        val current = newGame.value
+        if (current == NewGame.Generating || current is NewGame.Result) return
         newGame.value = NewGame.Generating
         viewModelScope.launch {
-            val sudoku = generateSudoku(size, difficulty)
-            saveSudoku(sudoku)
-            newGame.value = NewGame.Created(sudoku.info.id)
+            try {
+                val sudoku = generateSudoku(size, difficulty)
+                saveSudoku(sudoku)
+                newGame.value = NewGame.Created(sudoku.info.id)
+            } finally {
+                newGame.compareAndSet(NewGame.Generating, NewGame.Idle)
+            }
         }
     }
 
     fun onNewGameHandled(result: NewGame.Result) {
-        newGame.compareAndSet(result, NewGame.Idle)
+        newGame.compareAndSet(result, NewGame.Opened)
     }
-
-    /** The current [StartTab], or null if the database read fails, so the tab keeps what it shows. */
-    suspend fun loadStartTab(): StartTab? =
-        try {
-            StartTab(
-                continuable = getRecentSudoku()?.takeIf { !it.completed && !it.info.errorLimitReached(userSettings.errorLimit) },
-                dailyCompleted = isDailySudokuCompleted(),
-            )
-        } catch (e: SQLiteException) {
-            Log.e(TAG, "Failed to load the sudoku tab", e)
-            null
-        }
 }

@@ -191,7 +191,7 @@ private fun UiDevice.awaitDefaultBoardSize() {
 
 // Covers game generation and board rendering, which levelsButton alone never touches.
 private fun MacrobenchmarkScope.openNewGame(timeout: Long = GENERATION_TIMEOUT_MS) {
-    device.clickNewGame(timeout)
+    device.clickAndWaitForNewWindow(By.res(PACKAGE_NAME, "newGameButton"), timeout)
     device.waitAndFindObject(By.res(PACKAGE_NAME, "board"), timeout)
 }
 
