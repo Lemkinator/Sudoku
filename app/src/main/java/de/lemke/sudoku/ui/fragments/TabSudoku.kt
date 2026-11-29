@@ -133,6 +133,7 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
 
     override fun onResume() {
         super.onResume()
+        viewModel.onStartTabShown()
         viewModel.onStartTabResumed()
     }
 

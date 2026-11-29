@@ -41,11 +41,13 @@ import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.AppDatabase
 import de.lemke.sudoku.data.database.SudokusRepository
+import de.lemke.sudoku.di.ClockModule
 import de.lemke.sudoku.di.SolvedBoardGeneratorModule
 import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
@@ -66,7 +68,9 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Clock
 import java.time.Duration
+import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +88,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@UninstallModules(SolvedBoardGeneratorModule::class)
+@UninstallModules(SolvedBoardGeneratorModule::class, ClockModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -97,6 +101,12 @@ class TabSudokuFragmentTest {
     @BindValue
     @JvmField
     val solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator()
+
+    private val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
+
+    @BindValue
+    @JvmField
+    val boundClock: Clock = clock
 
     @Inject
     lateinit var testDispatchers: TestDispatchers
@@ -613,7 +623,7 @@ class TabSudokuFragmentTest {
 
     @Test
     fun `the daily button shows when today's daily sudoku is already completed`() {
-        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now()), allCorrect = true)) }
+        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now(clock)), allCorrect = true)) }
         launch { fragment ->
             fragment
                 .requireView()
@@ -629,8 +639,51 @@ class TabSudokuFragmentTest {
     }
 
     @Test
+    fun `the daily-available button shows after midnight passes while the tab only pauses`() {
+        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now(clock)), allCorrect = true)) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeTrue()
+                activity.findViewById<View>(R.id.dailyAvailableButton).isVisible.shouldBeFalse()
+            }
+
+            scenario.moveToState(Lifecycle.State.STARTED)
+            clock.advanceTo(Instant.parse("2026-01-16T12:00:00Z"))
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeFalse()
+                activity.findViewById<View>(R.id.dailyAvailableButton).isVisible.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `the daily-available button shows once the tab starts after midnight, before it resumes`() {
+        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now(clock)), allCorrect = true)) }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeTrue()
+            }
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            clock.advanceTo(Instant.parse("2026-01-16T12:00:00Z"))
+            scenario.moveToState(Lifecycle.State.STARTED)
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeFalse()
+                activity.findViewById<View>(R.id.dailyAvailableButton).isVisible.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
     fun `the daily-available button shows when today's daily sudoku is unfinished`() {
-        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now()), allCorrect = false)) }
+        runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now(clock)), allCorrect = false)) }
         launch { fragment ->
             fragment
                 .requireView()
