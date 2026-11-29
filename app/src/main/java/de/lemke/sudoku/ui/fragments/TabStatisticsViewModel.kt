@@ -24,8 +24,9 @@ import de.lemke.sudoku.domain.CalculateStatisticsUseCase
 import de.lemke.sudoku.domain.ObserveSudokusAndStatisticsFilterFlagsUseCase
 import de.lemke.sudoku.domain.model.SudokuStatistics
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -48,8 +49,8 @@ class TabStatisticsViewModel @Inject constructor(
     val state: StateFlow<TabStatisticsUiState> =
         observeSudokusAndStatisticsFilterFlags()
             .mapLatest { filterFlags -> TabStatisticsUiState(statistics = calculateStatistics(filterFlags)) }
-            .catch { e ->
-                if (e is CancellationException) throw e
+            .catch {
+                currentCoroutineContext().ensureActive()
                 loadFailed.value = true
             }.stateInViewModel(viewModelScope, TabStatisticsUiState())
 

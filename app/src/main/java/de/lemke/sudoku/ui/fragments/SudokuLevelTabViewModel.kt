@@ -33,10 +33,9 @@ import de.lemke.sudoku.domain.model.SudokuListItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +75,7 @@ private val Sudoku.levelNumber: Int get() = (info.mode as GameMode.Level).number
 
 @HiltViewModel
 class SudokuLevelTabViewModel @Inject constructor(
-    initSudokuLevel: InitSudokuLevelUseCase,
+    private val initSudokuLevel: InitSudokuLevelUseCase,
     private val observeSudokuLevel: ObserveSudokuLevelUseCase,
     private val getMaxSudokuLevel: GetMaxSudokuLevelUseCase,
     private val generateSudokuLevel: GenerateSudokuLevelUseCase,
@@ -107,23 +106,21 @@ class SudokuLevelTabViewModel @Inject constructor(
     val levelStart: StateFlow<LevelStart>
         field = MutableStateFlow<LevelStart>(LevelStart.Idle)
 
-    private val levelInitialized: Deferred<Boolean> =
-        viewModelScope.async {
-            runCatching { initSudokuLevel(size) }
-                .onFailure { e ->
-                    if (e is CancellationException) throw e
-                    loadFailed.value = true
-                }.isSuccess
-        }
+    private var levelInitialized = false
 
     private var nextLevelSudoku: Sudoku? = null
     private var revealedNextLevelId: SudokuId? = null
 
     private fun levelList(): Flow<SudokuLevelTabUiState> =
         flow {
-            if (levelInitialized.await()) emitAll(levelStates()) else emit(SudokuLevelTabUiState(isLoading = false))
-        }.catch { e ->
-            if (e is CancellationException) throw e
+            if (!levelInitialized) {
+                emit(SudokuLevelTabUiState())
+                initSudokuLevel(size)
+                levelInitialized = true
+            }
+            emitAll(levelStates())
+        }.catch {
+            currentCoroutineContext().ensureActive()
             emit(state.value.copy(isLoading = false, isGeneratingNextLevel = false))
             loadFailed.value = true
         }
@@ -146,8 +143,8 @@ class SudokuLevelTabViewModel @Inject constructor(
                             revealedNextLevelId = nextLevel.info.id
                             reveal.value = nextLevel.info.id
                         }
-                    }.onFailure { e ->
-                        if (e is CancellationException) throw e
+                    }.onFailure {
+                        currentCoroutineContext().ensureActive()
                         emit(state.value.copy(isLoading = false, isGeneratingNextLevel = false))
                         loadFailed.value = true
                     }
@@ -199,7 +196,10 @@ class SudokuLevelTabViewModel @Inject constructor(
             if (levelUnsaved) saveSudoku(sudoku)
             levelUnsaved
         }.map { levelUnsaved -> if (levelUnsaved) LevelStart.Open(sudoku.info.id) else refuseSavedLevel() }
-            .getOrElse { e -> if (e is CancellationException) throw e else LevelStart.Failed }
+            .getOrElse {
+                currentCoroutineContext().ensureActive()
+                LevelStart.Failed
+            }
 
     private fun refuseSavedLevel(): LevelStart {
         levelListReloads.update { it + 1 }
