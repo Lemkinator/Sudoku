@@ -28,7 +28,6 @@ import de.lemke.sudoku.domain.model.GameSource
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.testSudoku
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -37,7 +36,10 @@ import java.io.File
 import java.time.Clock
 import java.time.LocalDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -253,11 +255,34 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
-    fun `rethrows a CancellationException instead of swallowing it as a failed import`() =
+    fun `returns null for a CancellationException that does not cancel the caller`() =
         runTest {
             val uri = uriFor(fileOf(testSudoku()))
-            sudokusRepository.saveFailure = CancellationException()
+            sudokusRepository.saveFailure = CancellationException("timed out")
 
-            shouldThrow<CancellationException> { useCase(uri) }
+            useCase(uri).shouldBeNull()
+        }
+
+    @Test
+    fun `cancelling the caller during the save cancels the import instead of returning null`() =
+        runTest {
+            val uri = uriFor(fileOf(testSudoku()))
+            val saveStarted = CompletableDeferred<Unit>()
+            sudokusRepository.beforeSave = {
+                saveStarted.complete(Unit)
+                CompletableDeferred<Unit>().await()
+            }
+            var returned = false
+            val job =
+                launch {
+                    useCase(uri)
+                    returned = true
+                }
+            saveStarted.await()
+
+            job.cancelAndJoin()
+
+            job.isCancelled shouldBe true
+            returned shouldBe false
         }
 }
