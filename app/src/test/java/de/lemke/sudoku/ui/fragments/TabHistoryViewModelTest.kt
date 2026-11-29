@@ -275,13 +275,13 @@ class TabHistoryViewModelTest : ShouldSpec(
             viewModel.reveal.value shouldBe null
         }
 
-        should("init does not treat CancellationException as a load failure") {
-            repository.observed = { flow { throw CancellationException("cancelled") } }
+        should("a CancellationException that does not cancel the collector is a load failure") {
+            repository.observed = { flow { throw CancellationException("timed out") } }
 
             val viewModel = newViewModel()
 
             viewModel.sudokuHistory.test { expectMostRecentItem() shouldBe emptyList() }
-            viewModel.loadFailed.value shouldBe false
+            viewModel.loadFailed.value shouldBe true
         }
 
         should("deleting the selection delegates to deleteSudoku and finishes") {

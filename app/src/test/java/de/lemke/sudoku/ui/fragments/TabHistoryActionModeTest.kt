@@ -75,6 +75,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 import dev.oneuiproject.oneui.design.R as designR
 
 /**
@@ -91,6 +92,7 @@ class TabHistoryActionModeTest {
 
     private var deleteGate = CompletableDeferred(Unit)
     private var deleteCalls = 0
+    private var deleteFailure: Throwable? = null
     private val database = TestPersistenceModule.provideTestAppDatabase(ApplicationProvider.getApplicationContext())
     private val gameDao = database.gameDao()
 
@@ -102,6 +104,7 @@ class TabHistoryActionModeTest {
                 override suspend fun deleteByIds(ids: List<String>) {
                     deleteCalls++
                     deleteGate.await()
+                    deleteFailure?.let { throw it }
                     gameDao.deleteByIds(ids)
                 }
             },
@@ -197,6 +200,34 @@ class TabHistoryActionModeTest {
 
             drawerLayout.isActionMode.shouldBeFalse()
             fragment.sudokuListAdapter.isActionMode.shouldBeFalse()
+            runBlocking { sudokusRepository.observeAllSummaries().first() }.shouldBeEmpty()
+        }
+    }
+
+    @Test
+    fun `a failed deletion shows the error toast and keeps the selection in action mode`() {
+        val sudoku = historySudoku()
+        runBlocking { saveSudoku(sudoku) }
+        launch { fragment ->
+            val drawerLayout = fragment.requireActivity().findViewById<DrawerLayout>(R.id.drawerLayout)
+            fragment.launchActionMode()
+            idleMainLooper()
+            fragment.clickSelectAll()
+            deleteFailure = IllegalStateException("disk full")
+
+            fragment.clickDelete()
+            idleMainLooper()
+
+            ShadowToast.getTextOfLatestToast() shouldBe "Could not delete the sudokus"
+            drawerLayout.isActionMode.shouldBeTrue()
+            (ShadowDialog.getLatestDialog() as ProgressDialog).isShowing.shouldBeFalse()
+            runBlocking { sudokusRepository.observeAllSummaries().first() } shouldBe listOf(sudoku.summary())
+
+            deleteFailure = null
+            fragment.clickDelete()
+            idleMainLooper()
+
+            drawerLayout.isActionMode.shouldBeFalse()
             runBlocking { sudokusRepository.observeAllSummaries().first() }.shouldBeEmpty()
         }
     }

@@ -237,6 +237,8 @@
     <string name="error_loading_sudoku_level_failed">Failed to load sudoku levels</string>
     <string name="error_starting_sudoku_level_failed">Could not start the level</string>
     <string name="error_saving_sudoku_failed">Could not save the sudoku</string>
+    <string name="error_creating_sudoku_failed">Could not create the sudoku</string>
+    <string name="error_deleting_sudokus_failed">Could not delete the sudokus</string>
     <string name="error_loading_sudoku_history_failed">Failed to load sudoku history</string>
     <string name="error_loading_statistics_failed">Failed to load statistics</string>
     <string name="memory_leaks" translatable="false">Memory leaks</string>

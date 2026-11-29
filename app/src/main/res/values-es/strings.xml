@@ -224,6 +224,8 @@
     <string name="error_loading_sudoku_level_failed">No se pudieron cargar los niveles de sudoku</string>
     <string name="error_starting_sudoku_level_failed">No se pudo iniciar el nivel</string>
     <string name="error_saving_sudoku_failed">No se pudo guardar el sudoku</string>
+    <string name="error_creating_sudoku_failed">No se pudo crear el sudoku</string>
+    <string name="error_deleting_sudokus_failed">No se pudieron eliminar los sudokus</string>
     <string name="error_loading_sudoku_history_failed">No se pudo cargar el historial de sudoku</string>
     <string name="error_loading_statistics_failed">No se pudieron cargar las estadísticas</string>
 

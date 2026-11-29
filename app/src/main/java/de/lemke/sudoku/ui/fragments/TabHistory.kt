@@ -215,7 +215,7 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
     private fun renderDeleteProgress(deletion: HistoryDeletion) {
         when (deletion) {
             HistoryDeletion.Running -> showDeleteProgress()
-            HistoryDeletion.Idle, HistoryDeletion.Finished -> dismissDeleteProgress()
+            HistoryDeletion.Idle, HistoryDeletion.Finished, HistoryDeletion.Failed -> dismissDeleteProgress()
         }
     }
 
@@ -237,6 +237,7 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
     private fun onDeletionResult(result: HistoryDeletion.Result) {
         when (result) {
             HistoryDeletion.Finished -> drawerLayout.endActionMode()
+            HistoryDeletion.Failed -> toast(R.string.error_deleting_sudokus_failed)
         }
         viewModel.onDeletionHandled(result)
     }

@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.fragments
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
@@ -37,11 +38,13 @@ import de.lemke.sudoku.testSudoku
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.take
@@ -110,7 +113,7 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         should("size is read from the saved state handle when present") {
             repository.store(testLevelSudoku(SudokuSize.NINE, level = 2))
 
-            newViewModel(SavedStateHandle(mapOf(SudokuLevelTab.KEY_SIZE to 9)))
+            newViewModel(SavedStateHandle(mapOf(SudokuLevelTab.KEY_SIZE to 9))).state.test { cancelAndIgnoreRemainingEvents() }
 
             repository.saves.map { it.info.size.value to it.info.mode } shouldBe listOf(9 to GameMode.Level(1))
         }
@@ -309,33 +312,80 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
             viewModel.loadFailed.value shouldBe true
         }
 
-        should("an initSudokuLevel failure reports loadFailed once, and a collection after the stop timeout re-runs the upstream") {
+        should("a failed initSudokuLevel is retried when the state is collected again after the stop timeout") {
             runTest {
                 repository.store(testSudoku(mode = GameMode.Level(2)))
-                val initResult = CompletableDeferred<Unit>()
-                var saveAttempts = 0
-                repository.beforeSave = {
-                    saveAttempts++
-                    initResult.await()
-                }
                 repository.saveFailure = RuntimeException("init failed")
                 val viewModel = newViewModel()
-
-                viewModel.state.test { expectMostRecentItem() shouldBe SudokuLevelTabUiState() }
-                advanceTimeBy(5_001)
-                runCurrent()
-                initResult.complete(Unit)
-                runCurrent()
-                viewModel.state.value shouldBe SudokuLevelTabUiState()
-                viewModel.loadFailed.value shouldBe true
-                viewModel.onLoadFailureHandled()
                 viewModel.state.test {
                     runCurrent()
                     expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false)
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.loadFailed.value shouldBe true
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+
+                viewModel.state.test {
+                    runCurrent()
+                    val shown = expectMostRecentItem().shown()
+                    shown.isLoading shouldBe false
+                    shown.levels.map { it.second } shouldBe listOf("2", "1")
+                    cancelAndIgnoreRemainingEvents()
                 }
 
-                saveAttempts shouldBe 1
                 viewModel.loadFailed.value shouldBe false
+            }
+        }
+
+        should("a failed initSudokuLevel raises the load failure again for each failed attempt") {
+            runTest {
+                repository.store(testSudoku(mode = GameMode.Level(2)))
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+
+                viewModel.loadFailed.test {
+                    awaitItem() shouldBe false
+                    viewModel.state.test {
+                        runCurrent()
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                    awaitItem() shouldBe true
+                    viewModel.onLoadFailureHandled()
+                    awaitItem() shouldBe false
+                    advanceTimeBy(5_001)
+                    runCurrent()
+                    viewModel.state.test {
+                        runCurrent()
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                    awaitItem() shouldBe true
+                    expectNoEvents()
+                }
+            }
+        }
+
+        should("a successful initSudokuLevel is not repeated when the state is collected again after the stop timeout") {
+            runTest {
+                repository.store(testSudoku(mode = GameMode.Level(2)))
+                var initCalls = 0
+                repository.beforeGetMaxSudokuLevel = { initCalls++ }
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                advanceTimeBy(5_001)
+                runCurrent()
+
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                initCalls shouldBe 1
             }
         }
 
@@ -351,16 +401,98 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
             viewModel.loadFailed.value shouldBe false
         }
 
-        should("init does not treat initSudokuLevel's CancellationException as a load failure") {
+        should("a CancellationException that does not cancel initSudokuLevel is a load failure that stops loading") {
             repository.store(testSudoku(mode = GameMode.Level(2)))
-            repository.saveFailure = CancellationException("cancelled")
+            repository.saveFailure = CancellationException("timed out")
 
             val viewModel = newViewModel()
 
             viewModel.state.test {
-                expectMostRecentItem() shouldBe SudokuLevelTabUiState()
+                expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false)
             }
-            viewModel.loadFailed.value shouldBe false
+            viewModel.loadFailed.value shouldBe true
+        }
+
+        should("cancelling the view model scope during initSudokuLevel is no load failure") {
+            runTest {
+                repository.store(testSudoku(mode = GameMode.Level(2)))
+                val saveEntered = CompletableDeferred<Unit>()
+                val saveGate = CompletableDeferred<Unit>()
+                repository.beforeSave = {
+                    saveEntered.complete(Unit)
+                    saveGate.await()
+                }
+
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    saveEntered.await()
+                    viewModel.viewModelScope.cancel()
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                viewModel.loadFailed.value shouldBe false
+            }
+        }
+
+        should("a retry after a failed initSudokuLevel shows Loading until the init succeeds") {
+            runTest {
+                repository.store(testSudoku(mode = GameMode.Level(2)))
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+                val initGate = CompletableDeferred<Unit>()
+                repository.beforeGetMaxSudokuLevel = { initGate.await() }
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem() shouldBe SudokuLevelTabUiState()
+                    viewModel.loadFailed.value shouldBe false
+                    initGate.complete(Unit)
+                    runCurrent()
+                    val shown = expectMostRecentItem().shown()
+                    shown.isLoading shouldBe false
+                    shown.levels.map { it.second } shouldBe listOf("2", "1")
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
+        should("an initSudokuLevel cut off by the stop timeout is no load failure and runs again on the next return") {
+            runTest {
+                repository.store(testSudoku(mode = GameMode.Level(2)))
+                var initCalls = 0
+                val initGate = CompletableDeferred<Unit>()
+                repository.beforeGetMaxSudokuLevel = {
+                    initCalls++
+                    initGate.await()
+                }
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                advanceTimeBy(5_001)
+                runCurrent()
+                viewModel.loadFailed.value shouldBe false
+                repository.beforeGetMaxSudokuLevel = { initCalls++ }
+
+                viewModel.state.test {
+                    runCurrent()
+                    val shown = expectMostRecentItem().shown()
+                    shown.isLoading shouldBe false
+                    shown.levels.map { it.second } shouldBe listOf("2", "1")
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                initCalls shouldBe 2
+            }
         }
 
         should("a non-empty, non-completed emission sets state directly without a reveal") {
@@ -448,13 +580,13 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
             }
         }
 
-        should("inner CancellationException from generateSudokuLevel is not treated as a load failure") {
-            val viewModel = newViewModel(solvedBoardGenerator = SolvedBoardGenerator { throw CancellationException("cancelled") })
+        should("a CancellationException from generateSudokuLevel that does not cancel the collector is a load failure") {
+            val viewModel = newViewModel(solvedBoardGenerator = SolvedBoardGenerator { throw CancellationException("timed out") })
 
             viewModel.state.test {
-                expectMostRecentItem() shouldBe SudokuLevelTabUiState(isGeneratingNextLevel = true)
+                expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false, isGeneratingNextLevel = false)
             }
-            viewModel.loadFailed.value shouldBe false
+            viewModel.loadFailed.value shouldBe true
         }
 
         should("a newer next level replaces the pending reveal, a stale handled id keeps it and its own id clears it") {
@@ -672,11 +804,11 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
             viewModel.reveal.value shouldBe nextLevel.info.id
         }
 
-        should("a canceled next-level save is not reported as a failed start") {
+        should("a next-level save that a CancellationException ends without cancelling the view model scope is a failed start") {
             repository.store(testSudoku(mode = GameMode.Level(1), completed = true))
             val saveAttempts = mutableListOf<SudokuId>()
             repository.beforeSave = { saveAttempts += it.info.id }
-            repository.saveFailure = CancellationException("cancelled")
+            repository.saveFailure = CancellationException("timed out")
             val viewModel = newViewModel()
             lateinit var nextLevel: Sudoku
 
@@ -688,8 +820,24 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
                 viewModel.confirmSudokuStart(nextLevel.info.id)
             }
 
-            viewModel.levelStart.value shouldBe LevelStart.Running
+            viewModel.levelStart.value shouldBe LevelStart.Failed
             saveAttempts shouldBe listOf(nextLevel.info.id)
+        }
+
+        should("cancelling the view model scope during the next-level save is no failed start") {
+            repository.store(testSudoku(mode = GameMode.Level(1), completed = true))
+            val viewModel = newViewModel()
+
+            viewModel.state.test {
+                val nextLevel = expectMostRecentItem().topLevel
+                repository.beforeSave = { CompletableDeferred<Unit>().await() }
+
+                viewModel.confirmSudokuStart(nextLevel.info.id)
+                viewModel.viewModelScope.cancel()
+                cancelAndIgnoreRemainingEvents()
+            }
+
+            viewModel.levelStart.value shouldNotBe LevelStart.Failed
         }
 
         should("handling another id keeps the pending reveal and handling its own id clears it") {

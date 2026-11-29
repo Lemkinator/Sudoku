@@ -27,9 +27,8 @@ import de.lemke.sudoku.domain.model.SudokuListItem
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -55,13 +54,15 @@ class DailySudokuViewModel @Inject constructor(
 
     val state: StateFlow<DailySudokuUiState> =
         flow {
-            if (dailySudokusInitialized.await()) {
-                emitAll(observeDailySudokus(today).map { sudokus -> DailySudokuUiState(sudokus = sudokus, isLoading = false) })
-            } else {
-                emit(DailySudokuUiState(isLoading = false))
+            val today = LocalDate.now(clock)
+            if (dailySudokusInitializedFor != today) {
+                emit(DailySudokuUiState())
+                initDailySudokus(today)
+                dailySudokusInitializedFor = today
             }
-        }.catch { e ->
-            if (e is CancellationException) throw e
+            emitAll(observeDailySudokus(today).map { sudokus -> DailySudokuUiState(sudokus = sudokus, isLoading = false) })
+        }.catch {
+            currentCoroutineContext().ensureActive()
             emit(state.value.copy(isLoading = false))
             loadFailed.value = true
         }.stateInViewModel(viewModelScope, DailySudokuUiState())
@@ -72,16 +73,7 @@ class DailySudokuViewModel @Inject constructor(
             userSettings.dailyShowUncompleted = value
         }
 
-    private val today = LocalDate.now(clock)
-
-    private val dailySudokusInitialized: Deferred<Boolean> =
-        viewModelScope.async {
-            runCatching { initDailySudokus(today) }
-                .onFailure { e ->
-                    if (e is CancellationException) throw e
-                    loadFailed.value = true
-                }.isSuccess
-        }
+    private var dailySudokusInitializedFor: LocalDate? = null
 
     fun onLoadFailureHandled() {
         loadFailed.value = false

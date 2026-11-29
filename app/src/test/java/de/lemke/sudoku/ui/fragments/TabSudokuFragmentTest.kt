@@ -86,6 +86,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @UninstallModules(SolvedBoardGeneratorModule::class, ClockModule::class)
@@ -98,9 +99,15 @@ class TabSudokuFragmentTest {
 
     private val pausableDefaultDispatcher = PausableDispatcher(Dispatchers.Main, WhileResumed.RunInPlace)
 
+    private var generationFailure: Throwable? = null
+
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator()
+    val solvedBoardGenerator: SolvedBoardGenerator =
+        SolvedBoardGenerator { schema ->
+            generationFailure?.let { throw it }
+            PatternSolvedBoardGenerator().generate(schema)
+        }
 
     private val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
 
@@ -189,6 +196,26 @@ class TabSudokuFragmentTest {
             val started = shadowOf(fragment.requireActivity()).nextStartedActivity
             started.shouldNotBeNull()
             started.component?.className shouldBe SudokuActivity::class.java.name
+        }
+
+    @Test
+    fun `a failed generation shows the error toast and the next tap starts a new sudoku`() =
+        launch { fragment ->
+            val view = fragment.requireView()
+            val newGameButton = view.findViewById<View>(R.id.newGameButton)
+            generationFailure = IllegalStateException("no board")
+
+            click(newGameButton)
+
+            ShadowToast.getTextOfLatestToast() shouldBe "Could not create the sudoku"
+            shadowOf(fragment.requireActivity()).nextStartedActivity shouldBe null
+            view.findViewById<View>(R.id.newSudokuProgressBar).isVisible.shouldBeFalse()
+            view.findViewById<View>(R.id.newGameRow).isVisible.shouldBeTrue()
+
+            generationFailure = null
+            click(newGameButton)
+
+            shadowOf(fragment.requireActivity()).nextStartedActivity.component?.className shouldBe SudokuActivity::class.java.name
         }
 
     @Test

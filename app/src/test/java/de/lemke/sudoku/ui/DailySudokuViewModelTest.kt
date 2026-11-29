@@ -16,8 +16,10 @@
 
 package de.lemke.sudoku.ui
 
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import de.lemke.commonutils.data.FakeSharedPreferences
+import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
@@ -32,12 +34,11 @@ import de.lemke.sudoku.testSudoku
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
-import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -66,9 +67,10 @@ class DailySudokuViewModelTest : ShouldSpec(
         lateinit var settingsScope: CoroutineScope
         lateinit var userSettings: UserSettings
         lateinit var repository: FakeSudokusRepository
-        val clock = Clock.fixed(ZonedDateTime.of(2026, 1, 15, 12, 0, 0, 0, ZoneId.of("UTC")).toInstant(), ZoneId.of("UTC"))
+        lateinit var clock: AdjustableClock
 
         beforeEach {
+            clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             repository = FakeSudokusRepository()
@@ -185,15 +187,242 @@ class DailySudokuViewModelTest : ShouldSpec(
             viewModel.loadFailed.value shouldBe false
         }
 
-        should("init does not treat CancellationException as a load failure: no isLoading flip, no loadFailed") {
-            repository.saveFailure = CancellationException("cancelled")
+        should("a CancellationException that does not cancel the init is a load failure that stops loading") {
+            repository.saveFailure = CancellationException("timed out")
 
             val viewModel = newViewModel()
 
             viewModel.state.test {
-                expectMostRecentItem() shouldBe DailySudokuUiState()
+                expectMostRecentItem() shouldBe DailySudokuUiState(isLoading = false)
             }
-            viewModel.loadFailed.value shouldBe false
+            viewModel.loadFailed.value shouldBe true
+        }
+
+        should("cancelling the view model scope during the init is no load failure") {
+            runTest {
+                val saveEntered = CompletableDeferred<Unit>()
+                val saveGate = CompletableDeferred<Unit>()
+                repository.beforeSave = {
+                    saveEntered.complete(Unit)
+                    saveGate.await()
+                }
+
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    saveEntered.await()
+                    viewModel.viewModelScope.cancel()
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                viewModel.loadFailed.value shouldBe false
+            }
+        }
+
+        should("a retry after a failed init shows Loading until the init succeeds") {
+            runTest {
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+                val saveGate = CompletableDeferred<Unit>()
+                repository.beforeSave = { saveGate.await() }
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem() shouldBe DailySudokuUiState()
+                    viewModel.loadFailed.value shouldBe false
+                    saveGate.complete(Unit)
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .single()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+            }
+        }
+
+        should("an init cut off by the stop timeout is no load failure and runs again on the next return") {
+            runTest {
+                var saveCalls = 0
+                val saveGate = CompletableDeferred<Unit>()
+                repository.beforeSave = {
+                    saveCalls++
+                    saveGate.await()
+                }
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                advanceTimeBy(5_001)
+                runCurrent()
+                viewModel.loadFailed.value shouldBe false
+                repository.beforeSave = { saveCalls++ }
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .single()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                saveCalls shouldBe 2
+            }
+        }
+
+        should("a failed init is retried when the state is collected again after the stop timeout") {
+            runTest {
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem() shouldBe DailySudokuUiState(isLoading = false)
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.loadFailed.value shouldBe true
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .single()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                viewModel.loadFailed.value shouldBe false
+            }
+        }
+
+        should("a failed init raises the load failure again for each failed attempt") {
+            runTest {
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+
+                viewModel.loadFailed.test {
+                    awaitItem() shouldBe false
+                    viewModel.state.test {
+                        runCurrent()
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                    awaitItem() shouldBe true
+                    viewModel.onLoadFailureHandled()
+                    awaitItem() shouldBe false
+                    advanceTimeBy(5_001)
+                    runCurrent()
+                    viewModel.state.test {
+                        runCurrent()
+                        cancelAndIgnoreRemainingEvents()
+                    }
+                    awaitItem() shouldBe true
+                    expectNoEvents()
+                }
+            }
+        }
+
+        should("a retry after midnight initializes and observes the new day") {
+            runTest {
+                userSettings.dailyShowUncompleted = false
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.loadFailed.value shouldBe true
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+                clock.advanceTo(Instant.parse("2026-01-16T00:30:00Z"))
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .single()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                repository.saves.map { it.info.mode } shouldBe listOf(GameMode.Daily(LocalDate.of(2026, 1, 16)))
+            }
+        }
+
+        should("a state restart after midnight initializes the new day") {
+            runTest {
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                advanceTimeBy(5_001)
+                runCurrent()
+                clock.advanceTo(Instant.parse("2026-01-16T00:30:00Z"))
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .last()
+                                        .info.id.value,
+                                    repository.saves
+                                        .first()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                repository.saves.map { it.info.mode } shouldBe
+                    listOf(GameMode.Daily(LocalDate.of(2026, 1, 15)), GameMode.Daily(LocalDate.of(2026, 1, 16)))
+            }
         }
 
         should("dailyShowUncompleted round-trips through the real UserSettings") {

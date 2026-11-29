@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.fragments
 
 import android.app.Application
+import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.sudoku.data.UserSettings
@@ -28,13 +29,15 @@ import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
 import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.SolvedBoardGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import java.time.Clock
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,15 +67,7 @@ class TabSudokuViewModelNewGameFailureTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel =
-            TabSudokuViewModel(
-                UserSettings(freshTestPreferences(), settingsScope),
-                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher),
-                SaveSudokuUseCase(repository, dispatcher),
-                ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
-                ObserveDailySudokuCompletedUseCase(repository, dispatcher),
-                GameTime(Clock.systemUTC(), TimeSource.Monotonic),
-            )
+        viewModel = newViewModel(PatternSolvedBoardGenerator())
     }
 
     @After
@@ -81,27 +76,82 @@ class TabSudokuViewModelNewGameFailureTest {
         Dispatchers.resetMain()
     }
 
+    private fun newViewModel(solvedBoardGenerator: SolvedBoardGenerator) =
+        TabSudokuViewModel(
+            UserSettings(freshTestPreferences(), settingsScope),
+            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), dispatcher),
+            SaveSudokuUseCase(repository, dispatcher),
+            ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
+            ObserveDailySudokuCompletedUseCase(repository, dispatcher),
+            GameTime(Clock.systemUTC(), TimeSource.Monotonic),
+        )
+
     @Test
-    fun `a failed generation returns to idle and the start tab shows the data that changed meanwhile`() {
-        val other = testSudoku()
-        val failure =
-            shouldThrow<IllegalStateException> {
-                runTest {
-                    val saved = CompletableDeferred<Unit>()
-                    repository.beforeSave = { saved.await() }
-                    viewModel.startTab.test {
-                        expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
-                        viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
-                        repository.store(other)
-                        expectNoEvents()
+    fun `a failed save ends the new game as failed, and handling it returns to idle with the data that changed meanwhile`() =
+        runTest {
+            val other = testSudoku()
+            val saved = CompletableDeferred<Unit>()
+            repository.beforeSave = { saved.await() }
+            viewModel.startTab.test {
+                expectMostRecentItem() shouldBe StartTabUiState.Loaded(continuable = null, dailyCompleted = false)
+                viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+                repository.store(other)
+                expectNoEvents()
 
-                        saved.completeExceptionally(IllegalStateException("disk full"))
+                saved.completeExceptionally(IllegalStateException("disk full"))
+                viewModel.newGame.value shouldBe NewGame.Failed
+                expectNoEvents()
 
-                        awaitItem() shouldBe StartTabUiState.Loaded(continuable = other.summary(), dailyCompleted = false)
-                    }
-                    viewModel.newGame.value shouldBe NewGame.Idle
-                }
+                viewModel.onNewGameHandled(NewGame.Failed)
+                awaitItem() shouldBe StartTabUiState.Loaded(continuable = other.summary(), dailyCompleted = false)
             }
-        failure.message shouldBe "disk full"
+            viewModel.newGame.value shouldBe NewGame.Idle
+        }
+
+    @Test
+    fun `a failed generation ends the new game as failed without a save, and the next tap generates again`() {
+        var failing = true
+        val failingViewModel =
+            newViewModel(
+                SolvedBoardGenerator { schema ->
+                    if (failing) error("no board") else PatternSolvedBoardGenerator().generate(schema)
+                },
+            )
+
+        failingViewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+        failingViewModel.newGame.value shouldBe NewGame.Failed
+        repository.saves shouldBe emptyList()
+        failingViewModel.onNewGameHandled(NewGame.Failed)
+        failingViewModel.newGame.value shouldBe NewGame.Idle
+
+        failing = false
+        failingViewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+        failingViewModel.newGame.value shouldBe
+            NewGame.Created(
+                repository.saves
+                    .single()
+                    .info.id,
+            )
+    }
+
+    @Test
+    fun `a CancellationException that does not cancel the view model scope is a failed new game`() {
+        repository.saveFailure = CancellationException("timed out")
+
+        viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+        viewModel.newGame.value shouldBe NewGame.Failed
+    }
+
+    @Test
+    fun `cancelling the view model scope while generating is no failed new game`() {
+        repository.beforeSave = { CompletableDeferred<Unit>().await() }
+        viewModel.onNewGame(SudokuSize.FOUR, Difficulty.EASY)
+
+        viewModel.viewModelScope.cancel()
+
+        viewModel.newGame.value shouldNotBe NewGame.Failed
     }
 }

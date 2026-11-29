@@ -31,6 +31,7 @@ import androidx.lifecycle.Lifecycle.State.RESUMED
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
+import de.lemke.commonutils.ui.utils.toast
 import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabSudokuBinding
@@ -159,6 +160,11 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
                     binding.newGameButton.transformToActivity(
                         Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value),
                     )
+                }
+
+                NewGame.Failed -> {
+                    toast(R.string.error_creating_sudoku_failed)
+                    true
                 }
             }
         if (handled) viewModel.onNewGameHandled(result)

@@ -26,8 +26,9 @@ import de.lemke.sudoku.domain.model.GameSummary
 import de.lemke.sudoku.domain.model.Sudoku
 import java.time.Clock
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private const val TAG = "ImportSudokuUseCase"
@@ -39,16 +40,16 @@ class ImportSudokuUseCase @Inject constructor(
     private val clock: Clock,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
-    @Suppress("TooGenericExceptionCaught")
     suspend operator fun invoke(uri: Uri?): Sudoku? =
         withContext(ioDispatcher) {
             if (uri == null) return@withContext null
+            @Suppress("TooGenericExceptionCaught")
             try {
                 val sudoku = SudokuFileCodec.decode(sudokuDocuments.readBytes(uri), clock.zone)?.markedImported()
                 if (sudoku == null) Log.e(TAG, "Invalid sudoku file") else saveSudoku(sudoku)
                 sudoku
             } catch (e: Exception) {
-                if (e is CancellationException) throw e
+                currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Error when reading file:", e)
                 null
             }

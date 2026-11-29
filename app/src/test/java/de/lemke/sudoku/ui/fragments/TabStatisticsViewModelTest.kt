@@ -271,15 +271,15 @@ class TabStatisticsViewModelTest : ShouldSpec(
             viewModel.loadFailed.value shouldBe false
         }
 
-        should("init does not treat CancellationException as a load failure") {
-            repository.observed = { flow { throw CancellationException("cancelled") } }
+        should("a CancellationException that does not cancel the collector is a load failure") {
+            repository.observed = { flow { throw CancellationException("timed out") } }
 
             val viewModel = newViewModel()
 
             viewModel.state.test {
                 expectMostRecentItem() shouldBe TabStatisticsUiState()
             }
-            viewModel.loadFailed.value shouldBe false
+            viewModel.loadFailed.value shouldBe true
         }
     },
 )
