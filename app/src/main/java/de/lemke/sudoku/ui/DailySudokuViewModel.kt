@@ -54,10 +54,11 @@ class DailySudokuViewModel @Inject constructor(
 
     val state: StateFlow<DailySudokuUiState> =
         flow {
-            if (!dailySudokusInitialized) {
+            val today = LocalDate.now(clock)
+            if (dailySudokusInitializedFor != today) {
                 emit(DailySudokuUiState())
                 initDailySudokus(today)
-                dailySudokusInitialized = true
+                dailySudokusInitializedFor = today
             }
             emitAll(observeDailySudokus(today).map { sudokus -> DailySudokuUiState(sudokus = sudokus, isLoading = false) })
         }.catch {
@@ -72,9 +73,7 @@ class DailySudokuViewModel @Inject constructor(
             userSettings.dailyShowUncompleted = value
         }
 
-    private val today = LocalDate.now(clock)
-
-    private var dailySudokusInitialized = false
+    private var dailySudokusInitializedFor: LocalDate? = null
 
     fun onLoadFailureHandled() {
         loadFailed.value = false

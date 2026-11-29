@@ -137,8 +137,8 @@ scheduled via `AlarmReceiver`.
 **ViewModels:** One `@HiltViewModel`-annotated ViewModel per Activity/Fragment. Room-derived list state is a `StateFlow<UiState>` built
 with common-utils' `stateInViewModel(viewModelScope, initialValue)`. It shares via `SharingStarted.WhileSubscribed` with a 5 s stop
 timeout, so Room queries run only while the screen collects. The upstream restarts on every return after that timeout. One-time init
-steps (`initDailySudokus`, `initSudokuLevel`) therefore run first inside that upstream and a flag remembers only a success, so they
-run once per ViewModel and a failed init runs again on the next return, with `Loading` shown first. A `catch` ahead of `stateInViewModel` sets the screen's
+steps (`initDailySudokus`, `initSudokuLevel`) therefore run first inside that upstream and a field remembers only a success: the level init
+runs once per ViewModel, the daily init once per date read on each start, so a return after midnight, past the stop timeout, initializes the new day. A failed init runs again on the next return, with `Loading` shown first. A `catch` ahead of `stateInViewModel` sets the screen's
 `loadFailed` state once per failed run and ends `Loading`. Such a `catch` rethrows only
 its own cancellation (`currentCoroutineContext().ensureActive()`); a foreign `CancellationException`, such as a timeout, is a failure.
 A refused next-level start (its level is already saved) also restarts the level list query.

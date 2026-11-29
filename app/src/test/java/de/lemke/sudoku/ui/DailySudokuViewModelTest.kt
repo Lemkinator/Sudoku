@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui
 import androidx.lifecycle.viewModelScope
 import app.cash.turbine.test
 import de.lemke.commonutils.data.FakeSharedPreferences
+import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
@@ -33,11 +34,9 @@ import de.lemke.sudoku.testSudoku
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
-import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -68,9 +67,10 @@ class DailySudokuViewModelTest : ShouldSpec(
         lateinit var settingsScope: CoroutineScope
         lateinit var userSettings: UserSettings
         lateinit var repository: FakeSudokusRepository
-        val clock = Clock.fixed(ZonedDateTime.of(2026, 1, 15, 12, 0, 0, 0, ZoneId.of("UTC")).toInstant(), ZoneId.of("UTC"))
+        lateinit var clock: AdjustableClock
 
         beforeEach {
+            clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             repository = FakeSudokusRepository()
@@ -351,6 +351,77 @@ class DailySudokuViewModelTest : ShouldSpec(
                     awaitItem() shouldBe true
                     expectNoEvents()
                 }
+            }
+        }
+
+        should("a retry after midnight initializes and observes the new day") {
+            runTest {
+                userSettings.dailyShowUncompleted = false
+                repository.saveFailure = RuntimeException("init failed")
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                viewModel.loadFailed.value shouldBe true
+                viewModel.onLoadFailureHandled()
+                advanceTimeBy(5_001)
+                runCurrent()
+                repository.saveFailure = null
+                clock.advanceTo(Instant.parse("2026-01-16T00:30:00Z"))
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .single()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                repository.saves.map { it.info.mode } shouldBe listOf(GameMode.Daily(LocalDate.of(2026, 1, 16)))
+            }
+        }
+
+        should("a state restart after midnight initializes the new day") {
+            runTest {
+                val viewModel = newViewModel()
+                viewModel.state.test {
+                    runCurrent()
+                    cancelAndIgnoreRemainingEvents()
+                }
+                advanceTimeBy(5_001)
+                runCurrent()
+                clock.advanceTo(Instant.parse("2026-01-16T00:30:00Z"))
+
+                viewModel.state.test {
+                    runCurrent()
+                    expectMostRecentItem().shown() shouldBe
+                        ShownDailies(
+                            sudokus =
+                                listOf(
+                                    "separator",
+                                    repository.saves
+                                        .last()
+                                        .info.id.value,
+                                    repository.saves
+                                        .first()
+                                        .info.id.value,
+                                ),
+                            isLoading = false,
+                        )
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                repository.saves.map { it.info.mode } shouldBe
+                    listOf(GameMode.Daily(LocalDate.of(2026, 1, 15)), GameMode.Daily(LocalDate.of(2026, 1, 16)))
             }
         }
 
