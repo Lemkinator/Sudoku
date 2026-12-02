@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.commonutils.coroutines.runCatchingContained
+import de.lemke.commonutils.ui.utils.stateInViewModel
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
@@ -32,10 +33,10 @@ import de.lemke.sudoku.domain.model.GameSummary
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -44,7 +45,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -85,7 +85,6 @@ sealed interface StartTabUiState {
 }
 
 private const val TAG = "TabSudokuViewModel"
-private const val START_TAB_STOP_TIMEOUT_MS = 5_000L
 
 @HiltViewModel
 class TabSudokuViewModel @Inject constructor(
@@ -133,11 +132,7 @@ class TabSudokuViewModel @Inject constructor(
         combine(startTabData, newGame.map { it != NewGame.Idle }.distinctUntilChanged()) { data, holding -> data to holding }
             .scan<Pair<StartTabUiState, Boolean>, StartTabUiState>(StartTabUiState.Loading) { shown, (data, holding) ->
                 if (holding && shown != StartTabUiState.Loading) shown else data
-            }.stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(START_TAB_STOP_TIMEOUT_MS, replayExpirationMillis = 0),
-                StartTabUiState.Loading,
-            )
+            }.stateInViewModel(viewModelScope, StartTabUiState.Loading, Duration.ZERO)
 
     fun onStartTabShown() {
         today.value = gameTime.today()
