@@ -20,6 +20,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.commonutils.ui.utils.stateInViewModel
 import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
@@ -129,7 +130,7 @@ class SudokuLevelTabViewModel @Inject constructor(
     private fun levelStates(): Flow<SudokuLevelTabUiState> =
         observeSudokuLevel(size).transformLatest { sudokuLevel ->
             if (sudokuLevel.isEmpty() || (sudokuLevel.first() as SudokuItem).summary.completed) {
-                runCatching { findOrGenerateNextLevelSudoku() }
+                runCatchingContained { findOrGenerateNextLevelSudoku() }
                     .onSuccess { nextLevel ->
                         emit(
                             SudokuLevelTabUiState(
@@ -144,7 +145,6 @@ class SudokuLevelTabViewModel @Inject constructor(
                             reveal.value = nextLevel.info.id
                         }
                     }.onFailure {
-                        currentCoroutineContext().ensureActive()
                         emit(state.value.copy(isLoading = false, isGeneratingNextLevel = false))
                         loadFailed.value = true
                     }
@@ -191,15 +191,12 @@ class SudokuLevelTabViewModel @Inject constructor(
     }
 
     private suspend fun saveNextLevel(sudoku: Sudoku): LevelStart =
-        runCatching {
+        runCatchingContained {
             val levelUnsaved = getMaxSudokuLevel(size) < sudoku.levelNumber
             if (levelUnsaved) saveSudoku(sudoku)
             levelUnsaved
         }.map { levelUnsaved -> if (levelUnsaved) LevelStart.Open(sudoku.info.id) else refuseSavedLevel() }
-            .getOrElse {
-                currentCoroutineContext().ensureActive()
-                LevelStart.Failed
-            }
+            .getOrElse { LevelStart.Failed }
 
     private fun refuseSavedLevel(): LevelStart {
         levelListReloads.update { it + 1 }

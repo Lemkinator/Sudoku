@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
@@ -32,8 +33,6 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -179,12 +178,11 @@ class TabSudokuViewModel @Inject constructor(
         size: SudokuSize,
         difficulty: Difficulty,
     ): NewGame.Result =
-        runCatching {
+        runCatchingContained {
             val sudoku = generateSudoku(size, difficulty)
             saveSudoku(sudoku)
             NewGame.Created(sudoku.info.id)
         }.getOrElse { e ->
-            currentCoroutineContext().ensureActive()
             Log.e(TAG, "Failed to create a new game", e)
             NewGame.Failed
         }

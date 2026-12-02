@@ -20,6 +20,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GetSudokuUseCase
@@ -49,9 +50,7 @@ import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -393,7 +392,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
                     is SudokuCompletion.Summary -> {
                         savedStateHandle[KEY_PENDING_SUMMARY] = PendingSummary(result.followUp)
                         completion.value = result
-                        playGamesSync.value = orOnFailure(PlayGamesSync()) { winAftermath.playGamesSync() }
+                        playGamesSync.value = runCatchingContained { winAftermath.playGamesSync() }.getOrDefault(PlayGamesSync())
                     }
 
                     SudokuCompletion.Failed -> {
@@ -405,12 +404,12 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     private suspend fun summaryOf(completed: Sudoku): SudokuCompletion.Result {
         val saved =
-            orOnFailure(false) {
+            runCatchingContained {
                 queueSudokuSave(completed).await()
                 true
-            }
+            }.getOrDefault(false)
         return if (saved) {
-            SudokuCompletion.Summary(completed, orOnFailure(null) { winAftermath.followUpOf(completed) })
+            SudokuCompletion.Summary(completed, runCatchingContained { winAftermath.followUpOf(completed) }.getOrNull())
         } else {
             SudokuCompletion.Failed
         }
@@ -424,13 +423,4 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
             savedStateHandle.remove<PendingSummary>(KEY_PENDING_SUMMARY)
         }
     }
-
-    private suspend inline fun <T> orOnFailure(
-        fallback: T,
-        block: () -> T,
-    ): T =
-        runCatching(block).getOrElse {
-            currentCoroutineContext().ensureActive()
-            fallback
-        }
 }

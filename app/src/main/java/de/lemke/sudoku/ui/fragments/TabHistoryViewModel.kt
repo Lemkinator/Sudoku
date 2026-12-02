@@ -20,6 +20,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.commonutils.ui.utils.stateInViewModel
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.DeleteSudokusUseCase
@@ -98,11 +99,10 @@ class TabHistoryViewModel @Inject constructor(
     }
 
     private suspend fun delete(ids: List<SudokuId>): HistoryDeletion.Result =
-        runCatching {
+        runCatchingContained {
             deleteSudoku(ids)
             HistoryDeletion.Finished
         }.getOrElse { e ->
-            currentCoroutineContext().ensureActive()
             Log.e(TAG, "Failed to delete the sudokus", e)
             HistoryDeletion.Failed
         }
