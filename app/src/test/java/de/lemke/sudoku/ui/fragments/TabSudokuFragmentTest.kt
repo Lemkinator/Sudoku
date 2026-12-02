@@ -690,21 +690,31 @@ class TabSudokuFragmentTest {
     @Test
     fun `the daily-available button shows once the tab starts after midnight, before it resumes`() {
         runBlocking { saveSudoku(formulaicSudoku(mode = GameMode.Daily(LocalDate.now(clock)), allCorrect = true)) }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            controller.setup()
             idleMainLooper()
-            scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeTrue()
-            }
+            controller
+                .get()
+                .findViewById<View>(R.id.dailyButton)
+                .isVisible
+                .shouldBeTrue()
 
-            scenario.moveToState(Lifecycle.State.CREATED)
+            controller.pause().stop()
             clock.advanceTo(Instant.parse("2026-01-16T12:00:00Z"))
-            scenario.moveToState(Lifecycle.State.STARTED)
+            // On API 26 to 28 split-screen the unfocused pane starts and never resumes.
+            controller.restart()
             idleMainLooper()
 
-            scenario.onActivity { activity ->
-                activity.findViewById<View>(R.id.dailyButton).isVisible.shouldBeFalse()
-                activity.findViewById<View>(R.id.dailyAvailableButton).isVisible.shouldBeTrue()
-            }
+            controller
+                .get()
+                .findViewById<View>(R.id.dailyButton)
+                .isVisible
+                .shouldBeFalse()
+            controller
+                .get()
+                .findViewById<View>(R.id.dailyAvailableButton)
+                .isVisible
+                .shouldBeTrue()
         }
     }
 
