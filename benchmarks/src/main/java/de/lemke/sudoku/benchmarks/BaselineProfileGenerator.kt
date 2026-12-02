@@ -233,7 +233,9 @@ private fun MacrobenchmarkScope.playBoard() {
 
 // A digit whose cells are all placed correctly has a disabled button, and givens count as placed.
 private fun UiDevice.firstEnabledDigit(): String =
-    ('1'..'9').first { findObject(By.res(PACKAGE_NAME, "number_button_$it"))?.isEnabled == true }.toString()
+    ('1'..'9')
+        .firstOrNull { findObject(By.res(PACKAGE_NAME, "number_button_$it"))?.isEnabled == true }
+        ?.toString() ?: error("No enabled digit button found")
 
 private fun cellSelector(
     cell: Cell,
