@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.data.backup
 
+import de.lemke.commonutils.backup.OffsetDateTimeSerializer
 import de.lemke.sudoku.data.database.legacyGameModeOrNull
 import de.lemke.sudoku.domain.model.GameMode
 import java.time.LocalDate
