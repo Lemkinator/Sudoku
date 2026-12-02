@@ -30,8 +30,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabLevelBinding
 import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_LEVEL_ERROR_LIMIT
@@ -53,7 +53,6 @@ class SudokuLevelTab : Fragment() {
     internal lateinit var binding: FragmentTabLevelBinding
     internal val viewModel: SudokuLevelTabViewModel by viewModels()
     internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(requireContext(), MODE_LEVEL_ERROR_LIMIT, LEVEL) }
-    private var levelStartView: View? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -82,11 +81,6 @@ class SudokuLevelTab : Fragment() {
         collectState(viewModel.levelStart, minActiveState = RESUMED) { if (it is LevelStart.Result) onLevelStartResult(it) }
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        levelStartView = null
-    }
-
     private fun onLevelStartResult(result: LevelStart.Result) {
         val handled =
             when (result) {
@@ -94,13 +88,12 @@ class SudokuLevelTab : Fragment() {
                 LevelStart.Failed -> true.also { toast(R.string.error_starting_sudoku_level_failed) }
             }
         if (!handled) return
-        levelStartView = null
         viewModel.onLevelStartHandled(result)
     }
 
     private fun openSudoku(sudokuId: SudokuId): Boolean {
         val intent = Intent(requireContext(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudokuId.value)
-        return requireActivity().transformToActivity(levelStartView, intent)
+        return requireActivity().singleLaunchActivity(intent)
     }
 
     private fun revealPending() {
@@ -122,9 +115,8 @@ class SudokuLevelTab : Fragment() {
     }
 
     private fun SudokuListAdapter.setupOnClickListeners() {
-        onClickItem = { _, sudokuListItem, viewHolder ->
+        onClickItem = { _, sudokuListItem, _ ->
             if (sudokuListItem is SudokuItem && viewModel.levelStart.value != LevelStart.Running) {
-                levelStartView = viewHolder.itemView
                 viewModel.confirmSudokuStart(sudokuListItem.summary.info.id)
             }
         }

@@ -44,8 +44,6 @@ import com.google.android.gms.games.PlayGames
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.InAppReview
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationTo
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
 import de.lemke.commonutils.ui.utils.share
 import de.lemke.commonutils.ui.utils.shareText
 import de.lemke.commonutils.ui.utils.showOnce
@@ -136,11 +134,9 @@ class SudokuActivity : AppCompatActivity() {
 
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationTo()
         super.onCreate(savedInstanceState)
         binding = ActivitySudokuBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         loadingDialog = ProgressDialog(this)
         loadingDialog.setProgressStyle(CIRCLE)
         loadingDialog.setCancelable(false)

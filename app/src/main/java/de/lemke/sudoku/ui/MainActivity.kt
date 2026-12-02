@@ -16,15 +16,9 @@
 
 package de.lemke.sudoku.ui
 
-import android.R.anim.fade_in
-import android.R.anim.fade_out
-import android.R.anim.slide_in_left
-import android.R.anim.slide_out_right
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.net.Uri
-import android.os.Build.VERSION.SDK_INT
-import android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -35,7 +29,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityOptionsCompat.makeCustomAnimation
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.Fragment
@@ -57,10 +50,10 @@ import de.lemke.commonutils.ui.utils.prepareActivityTransformationFrom
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.BuildConfig
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
@@ -129,7 +122,6 @@ class MainActivity : AppCompatActivity() {
             allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
         ) ?: return
         prepareActivityTransformationFrom()
-        if (SDK_INT >= UPSIDE_DOWN_CAKE) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, fade_in, fade_out)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         configureCommonUtilsSplashScreen(splashScreen, binding.root) { !isUIReady }
@@ -200,8 +192,7 @@ class MainActivity : AppCompatActivity() {
         val handled =
             when (result) {
                 is ImportedSudoku.Imported -> {
-                    transformToActivity(
-                        R.id.newGameButton,
+                    singleLaunchActivity(
                         Intent(this, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value),
                     )
                 }
@@ -242,7 +233,7 @@ class MainActivity : AppCompatActivity() {
             then = { launch ->
                 when (launch) {
                     is PlayGamesScreenLaunch.Ready -> {
-                        playGamesActivityResultLauncher.launch(launch.intent, makeCustomAnimation(this, slide_in_left, slide_out_right))
+                        playGamesActivityResultLauncher.launch(launch.intent)
                     }
 
                     PlayGamesScreenLaunch.SignInFailed -> {

@@ -24,11 +24,13 @@ import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.di.SolvedBoardGeneratorModule
 import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SolvedBoardGenerator
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
 import javax.inject.Inject
 import org.junit.Before
@@ -57,6 +59,14 @@ class ViewPager2AdapterTabLevelSubtabsTest {
     fun setup() {
         hiltRule.inject()
         settings.bypassOobe()
+    }
+
+    @Test
+    fun `a resting level page has no enabled back callback`() {
+        ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse() }
+        }
     }
 
     @Test

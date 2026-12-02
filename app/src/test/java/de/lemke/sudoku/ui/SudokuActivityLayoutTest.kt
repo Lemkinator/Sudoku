@@ -78,6 +78,13 @@ class SudokuActivityLayoutTest {
     }
 
     @Test
+    fun `a resting sudoku page has no enabled back callback`() =
+        launch { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse() }
+        }
+
+    @Test
     fun `a portrait window puts the controls below the board`() =
         launch { scenario ->
             scenario.onActivity { activity ->

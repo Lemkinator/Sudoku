@@ -25,6 +25,7 @@ import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.R
 import de.lemke.sudoku.di.ClockModule
 import de.lemke.sudoku.domain.SaveSudokuUseCase
@@ -100,6 +101,13 @@ class DailySudokuActivityMenuTest {
     }
 
     private fun menuFor(activity: DailySudokuActivity) = PopupMenu(activity, activity.binding.root).menu
+
+    @Test
+    fun `a resting daily page has no enabled back callback`() =
+        launch { activity ->
+            idleMainLooper()
+            activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse()
+        }
 
     // region onPrepareOptionsMenu / onOptionsItemSelected
 

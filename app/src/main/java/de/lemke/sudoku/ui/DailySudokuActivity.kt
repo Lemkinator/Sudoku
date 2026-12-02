@@ -29,11 +29,9 @@ import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.recyclerview.widget.LinearLayoutManager
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationBetween
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.commonutils.ui.widget.InfoBottomSheet.Companion.showInfoBottomSheet
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityDailySudokuBinding
@@ -55,11 +53,9 @@ class DailySudokuActivity : AppCompatActivity() {
     internal val viewModel: DailySudokuViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationBetween()
         super.onCreate(savedInstanceState)
         binding = ActivityDailySudokuBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         initRecycler()
         collectState(viewModel.state, minActiveState = RESUMED) { state ->
             sudokuListAdapter.submitList(state.sudokus)
@@ -133,9 +129,9 @@ class DailySudokuActivity : AppCompatActivity() {
     }
 
     private fun SudokuListAdapter.setupOnClickListeners() {
-        onClickItem = { _, sudokuListItem, viewHolder ->
+        onClickItem = { _, sudokuListItem, _ ->
             if (sudokuListItem is SudokuItem) {
-                viewHolder.itemView.transformToActivity(
+                singleLaunchActivity(
                     Intent(
                         this@DailySudokuActivity,
                         SudokuActivity::class.java,
