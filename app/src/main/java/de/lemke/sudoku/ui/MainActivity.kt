@@ -42,7 +42,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.configureCommonUtilsSplashScreen
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
 import de.lemke.commonutils.ui.utils.popOverOrTransformToActivity
@@ -95,7 +94,6 @@ class MainActivity : AppCompatActivity() {
         MainTab.entries.map { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
     }
     private var selectedPosition = 0
-    private var isUIReady = false
     private var importProgressDialog: ProgressDialog? = null
     private val playGamesActivityResultLauncher: ActivityResultLauncher<Intent> = registerForSingleLaunchResult(StartActivityForResult()) {}
     private val viewModel: MainViewModel by viewModels()
@@ -113,7 +111,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var playGamesSyncer: PlayGamesSyncer
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         onboardIfNeeded(
             BuildConfig.VERSION_CODE,
@@ -124,7 +122,6 @@ class MainActivity : AppCompatActivity() {
         prepareActivityTransformationFrom()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        configureCommonUtilsSplashScreen(splashScreen, binding.root) { !isUIReady }
         openMain()
     }
 
@@ -158,7 +155,6 @@ class MainActivity : AppCompatActivity() {
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }
         lifecycleScope.launch {
-            isUIReady = true
             viewModel.onScreenReady()?.let { playGamesSyncer(this@MainActivity, it) }
         }
     }
