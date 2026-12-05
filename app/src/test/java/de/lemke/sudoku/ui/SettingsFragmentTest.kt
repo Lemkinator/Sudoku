@@ -336,6 +336,14 @@ class SettingsFragmentTest {
 
     // endregion
 
+    @Test
+    fun `a resting settings page has no enabled back callback`() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity -> activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse() }
+        }
+    }
+
     // region recreation
 
     @Test

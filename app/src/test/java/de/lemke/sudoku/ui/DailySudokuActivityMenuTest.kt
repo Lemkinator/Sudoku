@@ -25,6 +25,8 @@ import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.sudoku.R
 import de.lemke.sudoku.di.ClockModule
 import de.lemke.sudoku.domain.SaveSudokuUseCase
@@ -101,6 +103,13 @@ class DailySudokuActivityMenuTest {
 
     private fun menuFor(activity: DailySudokuActivity) = PopupMenu(activity, activity.binding.root).menu
 
+    @Test
+    fun `a resting daily page has no enabled back callback`() =
+        launch { activity ->
+            idleMainLooper()
+            activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse()
+        }
+
     // region onPrepareOptionsMenu / onOptionsItemSelected
 
     @Test
@@ -168,10 +177,9 @@ class DailySudokuActivityMenuTest {
             val onClickItem = activity.sudokuListAdapter.onClickItem.shouldNotBeNull()
             onClickItem(0, item, holder)
 
-            val started = shadowOf(activity).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe SudokuActivity::class.java.name
-            started.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+            val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuActivity::class.java, started.options)
+            started.intent.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
         }
 
     @Test

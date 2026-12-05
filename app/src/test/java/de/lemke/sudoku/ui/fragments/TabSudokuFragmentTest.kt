@@ -40,6 +40,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.R
@@ -193,9 +194,8 @@ class TabSudokuFragmentTest {
     fun `newGameButton generates and starts a new sudoku`() =
         launch { fragment ->
             click(fragment.requireView().findViewById(R.id.newGameButton))
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe SudokuActivity::class.java.name
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuActivity::class.java, started.options)
         }
 
     @Test
@@ -290,27 +290,24 @@ class TabSudokuFragmentTest {
     fun `dailyButton opens the daily sudoku activity`() =
         launch { fragment ->
             click(fragment.requireView().findViewById(R.id.dailyButton))
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe DailySudokuActivity::class.java.name
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(DailySudokuActivity::class.java, started.options)
         }
 
     @Test
     fun `dailyAvailableButton opens the daily sudoku activity`() =
         launch { fragment ->
             click(fragment.requireView().findViewById(R.id.dailyAvailableButton))
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe DailySudokuActivity::class.java.name
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(DailySudokuActivity::class.java, started.options)
         }
 
     @Test
     fun `levelsButton opens the sudoku level activity`() =
         launch { fragment ->
             click(fragment.requireView().findViewById(R.id.levelsButton))
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe SudokuLevelActivity::class.java.name
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuLevelActivity::class.java, started.options)
         }
 
     @Test
@@ -399,9 +396,8 @@ class TabSudokuFragmentTest {
         runBlocking { saveSudoku(formulaicSudoku()) }
         launch { fragment ->
             click(fragment.requireView().findViewById(R.id.continueGameButton))
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe SudokuActivity::class.java.name
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuActivity::class.java, started.options)
             fragment
                 .requireView()
                 .findViewById<View>(R.id.continueGameButton)

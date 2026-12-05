@@ -165,7 +165,9 @@ class MainActivityGamesSignInTest {
             fakeGamesSignIn.authenticationChecks - startupChecks shouldBe 1
             fakeGamesSignIn.signIns shouldBe 0
             fakeIntentProvider.requests shouldBe listOf(PlayGamesScreen.ACHIEVEMENTS)
-            shadowOf(activity).nextStartedActivityForResult.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"
+            val started = shadowOf(activity).nextStartedActivityForResult
+            started.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"
+            started.options shouldBe null
         }
 
     @After
@@ -186,6 +188,7 @@ class MainActivityGamesSignInTest {
             started.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"
             val singleTopFlag = started.intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP
             singleTopFlag shouldBe 0
+            started.options shouldBe null
         }
     }
 

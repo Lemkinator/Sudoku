@@ -16,15 +16,9 @@
 
 package de.lemke.sudoku.ui
 
-import android.R.anim.fade_in
-import android.R.anim.fade_out
-import android.R.anim.slide_in_left
-import android.R.anim.slide_out_right
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.net.Uri
-import android.os.Build.VERSION.SDK_INT
-import android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -35,7 +29,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityOptionsCompat.makeCustomAnimation
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.Fragment
@@ -49,18 +42,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.collectState
-import de.lemke.commonutils.ui.utils.configureCommonUtilsSplashScreen
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
-import de.lemke.commonutils.ui.utils.popOverOrTransformToActivity
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationFrom
+import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.BuildConfig
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
@@ -102,7 +93,6 @@ class MainActivity : AppCompatActivity() {
         MainTab.entries.map { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
     }
     private var selectedPosition = 0
-    private var isUIReady = false
     private var importProgressDialog: ProgressDialog? = null
     private val playGamesActivityResultLauncher: ActivityResultLauncher<Intent> = registerForSingleLaunchResult(StartActivityForResult()) {}
     private val viewModel: MainViewModel by viewModels()
@@ -120,7 +110,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var playGamesSyncer: PlayGamesSyncer
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         onboardIfNeeded(
             BuildConfig.VERSION_CODE,
@@ -128,11 +118,8 @@ class MainActivity : AppCompatActivity() {
             userSettings,
             allowSkip = BuildConfig.FIRST_RUN_SKIPPABLE,
         ) ?: return
-        prepareActivityTransformationFrom()
-        if (SDK_INT >= UPSIDE_DOWN_CAKE) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, fade_in, fade_out)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        configureCommonUtilsSplashScreen(splashScreen, binding.root) { !isUIReady }
         openMain()
     }
 
@@ -166,7 +153,6 @@ class MainActivity : AppCompatActivity() {
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }
         lifecycleScope.launch {
-            isUIReady = true
             viewModel.onScreenReady()?.let { playGamesSyncer(this@MainActivity, it) }
         }
     }
@@ -200,8 +186,7 @@ class MainActivity : AppCompatActivity() {
         val handled =
             when (result) {
                 is ImportedSudoku.Imported -> {
-                    transformToActivity(
-                        R.id.newGameButton,
+                    singleLaunchActivity(
                         Intent(this, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value),
                     )
                 }
@@ -227,9 +212,9 @@ class MainActivity : AppCompatActivity() {
         when (item.itemId) {
             R.id.achievements_dest -> openPlayGamesScreen(PlayGamesScreen.ACHIEVEMENTS)
             R.id.leaderboards_dest -> openPlayGamesScreen(PlayGamesScreen.LEADERBOARDS)
-            R.id.about_app_dest -> popOverOrTransformToActivity<CommonUtilsAboutActivity>(R.id.about_app_dest)
-            R.id.about_me_dest -> popOverOrTransformToActivity<CommonUtilsAboutMeActivity>(R.id.about_me_dest)
-            R.id.settings_dest -> popOverOrTransformToActivity<SettingsActivity>(R.id.settings_dest)
+            R.id.about_app_dest -> popOverOrStartActivity<CommonUtilsAboutActivity>()
+            R.id.about_me_dest -> popOverOrStartActivity<CommonUtilsAboutMeActivity>()
+            R.id.settings_dest -> popOverOrStartActivity<SettingsActivity>()
             R.id.leaks_dest -> openLeakCanary()
             else -> return false
         }
@@ -242,7 +227,7 @@ class MainActivity : AppCompatActivity() {
             then = { launch ->
                 when (launch) {
                     is PlayGamesScreenLaunch.Ready -> {
-                        playGamesActivityResultLauncher.launch(launch.intent, makeCustomAnimation(this, slide_in_left, slide_out_right))
+                        playGamesActivityResultLauncher.launch(launch.intent)
                     }
 
                     PlayGamesScreenLaunch.SignInFailed -> {

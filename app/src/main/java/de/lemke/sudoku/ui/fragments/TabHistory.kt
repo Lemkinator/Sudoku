@@ -32,8 +32,8 @@ import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabHistoryBinding
 import de.lemke.sudoku.domain.model.SudokuListItem
@@ -159,12 +159,12 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
     }
 
     private fun SudokuListAdapter.setupOnClickListeners() {
-        onClickItem = { position, sudokuListItem, viewHolder ->
+        onClickItem = { position, sudokuListItem, _ ->
             if (isActionMode) {
                 toggleItem(sudokuListItem.stableId, position)
             } else {
                 if (sudokuListItem is SudokuItem) {
-                    viewHolder.itemView.transformToActivity(
+                    requireActivity().singleLaunchActivity(
                         Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudokuListItem.summary.info.id.value),
                     )
                 }

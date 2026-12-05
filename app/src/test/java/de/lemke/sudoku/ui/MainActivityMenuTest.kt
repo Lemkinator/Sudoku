@@ -37,7 +37,7 @@ import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.read
 import de.lemke.commonutils.returnFromLaunchedScreen
-import de.lemke.commonutils.shouldBeContainerTransformTo
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.shouldBePopOverTo
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
@@ -284,11 +284,7 @@ class MainActivityMenuTest {
 
     private fun IntentForResult.shouldBePopOver(cls: Class<*>) = intent.shouldBePopOverTo(cls, options)
 
-    private fun IntentForResult.shouldBeContainerTransform(cls: Class<*>) {
-        intent.shouldBeContainerTransformTo(cls, options)
-        val singleTopFlag = intent.flags and Intent.FLAG_ACTIVITY_SINGLE_TOP
-        singleTopFlag shouldBe 0
-    }
+    private fun IntentForResult.shouldBePlainStart(cls: Class<*>) = intent.shouldBePlainStartTo(cls, options)
 
     @Test
     @Config(qualifiers = "sw600dp")
@@ -310,26 +306,26 @@ class MainActivityMenuTest {
 
     @Test
     @Config(qualifiers = "sw600dp")
-    fun `settings_dest keeps the container transform on a non-One UI tablet`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = false).shouldBeContainerTransform(SettingsActivity::class.java)
+    fun `settings_dest starts plainly on a non-One UI tablet`() {
+        navigateFromDrawer(R.id.settings_dest, isOneUi = false).shouldBePlainStart(SettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `about_app_dest keeps the container transform on a One UI phone`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).shouldBeContainerTransform(CommonUtilsAboutActivity::class.java)
+    fun `about_app_dest starts plainly on a One UI phone`() {
+        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `about_me_dest keeps the container transform on a One UI phone`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).shouldBeContainerTransform(CommonUtilsAboutMeActivity::class.java)
+    fun `about_me_dest starts plainly on a One UI phone`() {
+        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
-    fun `settings_dest keeps the container transform on a One UI phone`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true).shouldBeContainerTransform(SettingsActivity::class.java)
+    fun `settings_dest starts plainly on a One UI phone`() {
+        navigateFromDrawer(R.id.settings_dest, isOneUi = true).shouldBePlainStart(SettingsActivity::class.java)
     }
 
     @Test
@@ -410,10 +406,9 @@ class MainActivityMenuTest {
             val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
             launch(intent) { activity ->
                 idleMainLooper()
-                val started = shadowOf(activity).nextStartedActivity
-                started.shouldNotBeNull()
-                started.component?.className shouldBe SudokuActivity::class.java.name
-                started.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+                val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
+                started.shouldBePlainStart(SudokuActivity::class.java)
+                started.intent.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
             }
         }
 

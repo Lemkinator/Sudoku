@@ -17,8 +17,6 @@
 package de.lemke.sudoku.ui
 
 import android.Manifest.permission.POST_NOTIFICATIONS
-import android.R.anim.fade_in
-import android.R.anim.fade_out
 import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.DialogInterface.BUTTON_NEGATIVE
@@ -46,7 +44,6 @@ import de.lemke.commonutils.ui.utils.advanceOnboarding
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.sudoku.R
@@ -117,10 +114,8 @@ class IntroActivity : AppCompatActivity() {
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, fade_in, fade_out)
         binding = ActivityIntroBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         collectState(viewModel.notificationChoice, minActiveState = RESUMED) {
             if (it is NotificationChoice.Result) onNotificationChoice(it)
         }

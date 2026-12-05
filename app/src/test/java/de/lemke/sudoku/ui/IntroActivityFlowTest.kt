@@ -79,11 +79,11 @@ class IntroActivityFlowTest {
         }
     }
 
-    @Config(application = HiltTestApplication::class, sdk = [33])
     @Test
-    fun `onCreate does not override the activity transition below API 34`() =
-        launch { activity ->
-            activity.viewModel.state.value.step shouldBe IntroStep.BLOCKS
+    fun `a resting intro opened from settings has no enabled back callback`() =
+        launch(openedFromSettings = true) { activity ->
+            idleMainLooper()
+            activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse()
         }
 
     private fun IntroActivity.tapCell(index: Int) = checkNotNull(binding.board.onCellClick)(index)

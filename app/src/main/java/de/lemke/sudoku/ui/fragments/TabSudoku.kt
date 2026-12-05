@@ -31,8 +31,8 @@ import androidx.lifecycle.Lifecycle.State.RESUMED
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
+import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformToActivity
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabSudokuBinding
 import de.lemke.sudoku.domain.model.Difficulty
@@ -73,22 +73,13 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
             viewModel.onNewGame(binding.sizeSeekbar.sudokuSize, Difficulty.fromInt(binding.difficultySeekbar.progress))
         }
         binding.dailyButton.onSingleLaunchClick {
-            binding.dailyButton.transformToActivity(
-                Intent(requireActivity(), DailySudokuActivity::class.java),
-                "DailySudokuActivityTransition", // transitionNames should be unique within the view hierarchy
-            )
+            requireActivity().singleLaunchActivity(Intent(requireActivity(), DailySudokuActivity::class.java))
         }
         binding.dailyAvailableButton.onSingleLaunchClick {
-            binding.dailyAvailableButton.transformToActivity(
-                Intent(requireActivity(), DailySudokuActivity::class.java),
-                "DailySudokuActivityTransition", // transitionNames should be unique within the view hierarchy
-            )
+            requireActivity().singleLaunchActivity(Intent(requireActivity(), DailySudokuActivity::class.java))
         }
         binding.levelsButton.onSingleLaunchClick {
-            binding.levelsButton.transformToActivity(
-                Intent(requireActivity(), SudokuLevelActivity::class.java),
-                "SudokuLevelActivityTransition", // transitionNames should be unique within the view hierarchy
-            )
+            requireActivity().singleLaunchActivity(Intent(requireActivity(), SudokuLevelActivity::class.java))
         }
         binding.difficultySeekbar.progress = viewModel.difficultySliderValue
         binding.difficultySeekbar.setOnSeekBarChangeListener(
@@ -157,7 +148,7 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
         val handled =
             when (result) {
                 is NewGame.Created -> {
-                    binding.newGameButton.transformToActivity(
+                    requireActivity().singleLaunchActivity(
                         Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value),
                     )
                 }
@@ -187,7 +178,7 @@ class TabSudoku : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
                             sudoku.info.difficulty.getLocalString(resources),
                         )
                     binding.continueGameButton.onSingleLaunchClick {
-                        binding.continueGameButton.transformToActivity(
+                        requireActivity().singleLaunchActivity(
                             Intent(requireActivity(), SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudoku.info.id.value),
                         )
                     }

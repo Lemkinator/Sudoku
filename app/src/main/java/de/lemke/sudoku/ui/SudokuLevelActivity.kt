@@ -24,8 +24,6 @@ import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
-import de.lemke.commonutils.ui.utils.prepareActivityTransformationBetween
-import de.lemke.commonutils.ui.utils.setCustomBackAnimation
 import de.lemke.sudoku.databinding.ActivitySudokuLevelBinding
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
@@ -36,11 +34,9 @@ class SudokuLevelActivity : AppCompatActivity() {
     private val viewModel: SudokuLevelViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        prepareActivityTransformationBetween()
         super.onCreate(savedInstanceState)
         binding = ActivitySudokuLevelBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setCustomBackAnimation(binding.root)
         binding.viewPagerLevel.adapter = ViewPager2AdapterTabLevelSubtabs(this)
         binding.viewPagerLevel.offscreenPageLimit = 2
         TabLayoutMediator(binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
