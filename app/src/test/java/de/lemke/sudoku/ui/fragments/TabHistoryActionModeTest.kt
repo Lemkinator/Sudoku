@@ -35,6 +35,7 @@ import de.lemke.commonutils.awaitMainLooperUntil
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestPersistenceModule
@@ -328,10 +329,9 @@ class TabHistoryActionModeTest {
             fragment.sudokuListAdapter.onClickItem?.invoke(0, SudokuItem(sudoku.summary(), "label"), holder)
             idleMainLooper()
 
-            val started = shadowOf(fragment.requireActivity()).nextStartedActivity
-            started.shouldNotBeNull()
-            started.component?.className shouldBe SudokuActivity::class.java.name
-            started.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+            val started = shadowOf(fragment.requireActivity()).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuActivity::class.java, started.options)
+            started.intent.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
         }
     }
 

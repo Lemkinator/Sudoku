@@ -406,10 +406,9 @@ class MainActivityMenuTest {
             val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
             launch(intent) { activity ->
                 idleMainLooper()
-                val started = shadowOf(activity).nextStartedActivity
-                started.shouldNotBeNull()
-                started.component?.className shouldBe SudokuActivity::class.java.name
-                started.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+                val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
+                started.shouldBePlainStart(SudokuActivity::class.java)
+                started.intent.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
             }
         }
 

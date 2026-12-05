@@ -29,6 +29,7 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
+import de.lemke.commonutils.shouldBePlainStartTo
 import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.sudoku.TestPersistenceModule
@@ -334,12 +335,9 @@ class SudokuLevelTabTest {
             idleMainLooper()
 
             val activity = fragment.requireActivity()
-            shadowOf(activity)
-                .nextStartedActivity
-                .shouldNotBeNull()
-                .component
-                ?.className shouldBe SudokuActivity::class.java.name
-            shadowOf(activity).nextStartedActivity shouldBe null
+            val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePlainStartTo(SudokuActivity::class.java, started.options)
+            shadowOf(activity).nextStartedActivityForResult shouldBe null
             fragment.viewModel.levelStart.value shouldBe LevelStart.Idle
         }
     }
