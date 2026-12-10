@@ -25,6 +25,8 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,10 +116,17 @@ private const val LARGE_GENERATION_TIMEOUT_MS = 120_000L
 private class CellTexts(
     private val description: String,
     private val empty: String,
+    private val given: String,
+    private val hint: String,
     private val wrong: String,
     private val notes: String,
 ) {
     fun empty(): String = Pattern.quote(empty)
+
+    fun placed(value: String) =
+        "(?:${Pattern.quote(
+            value,
+        )}|${format(given, Pattern.quote(value))}|${format(hint, Pattern.quote(value))})"
 
     fun value(value: String) = "(?:${Pattern.quote(value)}|${format(wrong, Pattern.quote(value))})"
 
@@ -142,7 +151,14 @@ private class CellTexts(
                     .resources
 
             fun string(name: String) = resources.getString(resources.getIdentifier(name, "string", PACKAGE_NAME))
-            return CellTexts(string("cell_description"), string("cell_empty"), string("cell_wrong"), string("cell_notes"))
+            return CellTexts(
+                string("cell_description"),
+                string("cell_empty"),
+                string("cell_given"),
+                string("cell_hint"),
+                string("cell_wrong"),
+                string("cell_notes"),
+            )
         }
     }
 }
@@ -207,35 +223,106 @@ private fun MacrobenchmarkScope.playBoardInLandscape() {
     device.waitAndFindObject(By.res(PACKAGE_NAME, "board"), TIMEOUT_MS)
 }
 
-// Enters a digit, erases it, then enters a note and clears it, on a cell that is empty at the start.
+// Enters the one digit the board allows, erases it, then enters it as a note and clears it, so no entry counts as a mistake.
 private fun MacrobenchmarkScope.playBoard() {
-    val emptyCell = Pattern.compile(cellTexts.description("([0-9]+)", "([0-9]+)", cellTexts.empty()))
-    val description = device.waitAndFindObject(By.desc(emptyCell), TIMEOUT_MS).contentDescription
-    val match = emptyCell.matcher(description)
-    check(match.matches()) { "Unexpected cell description '$description'" }
-    val cell = Cell(match.group(1), match.group(2))
-    val digit = device.firstEnabledDigit()
+    val (cell, digit) = device.findForcedCell()
+    val button = "number_button_${digit.lowercaseChar()}"
+    val content = digit.toString()
     device.tapCell(cell)
-    device.tapButton("number_button_$digit")
-    device.awaitCell(cell, cellTexts.value(digit))
+    device.tapButton(button)
+    device.awaitCell(cell, cellTexts.value(content))
     device.tapCell(cell)
     device.tapButton("delete_button")
     device.awaitCell(cell, cellTexts.empty())
     device.tapButton("note_button")
     device.tapCell(cell)
-    device.tapButton("number_button_$digit")
-    device.awaitCell(cell, cellTexts.notes(cellTexts.empty(), digit))
+    device.tapButton(button)
+    device.awaitCell(cell, cellTexts.notes(cellTexts.empty(), content))
     device.tapCell(cell)
     device.tapButton("delete_button")
     device.awaitCell(cell, cellTexts.empty())
     device.tapButton("note_button")
 }
 
-// A digit whose cells are all placed correctly has a disabled button, and givens count as placed.
-private fun UiDevice.firstEnabledDigit(): String =
-    ('1'..'9')
-        .firstOrNull { findObject(By.res(PACKAGE_NAME, "number_button_$it"))?.isEnabled == true }
-        ?.toString() ?: error("No enabled digit button found")
+private const val DIGIT_SYMBOLS = "123456789ABCDEFG"
+
+private data class Position(
+    val row: Int,
+    val column: Int,
+)
+
+private data class Deduction(
+    val position: Position,
+    val digit: Char,
+)
+
+// Cells with notes or a wrong digit stay possible homes of a digit, so the deduction is sound; only an empty cell is filled.
+private class ReadBoard(
+    private val symbols: String,
+    private val blockSize: Int,
+    values: Map<Position, Char?>,
+    private val empty: Set<Position>,
+) {
+    private val candidates: Map<Position, String> =
+        values.filterValues { it == null }.keys.associateWith { position ->
+            val seen =
+                values
+                    .filterKeys { it.row == position.row || it.column == position.column || it.block() == position.block() }
+                    .values
+                    .toSet()
+            symbols.filter { it !in seen }
+        }
+
+    private fun Position.block() = Position(row / blockSize, column / blockSize)
+
+    private fun nakedSingle() =
+        candidates.firstNotNullOfOrNull { (position, digits) ->
+            digits.singleOrNull()?.takeIf { position in empty }?.let { Deduction(position, it) }
+        }
+
+    private fun hiddenSingle(): Deduction? {
+        val positions = candidates.keys
+        val units = positions.groupBy { it.row }.values + positions.groupBy { it.column }.values + positions.groupBy { it.block() }.values
+        return units.firstNotNullOfOrNull { unit ->
+            symbols.firstNotNullOfOrNull { digit ->
+                unit.singleOrNull { digit in candidates.getValue(it) }?.takeIf { it in empty }?.let { Deduction(it, digit) }
+            }
+        }
+    }
+
+    fun forcedDeduction(): Deduction? = nakedSingle() ?: hiddenSingle()
+}
+
+private fun UiDevice.readBoard(): ReadBoard {
+    val anyCell = Pattern.compile(cellTexts.description("([0-9]+)", "([0-9]+)", ".*"))
+    check(wait(Until.hasObject(By.desc(anyCell)), TIMEOUT_MS)) { "No cell described in ${TIMEOUT_MS}ms" }
+    val descriptions =
+        findObjects(By.desc(anyCell)).associate { node ->
+            val description = checkNotNull(node.contentDescription) { "Cell without description" }
+            val match = anyCell.matcher(description)
+            check(match.matches()) { "Unexpected cell description '$description'" }
+            Position(match.group(1).toInt() - 1, match.group(2).toInt() - 1) to description
+        }
+    val size = descriptions.keys.maxOf { it.row } + 1
+    val blockSize = sqrt(size.toDouble()).roundToInt()
+    check(size <= DIGIT_SYMBOLS.length && blockSize * blockSize == size && descriptions.size == size * size) {
+        "Incomplete board: ${descriptions.size} cells, highest row $size"
+    }
+    val symbols = DIGIT_SYMBOLS.take(size)
+    val placed = symbols.associateWith { Pattern.compile(cellTexts.description("[0-9]+", "[0-9]+", cellTexts.placed(it.toString()))) }
+    val emptyCell = Pattern.compile(cellTexts.description("[0-9]+", "[0-9]+", cellTexts.empty()))
+    return ReadBoard(
+        symbols,
+        blockSize,
+        descriptions.mapValues { (_, description) -> symbols.firstOrNull { placed.getValue(it).matcher(description).matches() } },
+        descriptions.filterValues { emptyCell.matcher(it).matches() }.keys,
+    )
+}
+
+private fun UiDevice.findForcedCell(): Pair<Cell, Char> {
+    val (position, digit) = checkNotNull(readBoard().forcedDeduction()) { "No empty cell with a deducible digit" }
+    return Cell((position.row + 1).toString(), (position.column + 1).toString()) to digit
+}
 
 private fun cellSelector(
     cell: Cell,
