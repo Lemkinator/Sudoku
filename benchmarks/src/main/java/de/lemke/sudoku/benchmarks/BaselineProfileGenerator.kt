@@ -263,8 +263,6 @@ private class ReadBoard(
     values: Map<Position, Char?>,
     private val empty: Set<Position>,
 ) {
-    private fun Position.block() = Position(row / blockSize, column / blockSize)
-
     private val candidates: Map<Position, String> =
         values.filterValues { it == null }.keys.associateWith { position ->
             val seen =
@@ -274,6 +272,8 @@ private class ReadBoard(
                     .toSet()
             symbols.filter { it !in seen }
         }
+
+    private fun Position.block() = Position(row / blockSize, column / blockSize)
 
     private fun nakedSingle() =
         candidates.firstNotNullOfOrNull { (position, digits) ->
