@@ -161,7 +161,7 @@ class SettingsBackupTest {
             picker.action shouldBe Intent.ACTION_CREATE_DOCUMENT
             picker.type shouldBe "application/octet-stream"
             picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch
-                Regex(".+_backup_\\d{4}_\\d{2}_\\d{2}_\\d{2}_\\d{2}_\\d{2}\\.sudokubackup")
+                Regex(""".+_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.sudokubackup""")
         }
 
     @Test
@@ -250,7 +250,10 @@ class SettingsBackupTest {
                 ZipFile(
                     backupFile,
                 ).use { zip -> zip.getInputStream(zip.getEntry("signature.json")).readBytes().decodeToString() }
-            signature shouldContain "\"keyId\":\"test\""
+
+            @Suppress("StringShouldBeRawString")
+            val keyIdField = "\"keyId\":\"test\""
+            signature shouldContain keyIdField
         }
 
     @Test

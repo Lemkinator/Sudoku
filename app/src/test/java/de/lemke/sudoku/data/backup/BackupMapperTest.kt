@@ -168,8 +168,9 @@ class BackupMapperTest : ShouldSpec(
             val entry = backupEntry(solvedCells = 0)
 
             entry.board shouldBe "CAEQBBoIASMjARIwMBIiECEAACQAACEAACMAACQAACM="
-            Json.encodeToString(SudokuBackupEntry.serializer(), entry) shouldContain
-                "\"board\":\"CAEQBBoIASMjARIwMBIiECEAACQAACEAACMAACQAACM=\""
+            @Suppress("StringShouldBeRawString")
+            val boardField = "\"board\":\"CAEQBBoIASMjARIwMBIiECEAACQAACEAACMAACQAACM=\""
+            Json.encodeToString(SudokuBackupEntry.serializer(), entry) shouldContain boardField
         }
 
         should("restore the bytes of an entry unchanged, also when they are not the canonical encoding") {
@@ -220,7 +221,9 @@ class BackupMapperTest : ShouldSpec(
 
             entry.created shouldBe OffsetDateTime.parse("2026-05-02T08:00:00+02:00")
             entry.updated shouldBe OffsetDateTime.parse("2026-05-02T08:10:00+02:00")
-            Json.encodeToString(SudokuBackupEntry.serializer(), entry).contains("\"created\":\"2026-05-02T08:00:00+02:00\"") shouldBe true
+            @Suppress("StringShouldBeRawString")
+            val createdField = "\"created\":\"2026-05-02T08:00:00+02:00\""
+            Json.encodeToString(SudokuBackupEntry.serializer(), entry).contains(createdField) shouldBe true
         }
 
         should("write the mode level and the difficulty name") {
