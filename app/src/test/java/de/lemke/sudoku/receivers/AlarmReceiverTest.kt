@@ -84,6 +84,7 @@ class AlarmReceiverTest {
         shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
     }
 
+    @Suppress("ExplicitCollectionElementAccessMethod")
     private fun broadcast(action: String) {
         context.sendBroadcast(Intent(context, AlarmReceiver::class.java).setAction(action))
         idleMainLooper()

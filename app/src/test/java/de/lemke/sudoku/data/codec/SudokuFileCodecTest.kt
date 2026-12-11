@@ -210,7 +210,7 @@ class SudokuFileCodecTest : ShouldSpec(
 
         should("read an empty file as unreadable") { SudokuFileCodec.decode(ByteArray(0), utc).shouldBeNull() }
 
-        should("read the former JSON text as unreadable") { SudokuFileCodec.decode("{\"id\":\"x\"}".toByteArray(), utc).shouldBeNull() }
+        should("read the former JSON text as unreadable") { SudokuFileCodec.decode("""{"id":"x"}""".toByteArray(), utc).shouldBeNull() }
 
         should("read format 2 as unreadable") { SudokuFileCodec.decode(valid(1 to 2L), utc).shouldBeNull() }
 

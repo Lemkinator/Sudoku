@@ -46,7 +46,7 @@ class DailySudokuViewModel @Inject constructor(
     private val userSettings: UserSettings,
     initDailySudokus: InitDailySudokusUseCase,
     observeDailySudokus: ObserveDailySudokusUseCase,
-    private val clock: Clock,
+    clock: Clock,
 ) : ViewModel() {
     /** True after a load failed until the screen reports the error shown. */
     val loadFailed: StateFlow<Boolean>
