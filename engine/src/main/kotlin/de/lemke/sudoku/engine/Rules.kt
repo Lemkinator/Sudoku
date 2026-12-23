@@ -57,6 +57,7 @@ class Rules(
             boxColumns: Int,
         ): Rules {
             require(boxRows > 0 && boxColumns > 0) { "A box needs rows and columns, was ${boxRows}x$boxColumns" }
+            require(boxRows.toLong() * boxColumns <= MAX_DIGITS) { "A box holds at most $MAX_DIGITS cells, was ${boxRows}x$boxColumns" }
             val side = boxRows * boxColumns
             val rows = List(side) { row -> List(side) { column -> row * side + column } }
             val columns = List(side) { column -> List(side) { row -> row * side + column } }

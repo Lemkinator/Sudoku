@@ -93,6 +93,12 @@ class RulesTest : ShouldSpec() {
             Rules(31, 4, listOf(FOUR_CELLS)).digits shouldBe 31
         }
 
+        should("reject boxes with more digits than a bit mask holds before it builds them") {
+            shouldThrow<IllegalArgumentException> { Rules.boxes(1000, 1000) }
+            shouldThrow<IllegalArgumentException> { Rules.boxes(65_536, 65_536) }
+            shouldThrow<IllegalArgumentException> { Rules.boxes(4, 8) }
+        }
+
         should("reject a board without cells or boxes without rows or columns") {
             shouldThrow<IllegalArgumentException> { Rules(4, 0, emptyList()) }
             shouldThrow<IllegalArgumentException> { Rules.boxes(0, 2) }
