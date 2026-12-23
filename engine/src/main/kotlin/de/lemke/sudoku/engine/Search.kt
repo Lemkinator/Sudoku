@@ -20,10 +20,12 @@ private const val NO_CELL = -1
 
 /**
  * Depth-first search over candidate sets, one bit per digit that a cell can still take. It holds no state between runs, so one
- * instance can serve several threads.
+ * instance can serve several threads. A branch tries the digits of its cell in the order that [arrange] leaves them, handed over
+ * from the lowest up.
  */
 internal class Search(
     rules: Rules,
+    private val arrange: (IntArray) -> Unit = {},
 ) {
     private val peers = rules.peers
     private val fullUnits = rules.units.filter { it.size == rules.digits }.map { it.toIntArray() }
@@ -67,14 +69,20 @@ internal class Search(
                 solutions++
                 if (firstBoard == null) firstBoard = grid.digits()
             } else {
-                var untried = grid.candidates[cell]
-                while (untried != 0 && solutions < stopAt && !limitHit) {
-                    val digit = untried.takeLowestOneBit()
-                    untried -= digit
+                val digits = grid.candidates[cell].oneBits()
+                arrange(digits)
+                var next = 0
+                while (next < digits.size && solutions < stopAt && !limitHit) {
+                    val digit = digits[next++]
                     visit(grid.copy().also { it.candidates[cell] = digit })
                 }
             }
         }
+    }
+
+    private fun Int.oneBits(): IntArray {
+        var rest = this
+        return IntArray(countOneBits()) { rest.takeLowestOneBit().also { digit -> rest -= digit } }
     }
 
     /** [settled] marks the cells whose only digit has left their peers. */

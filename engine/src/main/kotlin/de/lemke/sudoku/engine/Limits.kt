@@ -17,8 +17,10 @@
 package de.lemke.sudoku.engine
 
 private const val SOLVE_NODES = 100_000
+private const val BOARD_NODES = 5_000
 
 /** How much a search does before it gives up. A node is one search state, so the same input ends the same way on every device. */
 internal data class Limits(
     val solveNodes: Int = SOLVE_NODES,
+    val boardNodes: Int = BOARD_NODES,
 )
