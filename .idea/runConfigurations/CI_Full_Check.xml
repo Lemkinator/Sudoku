@@ -20,6 +20,10 @@
                     <option value="koverHtmlReportDebug" />
                     <option value="koverVerifyDebug" />
                     <option value="verifyRoborazziDebug" />
+                    <option value=":engine:test" />
+                    <option value=":engine:koverXmlReport" />
+                    <option value=":engine:koverHtmlReport" />
+                    <option value=":engine:koverVerify" />
                     <option value="pixel9Api35DebugAndroidTest" />
                     <option value="assembleRelease" />
                 </list>
