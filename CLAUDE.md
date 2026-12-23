@@ -87,8 +87,10 @@ de.lemke.sudoku/
 
 **Engine:** `:engine` is a Kotlin/JVM module with the standard library as its only runtime dependency and no `java.*` import in
 `src/main`. `Rules` describes a board shape as data: the number of digits, the number of cells and the units whose digits differ.
-`SudokuEngine.solve` tells whether a puzzle has no, one or several solutions. Its work limits count search states (nodes), never time,
-so a result is the same on every device. The app does not depend on the module yet.
+`SudokuEngine.solve` tells whether a puzzle has no, one or several solutions. `SudokuEngine.generate` makes a full board from a seed
+and clears clues in one pass while the solution stays the only one, so a puzzle can keep more clues than wanted. Its work limits count
+search states (nodes), never time, and its random numbers come from its own `SplitMix64`, so a seed gives the same puzzle on every
+device. The app does not depend on the module yet.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through

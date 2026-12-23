@@ -20,8 +20,8 @@ private const val NO_CELL = -1
 
 /**
  * Depth-first search over candidate sets, one bit per digit that a cell can still take. It holds no state between runs, so one
- * instance can serve several threads. A branch tries the digits of its cell in the order that [arrange] leaves them, handed over
- * from the lowest up.
+ * instance can serve several threads if its [arrange] can. A branch tries the digits of its cell in the order that [arrange]
+ * leaves them, handed over from the lowest up.
  */
 internal class Search(
     rules: Rules,
