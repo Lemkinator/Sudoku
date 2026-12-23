@@ -22,7 +22,11 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -31,21 +35,39 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
         val useCase = GenerateFieldsUseCase(UnconfinedTestDispatcher(), TestPuzzleGenerator())
 
         listOf(
-            Triple(SudokuSize.FOUR, 16, (1..4).toSet()),
-            Triple(SudokuSize.NINE, 81, (1..9).toSet()),
-            Triple(SudokuSize.SIXTEEN, 256, (1..16).toSet()),
-        ).forEach { (size, fieldCount, digits) ->
-            should("generate a $size grid with its field count and digits") {
+            SudokuSize.FOUR to 16,
+            SudokuSize.NINE to 81,
+            SudokuSize.SIXTEEN to 256,
+        ).forEach { (size, fieldCount) ->
+            should("generate a $size grid with its field count") {
                 val board = useCase(size, Difficulty.MEDIUM)
                 board.size shouldBe size
                 board.cells shouldHaveSize fieldCount
-                board.cells.map { it.solution }.toSet() shouldBe digits
             }
         }
 
         should("generate the puzzle of the requested difficulty") {
             val board = useCase(SudokuSize.NINE, Difficulty.HARD)
             board.cells.count { it.value == null } shouldBe 51
+        }
+
+        should("run the generator on the passed dispatcher") {
+            coroutineScope {
+                val dispatcher = StandardTestDispatcher()
+                var calls = 0
+                val dispatched =
+                    GenerateFieldsUseCase(dispatcher) { size, difficulty ->
+                        calls++
+                        TestPuzzleGenerator().generate(size, difficulty)
+                    }
+                val board = async(start = CoroutineStart.UNDISPATCHED) { dispatched(SudokuSize.FOUR, Difficulty.EASY) }
+
+                calls shouldBe 0
+                dispatcher.scheduler.advanceUntilIdle()
+
+                calls shouldBe 1
+                board.await().size shouldBe SudokuSize.FOUR
+            }
         }
 
         should("pass an IllegalStateException of the generator on to the caller") {

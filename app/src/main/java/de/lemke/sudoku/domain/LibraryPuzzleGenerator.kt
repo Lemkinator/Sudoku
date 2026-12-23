@@ -25,7 +25,7 @@ import de.sfuhrm.sudoku.GameSchema
 import de.sfuhrm.sudoku.GameSchemas
 import javax.inject.Inject
 
-class LibraryPuzzleGenerator(
+class LibraryPuzzleGenerator internal constructor(
     private val createFull: (GameSchema) -> GameMatrix,
 ) : PuzzleGenerator {
     @Inject constructor() : this(Creator::createFull)
