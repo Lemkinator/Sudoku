@@ -95,7 +95,7 @@ class RulesTest : ShouldSpec() {
 
         should("reject boxes with more digits than a bit mask holds before it builds them") {
             shouldThrow<IllegalArgumentException> { Rules.boxes(1000, 1000) }
-            shouldThrow<IllegalArgumentException> { Rules.boxes(65_536, 65_536) }
+            shouldThrow<IllegalArgumentException> { Rules.boxes(1_073_741_825, 4) }
             shouldThrow<IllegalArgumentException> { Rules.boxes(4, 8) }
         }
 
