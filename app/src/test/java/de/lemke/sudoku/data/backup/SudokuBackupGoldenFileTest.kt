@@ -60,6 +60,7 @@ import java.time.ZoneId
 import java.util.Optional
 import java.util.TimeZone
 import java.util.concurrent.Executor
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +88,19 @@ private val UNKNOWN_BOARD_FIELD = byteArrayOf(0x78, 0x2a)
 private val createdAtValue = Regex("""(?<="createdAt":")[^"]*""")
 private val appVersionCodeValue = Regex("""(?<="appVersionCode":)\d+""")
 private val macValue = Regex("""(?<="mac":")[^"]*""")
+
+private data class ZippedFile(
+    val name: String,
+    val method: Int,
+    val text: String,
+)
+
+private val EXPECTED_ZIP_LAYOUT =
+    listOf(
+        "manifest.json" to ZipEntry.DEFLATED,
+        "sections/sudokus.json" to ZipEntry.DEFLATED,
+        "signature.json" to ZipEntry.DEFLATED,
+    )
 
 /** `golden.sudokubackup` holds an export of [fixedGames]. A format change must still import it, so no test rewrites it. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -142,9 +156,9 @@ class SudokuBackupGoldenFileTest {
         return settled().shouldBeInstanceOf<BackupState.Preview>()
     }
 
-    private fun zipContent(file: File): Map<String, String> =
+    private fun zipContent(file: File): List<ZippedFile> =
         ZipFile(file).use { zip ->
-            zip.entries().toList().associate { it.name to zip.getInputStream(it).readBytes().decodeToString() }
+            zip.entries().toList().map { ZippedFile(it.name, it.method, zip.getInputStream(it).readBytes().decodeToString()) }
         }
 
     @Test
@@ -171,10 +185,12 @@ class SudokuBackupGoldenFileTest {
             holder.onExportTargetPicked(DocumentPick.Created(Uri.fromFile(target)))
             settled() shouldBe BackupState.Result(BackupResult.Exported)
 
-            val written = zipContent(target)
-            val golden = zipContent(goldenFile())
-            written.keys shouldBe setOf("manifest.json", "sections/sudokus.json", "signature.json")
-            golden.keys shouldBe written.keys
+            val writtenFiles = zipContent(target)
+            val goldenFiles = zipContent(goldenFile())
+            writtenFiles.map { it.name to it.method } shouldBe EXPECTED_ZIP_LAYOUT
+            goldenFiles.map { it.name to it.method } shouldBe EXPECTED_ZIP_LAYOUT
+            val written = writtenFiles.associate { it.name to it.text }
+            val golden = goldenFiles.associate { it.name to it.text }
             written.getValue("sections/sudokus.json") shouldBe golden.getValue("sections/sudokus.json")
 
             val manifest = written.getValue("manifest.json")
@@ -247,14 +263,13 @@ private fun dailyGame(): Sudoku =
             size = SudokuSize.NINE,
             difficulty = Difficulty.EASY,
             mode = GameMode.Daily(LocalDate.parse("2026-05-03")),
-            created = LocalDateTime.parse("2026-05-03T07:30:00"),
+            created = LocalDateTime.parse("2026-05-02T21:30:00"),
             updated = LocalDateTime.parse("2026-05-03T07:45:10"),
             seconds = 910,
             notesMade = 5,
             errorsMade = 2,
             regionalHighlightingUsed = true,
             numberHighlightingUsed = true,
-            eraserUsed = true,
         ),
         board(SudokuSize.NINE, givens = { it % 2 == 0 }) { index, cell ->
             when (index) {
@@ -289,6 +304,8 @@ private fun levelSixteenGame(): Sudoku {
             seconds = 3723,
             notesMade = 3,
             errorsMade = 1,
+            regionalHighlightingUsed = true,
+            eraserUsed = true,
         ),
         Board(board.size, board.cells, PreservedFields(UNKNOWN_BOARD_FIELD)),
     )
@@ -305,6 +322,8 @@ private fun importedNineGame(): Sudoku =
             updated = LocalDateTime.parse("2026-03-02T21:40:30"),
             seconds = 1500,
             hintsUsed = 2,
+            numberHighlightingUsed = true,
+            eraserUsed = true,
             isReverseChecklist = true,
             checklistNumber = 1,
             source = GameSource.IMPORTED,
@@ -361,7 +380,7 @@ private val EXPECTED_HEADERS =
             dailyDate = LocalDate.parse("2026-05-03").toEpochDay(),
             size = 9,
             difficulty = 1,
-            createdAt = millis("2026-05-03T05:30:00Z"),
+            createdAt = millis("2026-05-02T19:30:00Z"),
             updatedAt = millis("2026-05-03T05:45:10Z"),
             seconds = 910,
             hintsUsed = 0,
@@ -369,7 +388,7 @@ private val EXPECTED_HEADERS =
             errorsMade = 2,
             regionalHighlightingUsed = true,
             numberHighlightingUsed = true,
-            eraserUsed = true,
+            eraserUsed = false,
             isChecklist = false,
             isReverseChecklist = false,
             checklistNumber = 0,
@@ -390,9 +409,9 @@ private val EXPECTED_HEADERS =
             hintsUsed = 0,
             notesMade = 3,
             errorsMade = 1,
-            regionalHighlightingUsed = false,
+            regionalHighlightingUsed = true,
             numberHighlightingUsed = false,
-            eraserUsed = false,
+            eraserUsed = true,
             isChecklist = false,
             isReverseChecklist = false,
             checklistNumber = 0,
@@ -414,8 +433,8 @@ private val EXPECTED_HEADERS =
             notesMade = 0,
             errorsMade = 0,
             regionalHighlightingUsed = false,
-            numberHighlightingUsed = false,
-            eraserUsed = false,
+            numberHighlightingUsed = true,
+            eraserUsed = true,
             isChecklist = false,
             isReverseChecklist = true,
             checklistNumber = 1,
