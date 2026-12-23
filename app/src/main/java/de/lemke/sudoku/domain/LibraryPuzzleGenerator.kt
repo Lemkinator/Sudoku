@@ -1,0 +1,50 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.domain
+
+import de.lemke.sudoku.domain.model.Board
+import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
+import de.sfuhrm.sudoku.Creator
+import de.sfuhrm.sudoku.GameMatrix
+import de.sfuhrm.sudoku.GameSchema
+import de.sfuhrm.sudoku.GameSchemas
+import javax.inject.Inject
+
+class LibraryPuzzleGenerator(
+    private val createFull: (GameSchema) -> GameMatrix,
+) : PuzzleGenerator {
+    @Inject constructor() : this(Creator::createFull)
+
+    override suspend fun generate(
+        size: SudokuSize,
+        difficulty: Difficulty,
+    ): Board {
+        val schema =
+            when (size) {
+                SudokuSize.FOUR -> GameSchemas.SCHEMA_4X4
+                SudokuSize.NINE -> GameSchemas.SCHEMA_9X9
+                SudokuSize.SIXTEEN -> GameSchemas.SCHEMA_16X16
+            }
+        val gameMatrix = createFull(schema)
+        val matrix = gameMatrix.array
+        val riddle = Creator.createRiddle(gameMatrix, difficulty.numbersToRemove(size)).array
+        val solution = matrix.flatMap { row -> row.map { it.toInt() } }
+        val givens = solution.indices.filter { riddle[it / size.value][it % size.value] == matrix[it / size.value][it % size.value] }
+        return Board.of(size, solution, givens.toSet())
+    }
+}
