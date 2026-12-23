@@ -27,9 +27,9 @@ import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
@@ -67,7 +67,7 @@ class TabSudokuViewModelNewGameFailureTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
-        viewModel = newViewModel(PatternSolvedBoardGenerator())
+        viewModel = newViewModel(TestPuzzleGenerator())
     }
 
     @After
@@ -76,10 +76,10 @@ class TabSudokuViewModelNewGameFailureTest {
         Dispatchers.resetMain()
     }
 
-    private fun newViewModel(solvedBoardGenerator: SolvedBoardGenerator) =
+    private fun newViewModel(puzzleGenerator: PuzzleGenerator) =
         TabSudokuViewModel(
             UserSettings(freshTestPreferences(), settingsScope),
-            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), dispatcher),
+            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), dispatcher),
             SaveSudokuUseCase(repository, dispatcher),
             ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
             ObserveDailySudokuCompletedUseCase(repository, dispatcher),
@@ -113,8 +113,8 @@ class TabSudokuViewModelNewGameFailureTest {
         var failing = true
         val failingViewModel =
             newViewModel(
-                SolvedBoardGenerator { schema ->
-                    if (failing) error("no board") else PatternSolvedBoardGenerator().generate(schema)
+                PuzzleGenerator { size, difficulty ->
+                    if (failing) error("no board") else TestPuzzleGenerator().generate(size, difficulty)
                 },
             )
 

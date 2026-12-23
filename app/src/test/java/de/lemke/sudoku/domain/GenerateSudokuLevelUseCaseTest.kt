@@ -32,7 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 class GenerateSudokuLevelUseCaseTest : ShouldSpec(
     {
         val dispatcher = UnconfinedTestDispatcher()
-        val useCase = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher)
+        val useCase = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher)
 
         should("map every level-threshold boundary to its difficulty") {
             val cases =

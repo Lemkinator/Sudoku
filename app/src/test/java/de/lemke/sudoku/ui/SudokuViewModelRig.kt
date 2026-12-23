@@ -31,9 +31,9 @@ import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.WinAftermath
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
@@ -68,7 +68,7 @@ class SudokuViewModelRig : ExternalResource() {
     fun ready(sudoku: Sudoku): SudokuViewModel {
         repository.store(sudoku)
         val dispatcher = Dispatchers.Main
-        val generateFields = GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator())
+        val generateFields = GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator())
         return SudokuViewModel(
             SavedStateHandle(mapOf(KEY_SUDOKU_ID to sudoku.info.id.value)),
             GetSudokuUseCase(repository, dispatcher),

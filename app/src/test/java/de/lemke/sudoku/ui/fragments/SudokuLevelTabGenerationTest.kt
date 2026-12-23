@@ -31,10 +31,10 @@ import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.read
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.di.SolvedBoardGeneratorModule
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.di.PuzzleGeneratorModule
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
@@ -57,7 +57,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@UninstallModules(SolvedBoardGeneratorModule::class)
+@UninstallModules(PuzzleGeneratorModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -70,10 +70,10 @@ class SudokuLevelTabGenerationTest {
 
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator =
-        SolvedBoardGenerator { schema ->
+    val puzzleGenerator: PuzzleGenerator =
+        PuzzleGenerator { size, difficulty ->
             generationGate.await()
-            PatternSolvedBoardGenerator().generate(schema)
+            TestPuzzleGenerator().generate(size, difficulty)
         }
 
     @Inject

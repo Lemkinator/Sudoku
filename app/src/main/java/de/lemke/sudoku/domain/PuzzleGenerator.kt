@@ -16,9 +16,13 @@
 
 package de.lemke.sudoku.domain
 
-import de.sfuhrm.sudoku.GameMatrix
-import de.sfuhrm.sudoku.GameSchema
+import de.lemke.sudoku.domain.model.Board
+import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
 
-fun interface SolvedBoardGenerator {
-    fun generate(schema: GameSchema): GameMatrix
+fun interface PuzzleGenerator {
+    suspend fun generate(
+        size: SudokuSize,
+        difficulty: Difficulty,
+    ): Board
 }

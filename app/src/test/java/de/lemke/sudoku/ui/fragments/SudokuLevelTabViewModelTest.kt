@@ -25,9 +25,9 @@ import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.InitSudokuLevelUseCase
 import de.lemke.sudoku.domain.ObserveSudokuLevelUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
@@ -85,12 +85,12 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
 
         fun newViewModel(
             savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf(SudokuLevelTab.KEY_SIZE to 4)),
-            solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator(),
+            puzzleGenerator: PuzzleGenerator = TestPuzzleGenerator(),
             generateDispatcher: CoroutineDispatcher? = null,
         ): SudokuLevelTabViewModel {
             val dispatcher = UnconfinedTestDispatcher()
             val generateSudokuLevel =
-                GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), generateDispatcher ?: dispatcher)
+                GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), generateDispatcher ?: dispatcher)
             val getMaxSudokuLevel = GetMaxSudokuLevelUseCase(repository, dispatcher)
             return SudokuLevelTabViewModel(
                 InitSudokuLevelUseCase(repository, generateSudokuLevel, getMaxSudokuLevel, dispatcher),
@@ -555,7 +555,7 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         }
 
         should("a generateSudokuLevel failure on the first emission stops loading and generating and reports loadFailed") {
-            val viewModel = newViewModel(solvedBoardGenerator = SolvedBoardGenerator { throw IllegalStateException("generate failed") })
+            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _ -> throw IllegalStateException("generate failed") })
 
             viewModel.state.test {
                 expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false, isGeneratingNextLevel = false)
@@ -581,7 +581,7 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         }
 
         should("a CancellationException from generateSudokuLevel that does not cancel the collector is a load failure") {
-            val viewModel = newViewModel(solvedBoardGenerator = SolvedBoardGenerator { throw CancellationException("timed out") })
+            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _ -> throw CancellationException("timed out") })
 
             viewModel.state.test {
                 expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false, isGeneratingNextLevel = false)

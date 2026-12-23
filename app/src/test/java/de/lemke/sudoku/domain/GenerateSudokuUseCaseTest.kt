@@ -29,7 +29,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 class GenerateSudokuUseCaseTest : ShouldSpec(
     {
         val dispatcher = UnconfinedTestDispatcher()
-        val useCase = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher)
+        val useCase = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher)
 
         should("pass size/difficulty through to GenerateFieldsUseCase and mark the sudoku as normal mode") {
             val sudoku = useCase(SudokuSize.NINE, HARD)

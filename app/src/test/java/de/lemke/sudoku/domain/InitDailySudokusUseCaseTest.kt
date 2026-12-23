@@ -50,7 +50,7 @@ class InitDailySudokusUseCaseTest : ShouldSpec(
                 InitDailySudokusUseCase(
                     sudokusRepository,
                     SaveSudokuUseCase(sudokusRepository, dispatcher),
-                    GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), clock, dispatcher),
+                    GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), clock, dispatcher),
                     clock,
                     dispatcher,
                 )

@@ -38,7 +38,7 @@ class WinAftermathTest : ShouldSpec(
     {
         val dispatcher = UnconfinedTestDispatcher()
         val sudokusRepository = FakeSudokusRepository()
-        val generateFields = GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator())
+        val generateFields = GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator())
         val winAftermath =
             WinAftermath(
                 GetMaxSudokuLevelUseCase(sudokusRepository, dispatcher),

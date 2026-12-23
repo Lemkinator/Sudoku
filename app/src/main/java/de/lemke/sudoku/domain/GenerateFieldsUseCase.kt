@@ -20,32 +20,16 @@ import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
-import de.sfuhrm.sudoku.Creator
-import de.sfuhrm.sudoku.GameSchemas
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 class GenerateFieldsUseCase @Inject constructor(
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
-    private val solvedBoardGenerator: SolvedBoardGenerator,
+    private val puzzleGenerator: PuzzleGenerator,
 ) {
     suspend operator fun invoke(
         size: SudokuSize,
         difficulty: Difficulty,
-    ): Board =
-        withContext(defaultDispatcher) {
-            val schema =
-                when (size) {
-                    SudokuSize.FOUR -> GameSchemas.SCHEMA_4X4
-                    SudokuSize.NINE -> GameSchemas.SCHEMA_9X9
-                    SudokuSize.SIXTEEN -> GameSchemas.SCHEMA_16X16
-                }
-            val gameMatrix = solvedBoardGenerator.generate(schema)
-            val matrix = gameMatrix.array
-            val riddle = Creator.createRiddle(gameMatrix, difficulty.numbersToRemove(size)).array
-            val solution = matrix.flatMap { row -> row.map { it.toInt() } }
-            val givens = solution.indices.filter { riddle[it / size.value][it % size.value] == matrix[it / size.value][it % size.value] }
-            return@withContext Board.of(size, solution, givens.toSet())
-        }
+    ): Board = withContext(defaultDispatcher) { puzzleGenerator.generate(size, difficulty) }
 }

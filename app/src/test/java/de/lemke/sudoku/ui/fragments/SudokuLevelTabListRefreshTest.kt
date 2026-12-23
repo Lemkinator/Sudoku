@@ -30,15 +30,15 @@ import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.AppDatabase
-import de.lemke.sudoku.di.SolvedBoardGeneratorModule
+import de.lemke.sudoku.di.PuzzleGeneratorModule
 import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
 import de.lemke.sudoku.domain.InitSudokuLevelUseCase
 import de.lemke.sudoku.domain.ObserveSudokuLevelUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.GameSummary
@@ -71,7 +71,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@UninstallModules(SolvedBoardGeneratorModule::class)
+@UninstallModules(PuzzleGeneratorModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -81,7 +81,7 @@ class SudokuLevelTabListRefreshTest {
 
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator()
+    val puzzleGenerator: PuzzleGenerator = TestPuzzleGenerator()
 
     @Inject
     lateinit var settings: SettingsRepository

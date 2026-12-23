@@ -39,10 +39,10 @@ import de.lemke.commonutils.isSettled
 import de.lemke.commonutils.waitUntil
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.di.SolvedBoardGeneratorModule
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.di.PuzzleGeneratorModule
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
@@ -60,7 +60,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@UninstallModules(SolvedBoardGeneratorModule::class)
+@UninstallModules(PuzzleGeneratorModule::class)
 @HiltAndroidTest
 @LargeTest
 @RunWith(AndroidJUnit4::class)
@@ -70,7 +70,7 @@ class SudokuLevelActivityTest {
 
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator()
+    val puzzleGenerator: PuzzleGenerator = TestPuzzleGenerator()
 
     @Inject
     lateinit var settings: SettingsRepository
