@@ -9,6 +9,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew assembleRelease        # Build release APK (requires keystore)
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
+./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
 ./gradlew connectedAndroidTest   # Run instrumented tests (device required)
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
@@ -83,6 +84,10 @@ de.lemke.sudoku/
 **Data flow:** UI → ViewModel → UseCase → Repository → Room/SharedPreferences. Reactive updates via `Flow<>`. Background work via
 `withContext(dispatcher)`, where `dispatcher` is a Hilt-injected `CoroutineDispatcher` (see `di/AppCoroutinesModule.kt` below) — never call
 `Dispatchers.IO`/`.Default`/`.Main` directly in use cases.
+
+**Engine:** `:engine` is a Kotlin/JVM module with the standard library as its only runtime dependency and no `java.*` import in
+`src/main`. `Rules` describes a board shape as data: the number of digits, the number of cells and the units whose digits differ.
+The app does not depend on it yet.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
@@ -202,8 +207,9 @@ Four tools run as part of `./gradlew build`, and dependency analysis runs separa
   The androidTest task skips `src/testShared`, which the unit-test task analyzes.
 - **Lint** — `app/lint.xml` lists the approved Overdraw files; `app/lint-baseline.xml` holds the other known findings.
 - **Kover** — coverage floor enforced via `minBound` in `app/build.gradle.kts`'s
-  `kover { reports { variant("debug") { verify { rule { ... } } } } }`.
-  Verify: `./gradlew koverVerifyDebug`. CI strips zero-instruction `<line>` entries from the
+  `kover { reports { variant("debug") { verify { rule { ... } } } } }`, and in `engine/build.gradle.kts`'s
+  `kover { reports { total { ... } } }`.
+  Verify: `./gradlew koverVerifyDebug :engine:koverVerify`. CI strips zero-instruction `<line>` entries from the
   Kover XML (`.github/scripts/strip-zero-instruction-lines.py`) before the Codecov upload.
 - **Konsist** — the rules come from the common-utils testFixtures; the app tests only call them:
   - `ArchitectureTest.kt` runs `assertArchitecture("de.lemke.sudoku")`: `data/domain/ui` layering, `*UseCase` classes

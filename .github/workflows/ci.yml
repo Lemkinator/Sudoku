@@ -100,29 +100,31 @@ jobs:
       # A step timeout fails the step so the failure() uploads below still run; a job-level cancel skips them.
       - name: Run local tests
         timeout-minutes: 12
-        run: chmod +x ./gradlew && ./gradlew testDebugUnitTest verifyRoborazziDebug koverXmlReportDebug koverHtmlReportDebug koverVerifyDebug --stacktrace
+        run: chmod +x ./gradlew && ./gradlew testDebugUnitTest verifyRoborazziDebug koverXmlReportDebug koverHtmlReportDebug koverVerifyDebug :engine:test :engine:koverXmlReport :engine:koverHtmlReport :engine:koverVerify --stacktrace
         env:
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
           GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
       - name: Strip zero-instruction lines from coverage report
-        run: python3 .github/scripts/strip-zero-instruction-lines.py app/build/reports/kover/reportDebug.xml
+        run: python3 .github/scripts/strip-zero-instruction-lines.py app/build/reports/kover/reportDebug.xml engine/build/reports/kover/report.xml
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
         with:
-          files: app/build/reports/kover/reportDebug.xml
+          files: app/build/reports/kover/reportDebug.xml,engine/build/reports/kover/report.xml
           flags: unittests
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/test-results-action@v1
         with:
-          files: app/build/test-results/testDebugUnitTest/*.xml
+          files: app/build/test-results/testDebugUnitTest/*.xml,engine/build/test-results/test/*.xml
           flags: unittests
       - name: Upload coverage report on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: kover-coverage-report
-          path: app/build/reports/kover/htmlDebug/
+          path: |
+            app/build/reports/kover/htmlDebug/
+            engine/build/reports/kover/html/
       - name: Upload diff on failure
         if: failure()
         uses: actions/upload-artifact@v7
@@ -137,6 +139,8 @@ jobs:
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
+            engine/build/reports/tests/test/
+            engine/build/test-results/test/
 
   instrumented-tests:
     runs-on: ubuntu-26.04

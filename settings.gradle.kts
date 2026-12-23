@@ -41,3 +41,4 @@ plugins {
 rootProject.name = "Sudoku"
 include(":app")
 include(":benchmarks")
+include(":engine")
