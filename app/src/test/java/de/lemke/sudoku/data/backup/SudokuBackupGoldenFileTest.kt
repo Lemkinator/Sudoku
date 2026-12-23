@@ -342,6 +342,7 @@ private fun levelFourGame(): Sudoku =
             mode = GameMode.Level(1),
             created = LocalDateTime.parse("2026-11-20T06:00:00"),
             updated = LocalDateTime.parse("2026-11-20T06:00:00"),
+            isReverseChecklist = true,
         ),
         board(SudokuSize.FOUR, givens = { it % 5 == 0 }) { index, cell -> if (index == 1) cell.noted(2, 4) else cell },
     )
@@ -459,7 +460,7 @@ private val EXPECTED_HEADERS =
             numberHighlightingUsed = false,
             eraserUsed = false,
             isChecklist = false,
-            isReverseChecklist = false,
+            isReverseChecklist = true,
             checklistNumber = 0,
             completed = false,
             progress = 0,
