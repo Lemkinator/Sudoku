@@ -25,9 +25,9 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
-import de.lemke.sudoku.di.SolvedBoardGeneratorModule
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.di.PuzzleGeneratorModule
+import de.lemke.sudoku.domain.PuzzleGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -40,7 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-@UninstallModules(SolvedBoardGeneratorModule::class)
+@UninstallModules(PuzzleGeneratorModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -50,7 +50,7 @@ class ViewPager2AdapterTabLevelSubtabsTest {
 
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator = PatternSolvedBoardGenerator()
+    val puzzleGenerator: PuzzleGenerator = TestPuzzleGenerator()
 
     @Inject
     lateinit var settings: SettingsRepository

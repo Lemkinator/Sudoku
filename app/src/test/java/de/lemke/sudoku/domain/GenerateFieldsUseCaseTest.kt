@@ -16,12 +16,11 @@
 
 package de.lemke.sudoku.domain
 
-import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -29,8 +28,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 @OptIn(ExperimentalCoroutinesApi::class)
 class GenerateFieldsUseCaseTest : ShouldSpec(
     {
-        val useCase = GenerateFieldsUseCase(UnconfinedTestDispatcher(), CreatorSolvedBoardGenerator())
-        val patternUseCase = GenerateFieldsUseCase(UnconfinedTestDispatcher(), PatternSolvedBoardGenerator())
+        val useCase = GenerateFieldsUseCase(UnconfinedTestDispatcher(), TestPuzzleGenerator())
 
         listOf(
             Triple(SudokuSize.FOUR, 16, (1..4).toSet()),
@@ -38,53 +36,21 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
             Triple(SudokuSize.SIXTEEN, 256, (1..16).toSet()),
         ).forEach { (size, fieldCount, digits) ->
             should("generate a $size grid with its field count and digits") {
-                val board = patternUseCase(size, Difficulty.MEDIUM)
+                val board = useCase(size, Difficulty.MEDIUM)
                 board.size shouldBe size
                 board.cells shouldHaveSize fieldCount
                 board.cells.map { it.solution }.toSet() shouldBe digits
             }
         }
 
-        should("take a 16x16 grid's solutions from the solved board and clear numbersToRemove of them") {
-            val board = patternUseCase(SudokuSize.SIXTEEN, Difficulty.MEDIUM)
-            val rows = board.cells.map { it.solution }.chunked(16)
-            rows[0] shouldBe (1..16).toList()
-            rows[1] shouldBe (5..16).toList() + (1..4).toList()
-            val digits = (1..16).toSet()
-            rows.forEach { row -> row.toSet() shouldBe digits }
-            (0 until 16).forEach { col -> rows.map { it[col] }.toSet() shouldBe digits }
-            (0 until 16).forEach { block ->
-                val blockRow = block / 4 * 4
-                val blockCol = block % 4 * 4
-                (blockRow until blockRow + 4).flatMap { row -> rows[row].subList(blockCol, blockCol + 4) }.toSet() shouldBe digits
-            }
-            board.cells.count { it.origin != CellOrigin.GIVEN } shouldBe 100
-        }
-
-        should("hand out only given and player cells") {
-            val board = useCase(SudokuSize.NINE, Difficulty.MEDIUM)
-            board.cells.map { it.origin }.toSet() shouldBe setOf(CellOrigin.GIVEN, CellOrigin.PLAYER)
-        }
-
-        should("mark given fields with a value equal to the solution") {
-            val board = useCase(SudokuSize.NINE, Difficulty.EASY)
-            board.cells.filter { it.origin == CellOrigin.GIVEN }.forEach { it.value shouldBe it.solution }
-        }
-
-        should("leave non-given fields without a value") {
-            val board = useCase(SudokuSize.NINE, Difficulty.EASY)
-            board.cells.filter { it.origin != CellOrigin.GIVEN }.forEach { it.value shouldBe null }
-        }
-
-        should("remove exactly 51 fields from a 9x9 HARD grid") {
+        should("generate the puzzle of the requested difficulty") {
             val board = useCase(SudokuSize.NINE, Difficulty.HARD)
-            val removedCount = board.cells.count { it.origin != CellOrigin.GIVEN }
-            removedCount shouldBe 51
+            board.cells.count { it.value == null } shouldBe 51
         }
 
-        should("keep every solution value within the grid's valid digit range") {
-            val board = useCase(SudokuSize.NINE, Difficulty.EXPERT)
-            board.cells.forEach { it.solution.shouldBeInRange(1..9) }
+        should("pass an IllegalStateException of the generator on to the caller") {
+            val failing = GenerateFieldsUseCase(UnconfinedTestDispatcher(), PuzzleGenerator { _, _ -> error("no board") })
+            shouldThrow<IllegalStateException> { failing(SudokuSize.NINE, Difficulty.EASY) }.message shouldBe "no board"
         }
     },
 )

@@ -36,7 +36,7 @@ class GenerateDailySudokuUseCaseTest : ShouldSpec(
         val dispatcher = UnconfinedTestDispatcher()
         val fixedInstant = Instant.parse("2026-02-15T10:00:00Z")
         val clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
-        val useCase = GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), clock, dispatcher)
+        val useCase = GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), clock, dispatcher)
 
         should("mark the sudoku as daily mode, stamp created from the injected clock, and pick a supported difficulty") {
             val sudoku = useCase(SudokuSize.NINE)

@@ -49,10 +49,10 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.AppDatabase
 import de.lemke.sudoku.data.database.SudokusRepository
 import de.lemke.sudoku.di.ClockModule
-import de.lemke.sudoku.di.SolvedBoardGeneratorModule
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.di.PuzzleGeneratorModule
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
@@ -90,7 +90,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@UninstallModules(SolvedBoardGeneratorModule::class, ClockModule::class)
+@UninstallModules(PuzzleGeneratorModule::class, ClockModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
@@ -104,10 +104,10 @@ class TabSudokuFragmentTest {
 
     @BindValue
     @JvmField
-    val solvedBoardGenerator: SolvedBoardGenerator =
-        SolvedBoardGenerator { schema ->
+    val puzzleGenerator: PuzzleGenerator =
+        PuzzleGenerator { size, difficulty ->
             generationFailure?.let { throw it }
-            PatternSolvedBoardGenerator().generate(schema)
+            TestPuzzleGenerator().generate(size, difficulty)
         }
 
     private val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))

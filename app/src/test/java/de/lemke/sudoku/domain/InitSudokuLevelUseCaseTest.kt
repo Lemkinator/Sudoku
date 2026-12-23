@@ -38,7 +38,7 @@ class InitSudokuLevelUseCaseTest : ShouldSpec(
             useCase =
                 InitSudokuLevelUseCase(
                     sudokusRepository,
-                    GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher),
+                    GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher),
                     GetMaxSudokuLevelUseCase(sudokusRepository, dispatcher),
                     dispatcher,
                 )

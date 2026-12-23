@@ -14,11 +14,18 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.domain
+package de.lemke.sudoku.di
 
-import de.sfuhrm.sudoku.GameMatrix
-import de.sfuhrm.sudoku.GameSchema
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import de.lemke.sudoku.domain.LibraryPuzzleGenerator
+import de.lemke.sudoku.domain.PuzzleGenerator
 
-fun interface SolvedBoardGenerator {
-    fun generate(schema: GameSchema): GameMatrix
+@Module
+@InstallIn(SingletonComponent::class)
+interface PuzzleGeneratorModule {
+    @Binds
+    fun bindPuzzleGenerator(impl: LibraryPuzzleGenerator): PuzzleGenerator
 }

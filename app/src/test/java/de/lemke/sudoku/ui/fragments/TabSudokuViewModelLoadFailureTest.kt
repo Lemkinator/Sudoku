@@ -28,8 +28,8 @@ import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
@@ -69,7 +69,7 @@ class TabSudokuViewModelLoadFailureTest {
     private fun createViewModel() =
         TabSudokuViewModel(
             UserSettings(freshTestPreferences(), settingsScope),
-            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), dispatcher),
+            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher),
             SaveSudokuUseCase(repository, dispatcher),
             ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
             ObserveDailySudokuCompletedUseCase(repository, dispatcher),

@@ -25,9 +25,9 @@ import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.ObserveDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.ObserveRecentlyUpdatedNormalSudokuUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
+import de.lemke.sudoku.domain.PuzzleGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SolvedBoardGenerator
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
@@ -76,14 +76,14 @@ class TabSudokuViewModelTest : ShouldSpec(
 
         fun createViewModel(): TabSudokuViewModel {
             val dispatcher = UnconfinedTestDispatcher()
-            val solvedBoardGenerator =
-                SolvedBoardGenerator { schema ->
+            val puzzleGenerator =
+                PuzzleGenerator { size, difficulty ->
                     events += GENERATE
-                    PatternSolvedBoardGenerator().generate(schema)
+                    TestPuzzleGenerator().generate(size, difficulty)
                 }
             return TabSudokuViewModel(
                 userSettings,
-                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, solvedBoardGenerator), dispatcher),
+                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), dispatcher),
                 SaveSudokuUseCase(repository, dispatcher),
                 ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
                 ObserveDailySudokuCompletedUseCase(repository, dispatcher),

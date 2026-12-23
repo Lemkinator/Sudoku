@@ -26,8 +26,8 @@ import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.ObserveDailySudokusUseCase
-import de.lemke.sudoku.domain.PatternSolvedBoardGenerator
 import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.testSudoku
@@ -81,7 +81,7 @@ class DailySudokuViewModelTest : ShouldSpec(
         fun newViewModel(): DailySudokuViewModel {
             val dispatcher = UnconfinedTestDispatcher()
             val generateDailySudoku =
-                GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, PatternSolvedBoardGenerator()), clock, dispatcher)
+                GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), clock, dispatcher)
             return DailySudokuViewModel(
                 userSettings,
                 InitDailySudokusUseCase(repository, SaveSudokuUseCase(repository, dispatcher), generateDailySudoku, clock, dispatcher),
