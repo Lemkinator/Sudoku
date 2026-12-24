@@ -174,7 +174,7 @@
     <string name="daily_sudoku_notification_text">¡Hey, es hora de tu Sudoku diario!</string>
     <string name="daily_sudoku_notification_channel_name">Sudoku diario</string>
     <string name="daily_sudoku_notification_channel_description">Recibe una notificación cuando haya un nuevo Sudoku diario disponible.</string>
-    <string name="daily_sudoku_notification_channel_description_time">Recibe una notificación a las %1$s cuando haya un nuevo Sudoku diario disponible. Toca aquí para cambiar la hora.</string>
+    <string name="daily_sudoku_notification_channel_description_time">Recibe una notificación entre las %1$s y las %2$s cuando haya un nuevo Sudoku diario disponible. Toca aquí para cambiar la hora.</string>
 
     <!--Play Games-->
     <string name="play_games_leaderboards">Tablas de clasificación</string>

@@ -52,7 +52,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -120,6 +119,22 @@ class SettingsFragmentTest {
     }
 
     private fun <T : Preference> SettingsActivity.SettingsFragment.pref(key: String): T = findPreference<T>(key).shouldNotBeNull()
+
+    private fun assertSummary(
+        timeFormat: String,
+        hour: Int,
+        minute: Int,
+        summary: String,
+    ) {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        android.provider.Settings.System
+            .putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, timeFormat)
+        userSettings.dailySudokuNotificationHour = hour
+        userSettings.dailySudokuNotificationMinute = minute
+        launch { fragment ->
+            fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").summary.toString() shouldBe summary
+        }
+    }
 
     // region errorLimit
 
@@ -218,6 +233,7 @@ class SettingsFragmentTest {
             userSettings.dailySudokuNotificationHour shouldBe 9
             userSettings.dailySudokuNotificationMinute shouldBe 5
             pref.summary.toString() shouldContain "9:05"
+            pref.summary.toString() shouldContain "10:05"
         }
     }
 
@@ -294,16 +310,78 @@ class SettingsFragmentTest {
     }
 
     @Test
-    fun `daily notification summary uses a 24-hour time when the system uses 24-hour format`() {
-        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-        android.provider.Settings.System
-            .putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
-        launch { fragment ->
-            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
-            pref.summary.toString() shouldNotContain "AM"
-            pref.summary.toString() shouldNotContain "PM"
-        }
-    }
+    fun `daily notification summary shows the hour of the reminder in 24-hour format`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Receive a notification between 09:00 and 10:00 when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary shows the hour of the reminder in 12-hour format`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Receive a notification between 9:00 AM and 10:00 AM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary crosses noon`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 11,
+            minute = 30,
+            summary =
+                "Receive a notification between 11:30 AM and 12:30 PM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary wraps at midnight in 24-hour format`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 23,
+            minute = 30,
+            summary =
+                "Receive a notification between 23:30 and 00:30 when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary wraps at midnight in 12-hour format`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 23,
+            minute = 30,
+            summary =
+                "Receive a notification between 11:30 PM and 12:30 AM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
+    fun `daily notification summary is German`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Eine Benachrichtigung zwischen 09:00 und 10:00 Uhr erhalten, wenn ein neues tägliches Sudoku verfügbar ist. " +
+                    "Hier tippen um die Uhrzeit zu ändern.",
+        )
+
+    @Test
+    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "es")
+    fun `daily notification summary is Spanish`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Recibe una notificación entre las 09:00 y las 10:00 cuando haya un nuevo Sudoku diario disponible. " +
+                    "Toca aquí para cambiar la hora.",
+        )
 
     // endregion
 
