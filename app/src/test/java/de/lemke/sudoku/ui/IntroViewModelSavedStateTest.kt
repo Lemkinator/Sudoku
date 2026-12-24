@@ -32,8 +32,6 @@ import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.Selection
 import io.kotest.matchers.shouldBe
 import java.time.Clock
-import java.time.LocalTime
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

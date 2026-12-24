@@ -148,7 +148,7 @@ class AlarmReceiverTest {
         enableReminderAtMidnight()
 
         listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIMEZONE_CHANGED).forEach { action ->
-            context.getSystemService(NotificationManager::class.java).cancelAll()
+            context.getSystemService(NotificationManager::class.java).cancel(5)
             graph.dailyNotifications().cancel()
 
             broadcast(action)
