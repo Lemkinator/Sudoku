@@ -29,7 +29,6 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
@@ -148,7 +147,6 @@ class MainActivity : AppCompatActivity() {
         initDrawer()
         initTabs()
         initFragments()
-        NotificationManagerCompat.from(this).cancelAll()
         intent.openedFileUri()?.let(viewModel::onFileOpened)
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }

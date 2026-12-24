@@ -24,6 +24,7 @@ import de.lemke.commonutils.freshTestPreferences
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.LooperTimeSource
+import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.FakeSudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
@@ -94,6 +95,7 @@ class SudokuViewModelSavedStateTest {
             ),
             userSettings,
             GameTime(clock, LooperTimeSource),
+            FakeDailyNotifications(),
         ).also { idleMainLooper() }
     }
 

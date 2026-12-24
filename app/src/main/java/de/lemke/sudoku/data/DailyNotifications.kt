@@ -57,6 +57,9 @@ interface DailyNotifications {
 
     /** Posts the daily notification, which the system removes after [timeout]. */
     fun post(timeout: Duration)
+
+    /** Removes the daily notification. The alarm stays. */
+    fun dismiss()
 }
 
 class DefaultDailyNotifications @Inject constructor(
@@ -84,6 +87,10 @@ class DefaultDailyNotifications @Inject constructor(
             val notification = createNotificationBuilder().setTimeoutAfter(timeout.toMillis()).build()
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
+    }
+
+    override fun dismiss() {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     override fun schedule(at: Instant) {

@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.commonutils.coroutines.runCatchingContained
+import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GetSudokuUseCase
@@ -182,6 +183,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     private val winAftermath: WinAftermath,
     private val userSettings: UserSettings,
     private val gameTime: GameTime,
+    private val dailyNotifications: DailyNotifications,
 ) : ViewModel() {
     val game: StateFlow<SudokuGame>
         field = MutableStateFlow<SudokuGame>(SudokuGame.Loading)
@@ -271,6 +273,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     /** Moves a playing sudoku to won or lost, and starts the timer of one that is still playable. */
     fun onResumed() {
         updatePlaying { it.refreshed().copy(running = true) }
+        (game.value as? SudokuGame.Playing)?.let { dismissReminderOfTodaysDaily(it.kind) }
         updateTicker()
     }
 
@@ -288,6 +291,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
             game.value = playingOf(played.sudoku, playing.kind, expired = false).copy(running = true, lastMove = played.result)
             updateTicker()
             if (played.sudoku.completed) {
+                dismissReminderOfTodaysDaily(playing.kind)
                 wrapUp(played.sudoku)
             } else {
                 queueSudokuSave.launch(played.sudoku)
@@ -326,6 +330,10 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         runCatchingContained { initDailySudokus() }
             .onSuccess { savedStateHandle[KEY_SUDOKU_ID] = it.value }
             .getOrNull()
+
+    private fun dismissReminderOfTodaysDaily(kind: SudokuKind) {
+        if (kind is SudokuKind.Daily && kind.date == gameTime.today()) dailyNotifications.dismiss()
+    }
 
     private fun markHighlightingUsed(
         sudoku: Sudoku,

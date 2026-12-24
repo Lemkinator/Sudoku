@@ -16,6 +16,8 @@
 
 package de.lemke.sudoku.ui
 
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.app.NotificationManager
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.games.PlayGamesSdk
@@ -24,12 +26,14 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.TodaysDailyIntent
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.model.GameMode
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.time.Duration
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -51,6 +55,9 @@ class TodaysDailyTapTest {
 
     @Inject
     lateinit var todaysDailyIntent: TodaysDailyIntent
+
+    @Inject
+    lateinit var dailyNotifications: DailyNotifications
 
     private val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
     private val tappedIntents get() = shadowOf(todaysDailyIntent.create()).savedIntents
@@ -80,6 +87,18 @@ class TodaysDailyTapTest {
             idleMainLooper()
 
             shadowOf(context).nextStartedActivity.shouldBeNull()
+        }
+    }
+
+    @Test
+    fun `opening the app keeps the reminder`() {
+        shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+        dailyNotifications.post(Duration.ofHours(1))
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            idleMainLooper()
+
+            shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.size shouldBe 1
         }
     }
 }

@@ -21,6 +21,7 @@ import de.lemke.commonutils.freshTestPreferences
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.LooperTimeSource
+import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.FakeSudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
@@ -55,6 +56,7 @@ import org.junit.rules.ExternalResource
 class SudokuViewModelRig : ExternalResource() {
     val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
     val repository = FakeSudokusRepository()
+    val dailyNotifications = FakeDailyNotifications()
     private val settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
     val userSettings = UserSettings(freshTestPreferences(), settingsScope)
 
@@ -92,6 +94,7 @@ class SudokuViewModelRig : ExternalResource() {
             ),
             userSettings,
             GameTime(clock, LooperTimeSource),
+            dailyNotifications,
         ).also { idleMainLooper() }
     }
 }

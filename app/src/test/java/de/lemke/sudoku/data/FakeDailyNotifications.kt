@@ -31,6 +31,9 @@ class FakeDailyNotifications(
     /** The timeout of every posted notification. */
     val posted: List<Duration> get() = recordedPosts.toList()
 
+    var dismissals = 0
+        private set
+
     override fun isPermissionGranted(): Boolean = permissionGranted
 
     override fun isBlocked(): Boolean = blocked
@@ -45,5 +48,9 @@ class FakeDailyNotifications(
 
     override fun post(timeout: Duration) {
         recordedPosts += timeout
+    }
+
+    override fun dismiss() {
+        dismissals++
     }
 }

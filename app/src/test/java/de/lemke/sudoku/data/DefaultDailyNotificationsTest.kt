@@ -27,6 +27,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.R
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -100,6 +101,18 @@ class DefaultDailyNotificationsTest {
         scheduled.getType() shouldBe AlarmManager.RTC_WAKEUP
         scheduled.triggerAtMs shouldBe 1_781_593_200_000L
         scheduled.isAllowWhileIdle shouldBe true
+    }
+
+    @Test
+    fun `dismiss removes the notification and keeps the alarm`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        dailyNotifications.schedule(Instant.parse("2026-06-16T07:00:00Z"))
+        dailyNotifications.post(Duration.ofHours(15))
+
+        dailyNotifications.dismiss()
+
+        shadowOf(notificationManager).allNotifications.shouldBeEmpty()
+        shadowOf(alarmManager).scheduledAlarms.size shouldBe 1
     }
 
     @Test

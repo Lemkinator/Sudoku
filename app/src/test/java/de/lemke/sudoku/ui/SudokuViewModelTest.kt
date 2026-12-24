@@ -21,6 +21,7 @@ import androidx.lifecycle.viewModelScope
 import de.lemke.commonutils.clearForTest
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.R
+import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.FakeSudokuShareFiles
 import de.lemke.sudoku.data.SudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
@@ -171,6 +172,7 @@ class SudokuViewModelTest : ShouldSpec(
                 ),
                 userSettings,
                 GameTime(clock, timeSource),
+                FakeDailyNotifications(),
             )
         }
 
