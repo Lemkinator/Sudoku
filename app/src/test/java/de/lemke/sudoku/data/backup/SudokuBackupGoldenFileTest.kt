@@ -24,7 +24,7 @@ import de.lemke.commonutils.backup.BackupResult
 import de.lemke.commonutils.backup.BackupState
 import de.lemke.commonutils.backup.BackupStateHolder
 import de.lemke.commonutils.backup.DefaultBackupDocuments
-import de.lemke.commonutils.backup.HmacSha256BackupSigner
+import de.lemke.commonutils.backup.core.HmacSha256BackupSigner
 import de.lemke.commonutils.backup.core.ImportMode
 import de.lemke.commonutils.di.CommonUtilsBackupModule
 import de.lemke.commonutils.ui.utils.DocumentPick
