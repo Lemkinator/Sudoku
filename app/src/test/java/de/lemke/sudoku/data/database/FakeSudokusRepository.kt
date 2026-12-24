@@ -118,10 +118,7 @@ class FakeSudokusRepository : SudokusRepository {
         return games.dailies().summaries().any { it.completed && it.info.dailyDate == date }
     }
 
-    override suspend fun hasDaily(date: LocalDate): Boolean =
-        games.dailies().any {
-            it.sudoku.info.dailyDate == date
-        }
+    override suspend fun getDailyId(date: LocalDate): SudokuId? = games.dailies().firstOrNull { it.sudoku.info.dailyDate == date }?.id
 
     override suspend fun getLevelNumbers(size: SudokuSize): Set<Int> =
         games

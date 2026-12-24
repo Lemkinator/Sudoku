@@ -626,12 +626,22 @@ abstract class SudokusRepositoryContract {
         }
 
     @Test
-    fun `hasDaily is true only for a day with a daily`() =
+    fun `getDailyId gives the id of the daily of that day only`() =
         runTest {
-            repository.saveSudoku(daily(created = LocalDateTime.of(2026, 11, 3, 8, 0)))
+            val daily = daily(created = LocalDateTime.of(2026, 11, 3, 8, 0))
+            repository.saveSudoku(daily)
 
-            repository.hasDaily(LocalDate.of(2026, 11, 3)) shouldBe true
-            repository.hasDaily(LocalDate.of(2026, 11, 4)) shouldBe false
+            repository.getDailyId(LocalDate.of(2026, 11, 3)) shouldBe daily.info.id
+            repository.getDailyId(LocalDate.of(2026, 11, 4)).shouldBeNull()
+        }
+
+    @Test
+    fun `getDailyId gives the id of a daily whose board is unreadable`() =
+        runTest {
+            val unreadable = daily(created = LocalDateTime.of(2026, 11, 3, 8, 0))
+            storeUnreadable(unreadable)
+
+            repository.getDailyId(LocalDate.of(2026, 11, 3)) shouldBe unreadable.info.id
         }
 
     @Test

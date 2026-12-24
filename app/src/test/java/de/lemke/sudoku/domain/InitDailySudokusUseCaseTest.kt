@@ -22,6 +22,7 @@ import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import java.time.Clock
@@ -29,7 +30,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +43,8 @@ class InitDailySudokusUseCaseTest : ShouldSpec(
     {
         lateinit var sudokusRepository: FakeSudokusRepository
         lateinit var useCase: InitDailySudokusUseCase
+        lateinit var queueSudokuSave: QueueSudokuSaveUseCase
+        lateinit var saveScope: CoroutineScope
         val date = LocalDate.of(2026, 1, 1)
 
         fun dailySudoku(on: LocalDate) =
@@ -46,15 +54,19 @@ class InitDailySudokusUseCaseTest : ShouldSpec(
             val dispatcher = UnconfinedTestDispatcher()
             val clock = Clock.fixed(Instant.parse("2026-01-01T10:00:00Z"), ZoneOffset.UTC)
             sudokusRepository = FakeSudokusRepository()
+            saveScope = CoroutineScope(SupervisorJob())
+            queueSudokuSave = QueueSudokuSaveUseCase(sudokusRepository, saveScope, dispatcher)
             useCase =
                 InitDailySudokusUseCase(
                     sudokusRepository,
-                    SaveSudokuUseCase(sudokusRepository, dispatcher),
+                    queueSudokuSave,
                     GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), clock, dispatcher),
                     clock,
                     dispatcher,
                 )
         }
+
+        afterEach { saveScope.cancel() }
 
         should("generates and saves a new daily sudoku when none exists for the date") {
             useCase(date)
@@ -85,6 +97,47 @@ class InitDailySudokusUseCaseTest : ShouldSpec(
             useCase(date)
 
             sudokusRepository.saves.shouldBeEmpty()
+        }
+
+        should("returns the id of the stored daily sudoku") {
+            val stored = dailySudoku(date)
+            sudokusRepository.store(stored)
+
+            useCase(date) shouldBe stored.info.id
+            sudokusRepository.saves.shouldBeEmpty()
+        }
+
+        should("returns the id of the new daily sudoku") {
+            val id = useCase(date)
+
+            sudokusRepository.saves.map { it.info.id } shouldBe listOf(id)
+        }
+
+        should("saves one daily sudoku for two calls at once") {
+            val saveGate = CompletableDeferred<Unit>()
+            sudokusRepository.beforeSave = { saveGate.await() }
+            val first = async(UnconfinedTestDispatcher()) { useCase(date) }
+            val second = async(UnconfinedTestDispatcher()) { useCase(date) }
+
+            saveGate.complete(Unit)
+
+            first.await() shouldBe second.await()
+            sudokusRepository.saves.size shouldBe 1
+        }
+
+        should("ends after a queued save of today's game") {
+            val stored = dailySudoku(date)
+            sudokusRepository.store(stored)
+            val saveGate = CompletableDeferred<Unit>()
+            sudokusRepository.beforeSave = { saveGate.await() }
+            queueSudokuSave(stored)
+            val call = async(UnconfinedTestDispatcher()) { useCase(date) }
+
+            call.isCompleted.shouldBeFalse()
+            saveGate.complete(Unit)
+
+            call.await() shouldBe stored.info.id
+            sudokusRepository.saves shouldBe listOf(stored)
         }
     },
 )

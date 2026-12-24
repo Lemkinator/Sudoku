@@ -48,7 +48,7 @@ interface SudokusRepository {
 
     suspend fun isDailyCompleted(date: LocalDate): Boolean
 
-    suspend fun hasDaily(date: LocalDate): Boolean
+    suspend fun getDailyId(date: LocalDate): SudokuId?
 
     suspend fun getLevelNumbers(size: SudokuSize): Set<Int>
 
@@ -86,7 +86,7 @@ class DefaultSudokusRepository @Inject constructor(
 
     override suspend fun isDailyCompleted(date: LocalDate): Boolean = gameDao.isDailyCompleted(date.toEpochDay())
 
-    override suspend fun hasDaily(date: LocalDate): Boolean = gameDao.hasDaily(date.toEpochDay())
+    override suspend fun getDailyId(date: LocalDate): SudokuId? = gameDao.getDailyId(date.toEpochDay())?.let(::SudokuId)
 
     override suspend fun getLevelNumbers(size: SudokuSize): Set<Int> = gameDao.getLevelNumbers(size.value).toSet()
 
