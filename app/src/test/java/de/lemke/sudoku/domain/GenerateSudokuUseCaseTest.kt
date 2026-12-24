@@ -38,9 +38,7 @@ class GenerateSudokuUseCaseTest : ShouldSpec(
             sudoku.info.difficulty shouldBe HARD
             sudoku.info.mode shouldBe GameMode.Normal
             sudoku.board.cells shouldHaveSize 81
-            sudoku.board.cells
-                .take(9)
-                .map { it.solution } shouldBe (1..9).toList()
+            sudoku.board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, HARD)
         }
     },
 )

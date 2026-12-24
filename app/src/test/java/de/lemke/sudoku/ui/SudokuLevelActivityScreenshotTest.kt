@@ -40,8 +40,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Seeds one incomplete level-1 board per size so [de.lemke.sudoku.ui.fragments.SudokuLevelTabViewModel]'s init never
- * falls into [de.lemke.sudoku.domain.GenerateSudokuLevelUseCase] — the real `de.sfuhrm:sudoku` generator is
- * unseeded/non-deterministic, which would make the golden un-verifiable across recordings.
+ * falls into [de.lemke.sudoku.domain.GenerateSudokuLevelUseCase] — the app's generator takes a random seed, which would
+ * make the golden un-verifiable across recordings.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)

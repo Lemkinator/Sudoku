@@ -16,25 +16,4 @@
 
 package de.lemke.sudoku.domain
 
-import de.lemke.sudoku.domain.model.Board
-import de.lemke.sudoku.domain.model.Difficulty
-import de.lemke.sudoku.domain.model.SudokuSize
-
-class TestPuzzleGenerator : PuzzleGenerator {
-    override suspend fun generate(
-        size: SudokuSize,
-        difficulty: Difficulty,
-    ): Board {
-        val cellCount = size.cellCount
-        val removed = difficulty.numbersToRemove(size)
-        val solution = List(cellCount) { patternValue(it / size.value, it % size.value, size) }
-        val givens = solution.indices.filter { it * removed / cellCount == (it + 1) * removed / cellCount }
-        return Board.of(size, solution, givens.toSet())
-    }
-
-    private fun patternValue(
-        row: Int,
-        col: Int,
-        size: SudokuSize,
-    ): Int = (size.blockSize * (row % size.blockSize) + row / size.blockSize + col) % size.value + 1
-}
+class TestPuzzleGenerator : PuzzleGenerator by EnginePuzzleGenerator({ 1L })

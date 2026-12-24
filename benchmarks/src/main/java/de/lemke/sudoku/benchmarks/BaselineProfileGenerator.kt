@@ -49,8 +49,7 @@ class BaselineProfileGenerator {
             startActivityAndSkipOnboarding()
         }
 
-    // Split from levelsJourney so a flaky game-generation wait doesn't risk losing the other
-    // journey's contribution, and each gets its own stableIterations/maxIterations budget.
+    // Split from levelsJourney so each gets its own stableIterations/maxIterations budget.
     @Test
     fun newGameJourney() =
         rule.collect(
@@ -79,7 +78,7 @@ class BaselineProfileGenerator {
             pressHome()
             startActivityAndSkipOnboarding()
             device.selectBoardSize(SizeSliderStop.LARGEST)
-            openNewGame(LARGE_GENERATION_TIMEOUT_MS)
+            openNewGame()
             device.waitAndFindObject(By.res(PACKAGE_NAME, LARGEST_DIGIT_BUTTON), TIMEOUT_MS)
             playBoard()
             device.pressBack()
@@ -108,9 +107,6 @@ private fun MacrobenchmarkScope.navigateToLevelsAndBack() {
 
 private const val LARGEST_DIGIT_BUTTON = "number_button_g"
 private const val DEFAULT_LARGEST_DIGIT_BUTTON = "number_button_9"
-
-// Upper bound of a conditional wait: a 16x16 generation can take 30 to 60 s on a device.
-private const val LARGE_GENERATION_TIMEOUT_MS = 120_000L
 
 // The cell texts come from the app's own string resources, so the matching follows the device language.
 private class CellTexts(
@@ -206,9 +202,9 @@ private fun UiDevice.awaitDefaultBoardSize() {
 }
 
 // Covers game generation and board rendering, which levelsButton alone never touches.
-private fun MacrobenchmarkScope.openNewGame(timeout: Long = GENERATION_TIMEOUT_MS) {
-    device.clickAndWaitForNewWindow(By.res(PACKAGE_NAME, "newGameButton"), timeout)
-    device.waitAndFindObject(By.res(PACKAGE_NAME, "board"), timeout)
+private fun MacrobenchmarkScope.openNewGame() {
+    device.clickAndWaitForNewWindow(By.res(PACKAGE_NAME, "newGameButton"), TIMEOUT_MS)
+    device.waitAndFindObject(By.res(PACKAGE_NAME, "board"), TIMEOUT_MS)
 }
 
 private fun MacrobenchmarkScope.playBoardInLandscape() {
