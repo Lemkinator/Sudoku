@@ -19,8 +19,6 @@
     <string name="sudoku" translatable="false">Sudoku</string>
     <string name="app_description">A Sudoku app with OneUI-Design.</string>
     <string name="about_app">About Sudoku</string>
-    <string name="sudoku_lib_github_link" translatable="false">https://github.com/sfuhrm/sudoku</string>
-    <string name="sudoku_lib_license_github_link" translatable="false">https://github.com/sfuhrm/sudoku/blob/master/LICENSE</string>
     <string name="daily_sudoku_notification_channel_id" translatable="false">Daily_Sudoku_Notification_Channel</string>
     <string name="size4" translatable="false">4×4</string>
     <string name="size9" translatable="false">9×9</string>
@@ -50,8 +48,6 @@
     <string name="commonutils_oobe_tos_text" tools:ignore="UnusedResources">By continuing, you agree to the %1$s.</string>
     <string name="commonutils_oobe_new_tos_text" tools:ignore="UnusedResources">The %1$s have been updated. By continuing, you agree to the new %1$s.</string>
 
-    <!--About-->
-    <string name="commonutils_open_in_playstore" tools:ignore="UnusedResources">Open in Play Store</string>
     <string name="commonutils_open_source_licenses" tools:ignore="UnusedResources">Open source licenses</string>
 
     <!--AboutMe-->
@@ -87,11 +83,6 @@
     <string name="commonutils_no_email_app_installed" tools:ignore="UnusedResources">No e-mail app installed…</string>
     <string name="commonutils_no_browser_app_installed" tools:ignore="UnusedResources">No browser app installed…</string>
     <string name="commonutils_error_cant_open_url" tools:ignore="UnusedResources">Error: URL could not be opened.</string>
-
-    <!--About-->
-    <string name="sudoku_lib">Sudoku library</string>
-    <string name="sudoku_lib_license" translatable="false">LGPL 3</string>
-    <string name="sudoku_lib_license_text">Uses %1$s licensed under %2$s.</string>
 
     <!--Settings-->
     <string name="keep_screen_on">Keep screen on</string>

@@ -38,8 +38,6 @@
     <string name="commonutils_oobe_tos_text">Durch die Nutzung der App stimmen Sie den %1$s zu.</string>
     <string name="commonutils_oobe_new_tos_text">Die %1$s wurden aktualisiert. Durch die Nutzung der App stimmen Sie den neuen %1$s zu.</string>
 
-    <!--About-->
-    <string name="commonutils_open_in_playstore">In Play Store öffnen</string>
     <string name="commonutils_open_source_licenses">Open-Source-Lizenzen</string>
 
     <!--AboutMe-->
@@ -75,10 +73,6 @@
     <string name="commonutils_no_email_app_installed">Keine E-Mail-App installiert…</string>
     <string name="commonutils_no_browser_app_installed">Keine Browser-App installiert…</string>
     <string name="commonutils_error_cant_open_url">Fehler: URL konnte nicht geöffnet werden.</string>
-
-    <!--About-->
-    <string name="sudoku_lib">Sudoku-Bibliothek</string>
-    <string name="sudoku_lib_license_text">Verwendet %1$s, lizenziert unter %2$s.</string>
 
     <!--Settings-->
     <string name="keep_screen_on">Bildschirm anlassen</string>

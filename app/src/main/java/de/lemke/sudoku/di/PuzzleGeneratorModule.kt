@@ -20,12 +20,12 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import de.lemke.sudoku.domain.LibraryPuzzleGenerator
+import de.lemke.sudoku.domain.EnginePuzzleGenerator
 import de.lemke.sudoku.domain.PuzzleGenerator
 
 @Module
 @InstallIn(SingletonComponent::class)
 interface PuzzleGeneratorModule {
     @Binds
-    fun bindPuzzleGenerator(impl: LibraryPuzzleGenerator): PuzzleGenerator
+    fun bindPuzzleGenerator(impl: EnginePuzzleGenerator): PuzzleGenerator
 }

@@ -38,8 +38,6 @@
     <string name="commonutils_oobe_tos_text">Al usar la aplicación, aceptas los %1$s.</string>
     <string name="commonutils_oobe_new_tos_text">Se han actualizado los %1$s. Al usar la aplicación, aceptas los nuevos %1$s.</string>
 
-    <!--About-->
-    <string name="commonutils_open_in_playstore">Ver en la Play Store</string>
     <string name="commonutils_open_source_licenses">Licencias de código abierto</string>
 
     <!--AboutMe-->
@@ -75,10 +73,6 @@
     <string name="commonutils_no_email_app_installed">Ninguna aplicación de correo electrónico instalada…</string>
     <string name="commonutils_no_browser_app_installed">Ninguna aplicación de navegador instalada…</string>
     <string name="commonutils_error_cant_open_url">No se puede abrir el enlace.</string>
-
-    <!--About-->
-    <string name="sudoku_lib">Biblioteca de Sudoku</string>
-    <string name="sudoku_lib_license_text">Utiliza la %1$s, licenciada bajo %2$s.</string>
 
     <!--Settings-->
     <string name="keep_screen_on">Mantener pantalla encendida</string>
