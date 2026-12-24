@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
+./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds; -Pengine.puzzleFile=<path> a list
 ./gradlew connectedAndroidTest   # Run instrumented tests (device required)
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
