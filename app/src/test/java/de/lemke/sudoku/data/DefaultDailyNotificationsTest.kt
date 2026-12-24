@@ -19,14 +19,18 @@ package de.lemke.sudoku.data
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.R
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.Duration
 import java.time.Instant
 import org.junit.Test
@@ -40,7 +44,8 @@ import org.robolectric.annotation.Config
 class DefaultDailyNotificationsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val dailyNotifications = DefaultDailyNotifications(context)
+    private val contentIntent = PendingIntent.getActivity(context, 0, Intent("test.TODAYS_DAILY"), PendingIntent.FLAG_IMMUTABLE)
+    private val dailyNotifications = DefaultDailyNotifications(context) { contentIntent }
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val channelId get() = context.getString(R.string.daily_sudoku_notification_channel_id)
@@ -64,6 +69,17 @@ class DefaultDailyNotificationsTest {
 
         shadowOf(notificationManager).getNotification(notificationId).shouldBeNull()
         notificationManager.getNotificationChannel(channelId).shouldNotBeNull()
+    }
+
+    @Test
+    fun `a tap on the notification sends the content intent and removes it`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+
+        dailyNotifications.post(Duration.ofHours(15))
+
+        val notification = shadowOf(notificationManager).getNotification(notificationId)
+        notification.contentIntent shouldBeSameInstanceAs contentIntent
+        notification.flags and Notification.FLAG_AUTO_CANCEL shouldBe Notification.FLAG_AUTO_CANCEL
     }
 
     @Test

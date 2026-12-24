@@ -38,6 +38,11 @@ import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 
+/** The content intent of the daily notification, which opens today's daily sudoku. */
+fun interface TodaysDailyIntent {
+    fun create(): PendingIntent
+}
+
 /** Shows the daily sudoku notification and schedules the alarm that triggers it. */
 interface DailyNotifications {
     fun isPermissionGranted(): Boolean
@@ -56,6 +61,7 @@ interface DailyNotifications {
 
 class DefaultDailyNotifications @Inject constructor(
     @param:ApplicationContext private val context: Context,
+    private val todaysDailyIntent: TodaysDailyIntent,
 ) : DailyNotifications {
     private val channelId = context.getString(R.string.daily_sudoku_notification_channel_id)
 
@@ -75,10 +81,8 @@ class DefaultDailyNotifications @Inject constructor(
     override fun post(timeout: Duration) {
         createNotificationChannel()
         if (ActivityCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PERMISSION_GRANTED) {
-            NotificationManagerCompat
-                .from(
-                    context,
-                ).notify(NOTIFICATION_ID, createNotificationBuilder().setTimeoutAfter(timeout.toMillis()).build())
+            val notification = createNotificationBuilder().setTimeoutAfter(timeout.toMillis()).build()
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }
 
@@ -104,24 +108,15 @@ class DefaultDailyNotifications @Inject constructor(
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun createNotificationBuilder(): NotificationCompat.Builder {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val resultPendingIntent =
-            PendingIntent.getActivity(
-                context,
-                0,
-                launchIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        return NotificationCompat
+    private fun createNotificationBuilder(): NotificationCompat.Builder =
+        NotificationCompat
             .Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_icon)
             .setContentTitle(context.getString(R.string.daily_sudoku))
             .setContentText(context.getString(R.string.daily_sudoku_notification_text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(resultPendingIntent)
+            .setContentIntent(todaysDailyIntent.create())
             .setAutoCancel(true)
-    }
 
     private fun createAlarmIntent(): PendingIntent =
         PendingIntent.getBroadcast(

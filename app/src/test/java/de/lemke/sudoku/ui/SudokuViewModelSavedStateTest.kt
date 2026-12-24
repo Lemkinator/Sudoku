@@ -22,17 +22,20 @@ import android.os.Parcel
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.LooperTimeSource
 import de.lemke.sudoku.data.FakeSudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GameTime
+import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
+import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
 import de.lemke.sudoku.domain.TestPuzzleGenerator
@@ -40,10 +43,11 @@ import de.lemke.sudoku.domain.WinAftermath
 import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.FollowUp
 import de.lemke.sudoku.testSudoku
+import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import io.kotest.matchers.shouldBe
 import java.io.File
-import java.time.Clock
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,6 +68,8 @@ class SudokuViewModelSavedStateTest {
     private val settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
     private val userSettings = UserSettings(freshTestPreferences(), settingsScope)
     private val saveScope = CoroutineScope(SupervisorJob())
+    private val queueSudokuSave by lazy { QueueSudokuSaveUseCase(repository, saveScope, Dispatchers.Main) }
+    private val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
 
     private fun viewModel(savedStateHandle: SavedStateHandle): SudokuViewModel {
         val dispatcher = Dispatchers.Main
@@ -71,8 +77,15 @@ class SudokuViewModelSavedStateTest {
         return SudokuViewModel(
             savedStateHandle,
             GetSudokuUseCase(repository, dispatcher),
-            QueueSudokuSaveUseCase(repository, saveScope, dispatcher),
-            ShareSudokuUseCase(FakeSudokuShareFiles(File("game.sudoku")), Clock.systemDefaultZone(), dispatcher),
+            InitDailySudokusUseCase(
+                repository,
+                queueSudokuSave,
+                GenerateDailySudokuUseCase(generateFields, clock, dispatcher),
+                clock,
+                dispatcher,
+            ),
+            queueSudokuSave,
+            ShareSudokuUseCase(FakeSudokuShareFiles(File("game.sudoku")), clock, dispatcher),
             WinAftermath(
                 GetMaxSudokuLevelUseCase(repository, dispatcher),
                 GenerateSudokuUseCase(generateFields, dispatcher),
@@ -80,7 +93,7 @@ class SudokuViewModelSavedStateTest {
                 CalculatePlayGamesSyncUseCase(repository, dispatcher),
             ),
             userSettings,
-            GameTime(Clock.systemDefaultZone(), LooperTimeSource),
+            GameTime(clock, LooperTimeSource),
         ).also { idleMainLooper() }
     }
 
@@ -99,6 +112,23 @@ class SudokuViewModelSavedStateTest {
     fun tearDown() {
         settingsScope.cancel()
         saveScope.cancel()
+    }
+
+    @Test
+    fun `today's daily keeps its id through a parcel into the next day`() {
+        val savedStateHandle = SavedStateHandle(mapOf(KEY_OPENS_TODAYS_DAILY to true))
+        viewModel(savedStateHandle)
+        val id =
+            repository.saves
+                .single()
+                .info.id
+        val savedState = savedStateHandle.savedStateProvider().saveState().throughParcel()
+        clock.advanceTo(Instant.parse("2026-01-16T12:00:00Z"))
+
+        val restored = viewModel(SavedStateHandle.createHandle(savedState, null))
+
+        (restored.game.value as SudokuGame.Ready).sudoku.info.id shouldBe id
+        repository.saves.size shouldBe 1
     }
 
     @Test

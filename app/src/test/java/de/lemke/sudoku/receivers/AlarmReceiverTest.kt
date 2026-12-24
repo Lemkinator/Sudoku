@@ -31,6 +31,7 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.data.database.SudokusRepository
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameMode
@@ -46,6 +47,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Rule
@@ -63,6 +65,8 @@ interface AlarmReceiverTestEntryPoint {
     fun saveSudoku(): SaveSudokuUseCase
 
     fun dailyNotifications(): DailyNotifications
+
+    fun sudokusRepository(): SudokusRepository
 }
 
 /**
@@ -136,6 +140,7 @@ class AlarmReceiverTest {
         notification.extras.getCharSequence(Notification.EXTRA_TITLE).toString() shouldBe "Daily Sudoku"
         notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString() shouldBe "Hey, it is time for your daily Sudoku!"
         scheduledHourAndMinute() shouldBe (0 to 0)
+        runBlocking { graph.sudokusRepository().observeAllSummaries().first() }.shouldBeEmpty()
     }
 
     @Test

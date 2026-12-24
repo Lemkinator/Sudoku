@@ -24,6 +24,7 @@ import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GetSudokuUseCase
+import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
 import de.lemke.sudoku.domain.WinAftermath
@@ -37,6 +38,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_DAILY_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_LEVEL_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuId
+import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
@@ -174,6 +176,7 @@ private const val KEY_INPUT = "board_input"
 class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val getSudoku: GetSudokuUseCase,
+    private val initDailySudokus: InitDailySudokusUseCase,
     private val queueSudokuSave: QueueSudokuSaveUseCase,
     private val shareSudoku: ShareSudokuUseCase,
     private val winAftermath: WinAftermath,
@@ -202,15 +205,10 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     private var untilNextTick: Duration = 1.seconds
 
     init {
-        val id = savedStateHandle.get<String>(KEY_SUDOKU_ID)
-        if (id == null) {
-            game.value = SudokuGame.NotFound
-        } else {
-            viewModelScope.launch {
-                val sudoku = getSudoku(SudokuId(id))
-                game.value = sudoku?.let(SudokuGame::Ready) ?: SudokuGame.NotFound
-                restorePendingSummary(sudoku)
-            }
+        viewModelScope.launch {
+            val sudoku = sudokuToOpen()?.let { getSudoku(it) }
+            game.value = sudoku?.let(SudokuGame::Ready) ?: SudokuGame.NotFound
+            restorePendingSummary(sudoku)
         }
     }
 
@@ -313,6 +311,21 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     fun onNotesToggled() {
         input.update { it.copy(notesMode = !it.notesMode) }
     }
+
+    /** The saved id, or today's daily sudoku for a start that asks for it, whose id is saved from then on. */
+    private suspend fun sudokuToOpen(): SudokuId? {
+        val savedId = savedStateHandle.get<String>(KEY_SUDOKU_ID)
+        return when {
+            savedId != null -> SudokuId(savedId)
+            savedStateHandle.get<Boolean>(KEY_OPENS_TODAYS_DAILY) == true -> todaysDailyId()
+            else -> null
+        }
+    }
+
+    private suspend fun todaysDailyId(): SudokuId? =
+        runCatchingContained { initDailySudokus() }
+            .onSuccess { savedStateHandle[KEY_SUDOKU_ID] = it.value }
+            .getOrNull()
 
     private fun markHighlightingUsed(
         sudoku: Sudoku,

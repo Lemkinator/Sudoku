@@ -27,11 +27,13 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GameTime
+import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
+import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
 import de.lemke.sudoku.domain.TestPuzzleGenerator
@@ -46,12 +48,14 @@ import de.lemke.sudoku.domain.model.PlayGamesSync
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
+import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.updatedAt
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -114,6 +118,7 @@ class SudokuViewModelTest : ShouldSpec(
         lateinit var repository: FakeSudokusRepository
         lateinit var settingsScope: CoroutineScope
         lateinit var saveScope: CoroutineScope
+        lateinit var queueSudokuSave: QueueSudokuSaveUseCase
         lateinit var userSettings: UserSettings
         var maxLevelReads = 0
         var syncCalculations = 0
@@ -124,6 +129,7 @@ class SudokuViewModelTest : ShouldSpec(
             repository = FakeSudokusRepository()
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             saveScope = CoroutineScope(SupervisorJob())
+            queueSudokuSave = QueueSudokuSaveUseCase(repository, saveScope, Dispatchers.Main)
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             maxLevelReads = 0
             syncCalculations = 0
@@ -148,7 +154,14 @@ class SudokuViewModelTest : ShouldSpec(
             return SudokuViewModel(
                 savedStateHandle,
                 GetSudokuUseCase(repository, dispatcher),
-                QueueSudokuSaveUseCase(repository, saveScope, dispatcher),
+                InitDailySudokusUseCase(
+                    repository,
+                    queueSudokuSave,
+                    GenerateDailySudokuUseCase(generateFields, clock, dispatcher),
+                    clock,
+                    dispatcher,
+                ),
+                queueSudokuSave,
                 ShareSudokuUseCase(shareFiles, clock, shareDispatcher),
                 WinAftermath(
                     GetMaxSudokuLevelUseCase(repository, dispatcher),
@@ -195,6 +208,67 @@ class SudokuViewModelTest : ShouldSpec(
             val viewModel = viewModel(SavedStateHandle(mapOf(KEY_SUDOKU_ID to "missing")))
 
             viewModel.game.value shouldBe SudokuGame.NotFound
+        }
+
+        fun opensTodaysDaily() = SavedStateHandle(mapOf(KEY_OPENS_TODAYS_DAILY to true))
+
+        fun storedDaily(completed: Boolean = false) =
+            testSudoku(mode = GameMode.Daily(LocalDate.of(2026, 1, 15)), completed = completed).also { repository.store(it) }
+
+        should("a start for today's daily creates it, is ready and keeps its id") {
+            val savedStateHandle = opensTodaysDaily()
+
+            val viewModel = viewModel(savedStateHandle)
+
+            val saved = repository.saves.single()
+            saved.info.mode shouldBe GameMode.Daily(LocalDate.of(2026, 1, 15))
+            viewModel.game.value shouldBe SudokuGame.Ready(saved)
+            savedStateHandle.get<String>(KEY_SUDOKU_ID) shouldBe saved.info.id.value
+        }
+
+        should("a start for today's daily opens the stored one") {
+            val daily = storedDaily()
+
+            val viewModel = viewModel(opensTodaysDaily())
+
+            viewModel.game.value shouldBe SudokuGame.Ready(daily)
+            repository.saves.shouldBeEmpty()
+        }
+
+        should("a start for today's solved daily shows it won") {
+            val daily = storedDaily(completed = true)
+            val viewModel = viewModel(opensTodaysDaily())
+
+            viewModel.onGameStarted(SudokuGame.Ready(daily))
+
+            viewModel.playingGame().phase shouldBe Phase.Won
+            repository.saves.shouldBeEmpty()
+        }
+
+        should("two starts at once for today's daily create one sudoku") {
+            val saveGate = CompletableDeferred<Unit>()
+            repository.beforeSave = { saveGate.await() }
+            val first = viewModel(opensTodaysDaily())
+            val second = viewModel(opensTodaysDaily())
+
+            saveGate.complete(Unit)
+
+            val id =
+                repository.saves
+                    .single()
+                    .info.id
+            (first.game.value as SudokuGame.Ready).sudoku.info.id shouldBe id
+            (second.game.value as SudokuGame.Ready).sudoku.info.id shouldBe id
+        }
+
+        should("today's daily is not found when it cannot be saved") {
+            repository.saveFailure = IllegalStateException("disk full")
+            val savedStateHandle = opensTodaysDaily()
+
+            val viewModel = viewModel(savedStateHandle)
+
+            viewModel.game.value shouldBe SudokuGame.NotFound
+            savedStateHandle.get<String>(KEY_SUDOKU_ID).shouldBeNull()
         }
 
         should("a missing id is not found without a lookup") {
