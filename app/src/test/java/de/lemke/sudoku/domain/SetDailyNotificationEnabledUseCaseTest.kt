@@ -18,13 +18,16 @@ package de.lemke.sudoku.domain
 
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.FakeDailyNotifications
-import de.lemke.sudoku.data.FakeDailyNotifications.AlarmTime
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.data.database.FakeSudokusRepository
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -43,7 +46,14 @@ class SetDailyNotificationEnabledUseCaseTest : ShouldSpec(
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
             dailyNotifications = FakeDailyNotifications()
-            useCase = SetDailyNotificationEnabledUseCase(userSettings, SendDailyNotificationUseCase(dailyNotifications, userSettings))
+            val updateDailyReminder =
+                UpdateDailyReminderUseCase(
+                    dailyNotifications,
+                    userSettings,
+                    IsDailySudokuCompletedUseCase(FakeSudokusRepository(), UnconfinedTestDispatcher()),
+                    Clock.systemDefaultZone(),
+                )
+            useCase = SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder)
         }
 
         afterEach { settingsScope.cancel() }
@@ -52,7 +62,7 @@ class SetDailyNotificationEnabledUseCaseTest : ShouldSpec(
             useCase(true)
 
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-            dailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+            dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
         }
 
         should("writes false to userSettings and disables the daily notification") {
@@ -61,7 +71,7 @@ class SetDailyNotificationEnabledUseCaseTest : ShouldSpec(
             useCase(false)
 
             userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-            dailyNotifications.scheduled.shouldBeNull()
+            dailyNotifications.scheduledAt.shouldBeNull()
         }
     },
 )

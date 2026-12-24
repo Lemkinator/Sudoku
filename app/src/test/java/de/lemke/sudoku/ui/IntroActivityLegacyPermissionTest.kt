@@ -28,12 +28,13 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.utils.setupOnboarding
 import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.FakeDailyNotifications
-import de.lemke.sudoku.data.FakeDailyNotifications.AlarmTime
 import de.lemke.sudoku.di.DailyNotificationsModule
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.time.LocalTime
+import java.time.ZoneId
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -83,7 +84,7 @@ class IntroActivityLegacyPermissionTest {
             idleMainLooper()
 
             shadowOf(activity).lastRequestedPermission.shouldBeNull()
-            fakeDailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+            fakeDailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
             shadowOf(activity)
                 .nextStartedActivity
                 .shouldNotBeNull()

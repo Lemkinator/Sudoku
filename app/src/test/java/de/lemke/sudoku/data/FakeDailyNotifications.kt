@@ -16,37 +16,34 @@
 
 package de.lemke.sudoku.data
 
-/** Keeps the scheduled alarm time and counts posted notifications; [permissionGranted] and [blocked] set the system state. */
+import java.time.Duration
+import java.time.Instant
+
 class FakeDailyNotifications(
     var permissionGranted: Boolean = true,
     var blocked: Boolean = false,
 ) : DailyNotifications {
-    data class AlarmTime(
-        val hour: Int,
-        val minute: Int,
-    )
+    var scheduledAt: Instant? = null
+        private set
 
-    var scheduled: AlarmTime? = null
-        private set
-    var postedCount = 0
-        private set
+    private val recordedPosts = mutableListOf<Duration>()
+
+    /** The timeout of every posted notification. */
+    val posted: List<Duration> get() = recordedPosts.toList()
 
     override fun isPermissionGranted(): Boolean = permissionGranted
 
     override fun isBlocked(): Boolean = blocked
 
-    override fun schedule(
-        hour: Int,
-        minute: Int,
-    ) {
-        scheduled = AlarmTime(hour, minute)
+    override fun schedule(at: Instant) {
+        scheduledAt = at
     }
 
     override fun cancel() {
-        scheduled = null
+        scheduledAt = null
     }
 
-    override fun post() {
-        postedCount++
+    override fun post(timeout: Duration) {
+        recordedPosts += timeout
     }
 }

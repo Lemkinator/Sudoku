@@ -24,15 +24,21 @@ import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.data.database.FakeSudokusRepository
+import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SetDailyNotificationEnabledUseCase
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.Selection
 import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,9 +52,17 @@ class IntroViewModelSavedStateTest {
     private val settingsScope = CoroutineScope(Job() + Dispatchers.Main)
     private val userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
 
+    private fun updateDailyReminder() =
+        UpdateDailyReminderUseCase(
+            dailyNotifications,
+            userSettings,
+            IsDailySudokuCompletedUseCase(FakeSudokusRepository(), UnconfinedTestDispatcher()),
+            Clock.systemDefaultZone(),
+        )
+
     private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         IntroViewModel(
-            SetDailyNotificationEnabledUseCase(userSettings, SendDailyNotificationUseCase(dailyNotifications, userSettings)),
+            SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder()),
             dailyNotifications,
             savedStateHandle,
         )

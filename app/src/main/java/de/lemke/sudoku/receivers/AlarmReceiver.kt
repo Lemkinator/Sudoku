@@ -24,9 +24,8 @@ import dagger.hilt.android.EarlyEntryPoint
 import dagger.hilt.android.EarlyEntryPoints
 import dagger.hilt.components.SingletonComponent
 import de.lemke.commonutils.di.ApplicationScope
-import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.domain.ReminderEvent
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -34,36 +33,32 @@ import kotlinx.coroutines.launch
 @EarlyEntryPoint
 @InstallIn(SingletonComponent::class)
 interface AlarmReceiverEntryPoint {
-    fun sendDailyNotification(): SendDailyNotificationUseCase
-
-    fun isDailySudokuCompleted(): IsDailySudokuCompletedUseCase
-
-    fun userSettings(): UserSettings
+    fun updateDailyReminder(): UpdateDailyReminderUseCase
 
     @ApplicationScope
     fun applicationScope(): CoroutineScope
 }
 
 class AlarmReceiver : BroadcastReceiver() {
-    /** Sends the daily notification and schedules the next alarm. */
     override fun onReceive(
         context: Context,
         intent: Intent,
     ) {
         val entryPoint = EarlyEntryPoints.get(context.applicationContext, AlarmReceiverEntryPoint::class.java)
-        val sendDailyNotification = entryPoint.sendDailyNotification()
-        val isDailySudokuCompleted = entryPoint.isDailySudokuCompleted()
-        val userSettings = entryPoint.userSettings()
+        val updateDailyReminder = entryPoint.updateDailyReminder()
+        val event =
+            when (intent.action) {
+                Intent.ACTION_BOOT_COMPLETED,
+                Intent.ACTION_MY_PACKAGE_REPLACED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+                -> ReminderEvent.RESTART
+
+                else -> ReminderEvent.ALARM
+            }
         val pendingResult = goAsync()
         entryPoint.applicationScope().launch {
             try {
-                val notificationEnabled = userSettings.dailySudokuNotificationEnabled
-                val isSystemEvent =
-                    intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
-                if (!isSystemEvent && notificationEnabled && !isDailySudokuCompleted()) {
-                    sendDailyNotification()
-                }
-                sendDailyNotification.setDailySudokuNotification(enable = notificationEnabled)
+                updateDailyReminder(event)
             } finally {
                 pendingResult.finish()
             }

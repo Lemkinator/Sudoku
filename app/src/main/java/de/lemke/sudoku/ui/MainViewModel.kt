@@ -21,10 +21,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.ImportSudokuUseCase
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.domain.ReminderEvent
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import de.lemke.sudoku.domain.model.PlayGamesSync
 import de.lemke.sudoku.domain.model.SudokuId
 import javax.inject.Inject
@@ -47,9 +47,8 @@ sealed interface ImportedSudoku {
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val userSettings: UserSettings,
     private val importSudoku: ImportSudokuUseCase,
-    private val sendDailyNotification: SendDailyNotificationUseCase,
+    private val updateDailyReminder: UpdateDailyReminderUseCase,
     private val calculatePlayGamesSync: CalculatePlayGamesSyncUseCase,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -83,7 +82,7 @@ class MainViewModel @Inject constructor(
 
     /** The Play Games sync of all completed sudokus, offered once per ViewModel; later calls return null. */
     suspend fun onScreenReady(): PlayGamesSync? {
-        sendDailyNotification.setDailySudokuNotification(enable = userSettings.dailySudokuNotificationEnabled)
+        updateDailyReminder(ReminderEvent.APP_START)
         if (playGamesSyncOffered) return null
         return calculatePlayGamesSync().also { playGamesSyncOffered = true }
     }

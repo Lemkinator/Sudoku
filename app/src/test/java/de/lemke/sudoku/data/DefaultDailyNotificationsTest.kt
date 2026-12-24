@@ -27,10 +27,8 @@ import de.lemke.sudoku.R
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import java.time.Clock
+import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
-import java.util.Calendar
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -42,9 +40,7 @@ import org.robolectric.annotation.Config
 class DefaultDailyNotificationsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private val fixedNow = Instant.parse("2026-06-15T12:00:00Z")
-    private val clock = Clock.fixed(fixedNow, ZoneId.systemDefault())
-    private val dailyNotifications = DefaultDailyNotifications(context, clock)
+    private val dailyNotifications = DefaultDailyNotifications(context)
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     private val channelId get() = context.getString(R.string.daily_sudoku_notification_channel_id)
@@ -54,7 +50,7 @@ class DefaultDailyNotificationsTest {
     fun `post posts a notification when permission is granted`() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        dailyNotifications.post()
+        dailyNotifications.post(Duration.ofHours(15))
 
         shadowOf(notificationManager).getNotification(notificationId).shouldNotBeNull()
         notificationManager.getNotificationChannel(channelId).shouldNotBeNull()
@@ -64,50 +60,35 @@ class DefaultDailyNotificationsTest {
     fun `post creates the channel but skips the notification when permission is denied`() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        dailyNotifications.post()
+        dailyNotifications.post(Duration.ofHours(15))
 
         shadowOf(notificationManager).getNotification(notificationId).shouldBeNull()
         notificationManager.getNotificationChannel(channelId).shouldNotBeNull()
     }
 
     @Test
-    fun `schedule sets an alarm later today when the configured time has not passed yet`() {
-        val now = Calendar.getInstance().apply { timeInMillis = clock.millis() }
+    fun `post lets the system remove the notification after the timeout`() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        dailyNotifications.schedule(hour = 23, minute = 59)
+        dailyNotifications.post(Duration.ofMinutes(860))
 
-        val scheduled = shadowOf(alarmManager).nextScheduledAlarm
-        scheduled.shouldNotBeNull()
-        scheduled.type shouldBe AlarmManager.RTC_WAKEUP
-        val trigger = Calendar.getInstance().apply { timeInMillis = scheduled.triggerAtTime }
-        trigger.get(Calendar.DAY_OF_YEAR) shouldBe now.get(Calendar.DAY_OF_YEAR)
-        trigger.get(Calendar.YEAR) shouldBe now.get(Calendar.YEAR)
-        trigger.get(Calendar.HOUR_OF_DAY) shouldBe 23
-        trigger.get(Calendar.MINUTE) shouldBe 59
+        shadowOf(notificationManager).getNotification(notificationId).timeoutAfter shouldBe 51_600_000L
     }
 
     @Test
-    fun `schedule rolls the alarm to tomorrow when the configured time already passed today`() {
-        val tomorrow =
-            Calendar.getInstance().apply {
-                timeInMillis = clock.millis()
-                add(Calendar.DATE, 1)
-            }
+    fun `schedule sets one wakeup alarm at the given time that passes Doze`() {
+        dailyNotifications.schedule(Instant.parse("2026-06-15T07:00:00Z"))
+        dailyNotifications.schedule(Instant.parse("2026-06-16T07:00:00Z"))
 
-        dailyNotifications.schedule(hour = 0, minute = 0)
-
-        val scheduled = shadowOf(alarmManager).nextScheduledAlarm
-        scheduled.shouldNotBeNull()
-        val trigger = Calendar.getInstance().apply { timeInMillis = scheduled.triggerAtTime }
-        trigger.get(Calendar.DAY_OF_YEAR) shouldBe tomorrow.get(Calendar.DAY_OF_YEAR)
-        trigger.get(Calendar.YEAR) shouldBe tomorrow.get(Calendar.YEAR)
-        trigger.get(Calendar.HOUR_OF_DAY) shouldBe 0
-        trigger.get(Calendar.MINUTE) shouldBe 0
+        val scheduled = shadowOf(alarmManager).scheduledAlarms.single()
+        scheduled.getType() shouldBe AlarmManager.RTC_WAKEUP
+        scheduled.triggerAtMs shouldBe 1_781_593_200_000L
+        scheduled.isAllowWhileIdle shouldBe true
     }
 
     @Test
     fun `cancel removes the scheduled alarm`() {
-        dailyNotifications.schedule(hour = 12, minute = 0)
+        dailyNotifications.schedule(Instant.parse("2026-06-15T07:00:00Z"))
         shadowOf(alarmManager).nextScheduledAlarm.shouldNotBeNull()
 
         dailyNotifications.cancel()
@@ -143,7 +124,7 @@ class DefaultDailyNotificationsTest {
     @Test
     fun `isBlocked is false while notifications, the channel and the permission are on`() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        dailyNotifications.post()
+        dailyNotifications.post(Duration.ofHours(15))
 
         dailyNotifications.isBlocked() shouldBe false
     }
