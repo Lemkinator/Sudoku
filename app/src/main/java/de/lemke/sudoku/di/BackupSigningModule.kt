@@ -20,8 +20,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import de.lemke.commonutils.backup.HmacSha256BackupSigner
 import de.lemke.commonutils.backup.core.BackupSigner
+import de.lemke.commonutils.backup.core.HmacSha256BackupSigner
 import de.lemke.sudoku.BuildConfig
 import java.util.Base64
 

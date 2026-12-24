@@ -20,8 +20,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
-import de.lemke.commonutils.backup.HmacSha256BackupSigner
 import de.lemke.commonutils.backup.core.BackupSigner
+import de.lemke.commonutils.backup.core.HmacSha256BackupSigner
 import de.lemke.sudoku.di.BackupSigningModule
 
 /** Signs with a fixed test key, so a test never depends on the key of the build. */
