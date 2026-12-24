@@ -22,10 +22,14 @@ import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
+import kotlin.time.Duration.Companion.hours
 
 /** The seeds of the other tests stay below this one. */
 private const val FIRST_NEW_SEED = 1_000_000L
 private const val SEEDS_PER_16X16_SEED = 50
+
+/** Kotest ends a test after ten minutes without its own limit. */
+private val LONG_RUN_LIMIT = 3.hours
 
 class LongRunTest : ShouldSpec() {
     private val engine = SudokuEngine()
@@ -50,14 +54,22 @@ class LongRunTest : ShouldSpec() {
     }
 
     init {
-        should("recheck puzzles of new seeds").config(enabled = longRun != null) {
+        should("recheck puzzles of new seeds").config(
+            enabled = longRun != null,
+            timeout = LONG_RUN_LIMIT,
+            invocationTimeout = LONG_RUN_LIMIT,
+        ) {
             val seeds = checkNotNull(longRun)
 
             recheck(Rules.boxes(3, 3), givens = 23, seeds)
             recheck(Rules.boxes(4, 4), givens = 116, seeds / SEEDS_PER_16X16_SEED)
         }
 
-        should("find one solution for every puzzle of a file").config(enabled = puzzleFile != null) {
+        should("find one solution for every puzzle of a file").config(
+            enabled = puzzleFile != null,
+            timeout = LONG_RUN_LIMIT,
+            invocationTimeout = LONG_RUN_LIMIT,
+        ) {
             val rules = Rules.boxes(3, 3)
 
             File(checkNotNull(puzzleFile)).useLines { lines ->
