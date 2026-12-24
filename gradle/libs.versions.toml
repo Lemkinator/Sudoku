@@ -44,7 +44,6 @@ robolectric = "4.18.1"
 roborazzi = "1.81.0"
 room = "2.8.5"
 spotless = "8.12.0"
-sudoku = "5.3.1"
 turbine = "1.2.1"
 uiautomator = "2.4.1"
 
@@ -87,7 +86,6 @@ room-common = { module = "androidx.room:room-common", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
-sudoku = { module = "de.sfuhrm:sudoku", version.ref = "sudoku" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 

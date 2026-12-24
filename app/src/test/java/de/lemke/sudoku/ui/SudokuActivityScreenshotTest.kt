@@ -47,7 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Seeds a fixed, hand-formulaic board (not solver-generated, see [tutorialSudoku]) under a known [SudokuId] so the
- * activity loads deterministic data instead of hitting the unseeded `de.sfuhrm:sudoku` generator.
+ * activity loads deterministic data instead of a board from a random seed.
  */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
