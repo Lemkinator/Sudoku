@@ -77,6 +77,7 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
                 val rules = Rules.boxes(expected.size.blockSize, expected.size.blockSize)
                 board.size shouldBe expected.size
                 SudokuEngine().solve(rules, board.puzzle()) shouldBe Solutions.Unique(board.cells.map { it.solution })
+                board.cells.filter { it.origin == CellOrigin.PLAYER }.forEach { it.value shouldBe null }
                 if (expected.exact) {
                     board.givenCells().size shouldBe expected.givens
                 } else {
