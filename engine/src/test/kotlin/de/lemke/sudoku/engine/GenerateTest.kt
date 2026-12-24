@@ -78,6 +78,17 @@ class GenerateTest : ShouldSpec() {
             }
         }
 
+        should("have only the generated solution of a 9x9 puzzle for a naive solver") {
+            val rules = Rules.boxes(3, 3)
+            val naive = NaiveSolver(3, 3)
+
+            (0L until 50L).forEach { seed ->
+                val generated = engine.generate(rules, 30, seed)
+
+                withClue("seed $seed") { naive.solutions(generated.puzzle(), stopAt = 2) shouldBe listOf(generated.solution) }
+            }
+        }
+
         should("give the same puzzle for the same seed and another board for another one") {
             val rules = Rules.boxes(3, 3)
 
