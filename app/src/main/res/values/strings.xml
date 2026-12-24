@@ -48,6 +48,8 @@
     <string name="commonutils_oobe_tos_text" tools:ignore="UnusedResources">By continuing, you agree to the %1$s.</string>
     <string name="commonutils_oobe_new_tos_text" tools:ignore="UnusedResources">The %1$s have been updated. By continuing, you agree to the new %1$s.</string>
 
+    <!--About-->
+    <string name="commonutils_open_in_playstore" tools:ignore="UnusedResources">Open in Play Store</string>
     <string name="commonutils_open_source_licenses" tools:ignore="UnusedResources">Open source licenses</string>
 
     <!--AboutMe-->

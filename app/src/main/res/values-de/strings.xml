@@ -38,6 +38,8 @@
     <string name="commonutils_oobe_tos_text">Durch die Nutzung der App stimmen Sie den %1$s zu.</string>
     <string name="commonutils_oobe_new_tos_text">Die %1$s wurden aktualisiert. Durch die Nutzung der App stimmen Sie den neuen %1$s zu.</string>
 
+    <!--About-->
+    <string name="commonutils_open_in_playstore">In Play Store öffnen</string>
     <string name="commonutils_open_source_licenses">Open-Source-Lizenzen</string>
 
     <!--AboutMe-->

@@ -38,6 +38,8 @@
     <string name="commonutils_oobe_tos_text">Al usar la aplicación, aceptas los %1$s.</string>
     <string name="commonutils_oobe_new_tos_text">Se han actualizado los %1$s. Al usar la aplicación, aceptas los nuevos %1$s.</string>
 
+    <!--About-->
+    <string name="commonutils_open_in_playstore">Ver en la Play Store</string>
     <string name="commonutils_open_source_licenses">Licencias de código abierto</string>
 
     <!--AboutMe-->
