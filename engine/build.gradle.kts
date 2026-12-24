@@ -45,6 +45,9 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     testLogging.exceptionFormat = TestExceptionFormat.FULL
+    listOf("engine.longRun", "engine.puzzleFile").forEach { name ->
+        providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
+    }
 }
 
 spotless {
