@@ -24,6 +24,23 @@ class SudokuEngine internal constructor(
     constructor() : this(Limits())
 
     /**
+     * Makes a puzzle with one solution. It aims for [givens] clues and can end with more. The same [seed] gives the same puzzle on every
+     * device. [checkCancelled] runs at every search state and before every clue removal; what it throws leaves this call.
+     */
+    fun generate(
+        rules: Rules,
+        givens: Int,
+        seed: Long,
+        checkCancelled: () -> Unit = {},
+    ): Generated {
+        require(givens in 0..rules.cellCount) { "A board of ${rules.cellCount} cells cannot have $givens givens" }
+        val random = SplitMix64(seed)
+        val board = BoardFactory(limits).create(rules, random, checkCancelled)
+        val removal = ClueRemoval(rules, limits).remove(board, givens, random, checkCancelled)
+        return Generated(board.toList(), removal.givens)
+    }
+
+    /**
      * Tells how many ways [puzzle] can be completed. It holds one digit per cell, 0 for an empty cell. [checkCancelled] runs at every
      * search state; what it throws leaves this call.
      */
