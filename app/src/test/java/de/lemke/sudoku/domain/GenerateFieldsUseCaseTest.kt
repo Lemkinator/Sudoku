@@ -49,6 +49,7 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
         should("generate the puzzle of the requested difficulty") {
             val board = useCase(SudokuSize.NINE, Difficulty.HARD)
             board.cells.count { it.value == null } shouldBe 51
+            board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.HARD)
         }
 
         should("run the generator on the passed dispatcher") {
