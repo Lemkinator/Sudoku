@@ -49,8 +49,7 @@ class BaselineProfileGenerator {
             startActivityAndSkipOnboarding()
         }
 
-    // Split from levelsJourney so a flaky game-generation wait doesn't risk losing the other
-    // journey's contribution, and each gets its own stableIterations/maxIterations budget.
+    // Split from levelsJourney so each gets its own stableIterations/maxIterations budget.
     @Test
     fun newGameJourney() =
         rule.collect(
