@@ -16,7 +16,7 @@
 
 package de.lemke.sudoku.data.backup
 
-import de.lemke.commonutils.backup.OffsetDateTimeSerializer
+import de.lemke.commonutils.backup.core.OffsetDateTimeSerializer
 import de.lemke.sudoku.data.codec.BoardCodec
 import de.lemke.sudoku.data.database.GameEntity
 import de.lemke.sudoku.data.database.toEntity
