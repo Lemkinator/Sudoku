@@ -27,10 +27,6 @@ const val PACKAGE_NAME = "de.lemke.sudoku"
 const val TIMEOUT_MS = 5_000L
 private const val GESTURE_MARGIN_DIVISOR = 5
 
-// Sudoku generation (de.sfuhrm:sudoku) runs synchronously before SudokuActivity launches —
-// duration varies with size/difficulty, so this hop needs more headroom than a plain nav wait.
-const val GENERATION_TIMEOUT_MS = 15_000L
-
 // common-utils' SESL forks clash with this module's AOSP AndroidX.
 const val EXTRA_SKIP_ONBOARDING = "commonUtilsSkipOnboarding"
 
