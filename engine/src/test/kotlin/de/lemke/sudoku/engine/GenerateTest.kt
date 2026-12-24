@@ -101,6 +101,15 @@ class GenerateTest : ShouldSpec() {
             removal.givens.size shouldBe 71
         }
 
+        should("give a check only the nodes that the puzzle has left") {
+            val rules = Rules.boxes(3, 3)
+            val board = BoardFactory(Limits()).create(rules, SplitMix64(1)) {}
+
+            val removal = ClueRemoval(rules, Limits(puzzleNodes = 52)).remove(board, 23, SplitMix64(1)) {}
+
+            removal.nodes shouldBe 52
+        }
+
         should("return the full board when every cell is wanted") {
             val generated = engine.generate(Rules.boxes(3, 3), 81, seed = 1)
 

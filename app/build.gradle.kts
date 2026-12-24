@@ -216,7 +216,7 @@ dependencies {
     implementation(libs.common.utils.transitions)
     implementation(libs.coroutines.core)
     runtimeOnly(libs.coroutines.android)
-    implementation(libs.sudoku)
+    implementation(project(":engine"))
     implementation(libs.play.services.games)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)

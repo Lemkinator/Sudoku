@@ -19,15 +19,13 @@ package de.lemke.sudoku
 import android.app.Activity
 import android.content.Context
 import android.text.SpannableString
-import android.text.TextPaint
 import android.text.style.ClickableSpan
-import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.games.AchievementsClient
 import com.google.android.gms.games.PlayGames
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
-import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeEmpty
@@ -43,7 +41,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -73,8 +70,6 @@ class AppTest {
 
     private fun SpannableString.links(): List<ClickableSpan> = getSpans(0, length, ClickableSpan::class.java).toList()
 
-    private fun SpannableString.labelOf(span: ClickableSpan): String = substring(getSpanStart(span), getSpanEnd(span))
-
     @Test
     fun `the application sets the about version without MainActivity`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -85,40 +80,9 @@ class AppTest {
     }
 
     @Test
-    fun `the application sets the about text with the library and license links`() {
-        aboutText().toString() shouldBe "A Sudoku app with OneUI-Design.\nUses Sudoku library licensed under LGPL 3."
-        val links = aboutText().links()
-        links shouldHaveSize 2
-        aboutText().labelOf(links[0]) shouldBe "Sudoku library"
-        aboutText().labelOf(links[1]) shouldBe "LGPL 3"
-    }
-
-    @Test
-    fun `clicking the library link opens the library's GitHub page`() {
-        val activity = Robolectric.buildActivity(Activity::class.java).get()
-
-        aboutText().links()[0].onClick(View(activity))
-
-        shadowOf(activity).nextStartedActivity.data.toString() shouldBe "https://github.com/sfuhrm/sudoku"
-    }
-
-    @Test
-    fun `clicking the license link opens the license's GitHub page`() {
-        val activity = Robolectric.buildActivity(Activity::class.java).get()
-
-        aboutText().links()[1].onClick(View(activity))
-
-        shadowOf(activity).nextStartedActivity.data.toString() shouldBe "https://github.com/sfuhrm/sudoku/blob/master/LICENSE"
-    }
-
-    @Test
-    fun `a link is drawn underlined in the medium sans-serif face`() {
-        val paint = TextPaint()
-
-        aboutText().links()[0].updateDrawState(paint)
-
-        paint.isUnderlineText shouldBe true
-        paint.typeface.shouldNotBeNull().weight shouldBe 500
+    fun `the application sets the about text without links`() {
+        aboutText().toString() shouldBe "A Sudoku app with OneUI-Design."
+        aboutText().links().shouldBeEmpty()
     }
 
     @Test
@@ -126,12 +90,8 @@ class AppTest {
         RuntimeEnvironment.setQualifiers("+de")
         app.onConfigurationChanged(app.resources.configuration)
 
-        aboutText().toString() shouldBe
-            "Eine Sudoku App im schönen OneUI-Design.\nVerwendet Sudoku-Bibliothek, lizenziert unter LGPL 3."
-        val links = aboutText().links()
-        links shouldHaveSize 2
-        aboutText().labelOf(links[0]) shouldBe "Sudoku-Bibliothek"
-        aboutText().labelOf(links[1]) shouldBe "LGPL 3"
+        aboutText().toString() shouldBe "Eine Sudoku App im schönen OneUI-Design."
+        aboutText().links().shouldBeEmpty()
     }
 
     @Test

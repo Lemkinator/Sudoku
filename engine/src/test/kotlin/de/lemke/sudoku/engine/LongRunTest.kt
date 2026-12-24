@@ -35,13 +35,14 @@ class LongRunTest : ShouldSpec() {
     private val engine = SudokuEngine()
     private val longRun = System.getProperty("engine.longRun")?.toInt()
     private val puzzleFile = System.getProperty("engine.puzzleFile")
+    private val firstSeed = System.getProperty("engine.firstSeed")?.toLong() ?: FIRST_NEW_SEED
 
     private fun recheck(
         rules: Rules,
         givens: Int,
         seeds: Int,
     ) {
-        for (seed in FIRST_NEW_SEED until FIRST_NEW_SEED + seeds) {
+        for (seed in firstSeed until firstSeed + seeds) {
             withClue("${rules.digits}x${rules.digits}, seed $seed") {
                 val generated = engine.generate(rules, givens, seed)
                 val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }

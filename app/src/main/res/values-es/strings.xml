@@ -76,10 +76,6 @@
     <string name="commonutils_no_browser_app_installed">Ninguna aplicación de navegador instalada…</string>
     <string name="commonutils_error_cant_open_url">No se puede abrir el enlace.</string>
 
-    <!--About-->
-    <string name="sudoku_lib">Biblioteca de Sudoku</string>
-    <string name="sudoku_lib_license_text">Utiliza la %1$s, licenciada bajo %2$s.</string>
-
     <!--Settings-->
     <string name="keep_screen_on">Mantener pantalla encendida</string>
     <string name="keep_screen_on_summary">No apagar la pantalla mientras juegas</string>

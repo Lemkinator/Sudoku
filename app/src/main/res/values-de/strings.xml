@@ -76,10 +76,6 @@
     <string name="commonutils_no_browser_app_installed">Keine Browser-App installiert…</string>
     <string name="commonutils_error_cant_open_url">Fehler: URL konnte nicht geöffnet werden.</string>
 
-    <!--About-->
-    <string name="sudoku_lib">Sudoku-Bibliothek</string>
-    <string name="sudoku_lib_license_text">Verwendet %1$s, lizenziert unter %2$s.</string>
-
     <!--Settings-->
     <string name="keep_screen_on">Bildschirm anlassen</string>
     <string name="keep_screen_on_summary">Bildschirm beim Spielen nicht ausschalten</string>

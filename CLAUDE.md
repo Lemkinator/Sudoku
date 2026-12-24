@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
-./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds; -Pengine.puzzleFile=<path> a list
+./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
 ./gradlew connectedAndroidTest   # Run instrumented tests (device required)
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
@@ -91,7 +91,7 @@ de.lemke.sudoku/
 `SudokuEngine.solve` tells whether a puzzle has no, one or several solutions. `SudokuEngine.generate` makes a full board from a seed
 and clears clues in one pass while the solution stays the only one, so a puzzle can keep more clues than wanted. Its work limits count
 search states (nodes), never time, and its random numbers come from its own `SplitMix64`, so a seed gives the same puzzle on every
-device. The app does not depend on the module yet.
+device. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
@@ -185,7 +185,6 @@ Never commit or print the release key.
 ## Notable Dependencies
 
 - `dev.oneuiproject:oneui-design` — Samsung OneUI UI components (GitHub Maven repo)
-- `de.sfuhrm:sudoku` — Sudoku generation algorithm
 - `com.google.dagger:hilt-android` — DI
 - `androidx.room` — Persistence
 - `com.google.android.gms:play-services-games-v2` — Play Games achievements/leaderboards
