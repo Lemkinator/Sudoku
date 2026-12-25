@@ -104,6 +104,28 @@ class DefaultDailyNotificationsTest {
     }
 
     @Test
+    @Config(sdk = [30])
+    fun `schedule sets an exact alarm below Android 12`() {
+        dailyNotifications.schedule(Instant.parse("2026-06-16T07:00:00Z"))
+
+        val scheduled = shadowOf(alarmManager).scheduledAlarms.single()
+        scheduled.getType() shouldBe AlarmManager.RTC_WAKEUP
+        scheduled.triggerAtMs shouldBe 1_781_593_200_000L
+        scheduled.isAllowWhileIdle shouldBe true
+        scheduled.windowLengthMs shouldBe 0L
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun `schedule leaves the delivery window to the system from Android 12`() {
+        dailyNotifications.schedule(Instant.parse("2026-06-16T07:00:00Z"))
+
+        val scheduled = shadowOf(alarmManager).scheduledAlarms.single()
+        scheduled.isAllowWhileIdle shouldBe true
+        scheduled.windowLengthMs shouldBe -1L
+    }
+
+    @Test
     fun `dismiss removes the notification and keeps the alarm`() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         dailyNotifications.schedule(Instant.parse("2026-06-16T07:00:00Z"))

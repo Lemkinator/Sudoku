@@ -25,8 +25,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.S
 import android.os.Build.VERSION_CODES.TIRAMISU
 import androidx.core.app.ActivityCompat
+import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationManagerCompat.IMPORTANCE_NONE
@@ -95,8 +97,13 @@ class DefaultDailyNotifications @Inject constructor(
 
     override fun schedule(at: Instant) {
         createNotificationChannel()
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager)
-            .setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), createAlarmIntent())
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        // Before Android 12 an inexact alarm can come 75 % of its lead time late, instead of within the hour.
+        if (SDK_INT < S) {
+            AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, at.toEpochMilli(), createAlarmIntent())
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), createAlarmIntent())
+        }
     }
 
     override fun cancel() {
