@@ -82,7 +82,7 @@ internal fun Notes.emptyRectangles(): List<Step> =
                     placeColumns.forEach { column ->
                         if (formsCross(places, row, column)) {
                             val targets = emptyRectangleTargets(box, row, column, rowLinks, columnLinks)
-                            addAll(targets.mapNotNull { removal(Technique.EMPTY_RECTANGLE, listOf(it), mask) })
+                            targets.forEach { removal(Technique.EMPTY_RECTANGLE, listOf(it), mask)?.let(::add) }
                         }
                     }
                 }

@@ -129,7 +129,7 @@ private fun Notes.lockedRectangle(
         pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (cellsWith(unit, locked).all { it in roof }) {
-                addAll(listOfNotNull(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked)))
+                removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked)?.let(::add)
             }
         }
     }
@@ -143,7 +143,7 @@ private fun Notes.diagonalRectangle(
         rectangle.pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (rectangle.corners.all { keepsToCorners(it, locked, rectangle.corners) }) {
-                addAll(listOfNotNull(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked)))
+                removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked)?.let(::add)
             }
         }
     }
@@ -170,7 +170,7 @@ internal fun Notes.hiddenRectangles(): List<Step> =
                     rectangle.pair.forEachBit { digit ->
                         val locked = 1 shl digit
                         if (keepsToCorners(across, locked, rectangle.corners)) {
-                            addAll(listOfNotNull(removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked)))
+                            removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked)?.let(::add)
                         }
                     }
                 }
