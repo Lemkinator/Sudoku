@@ -29,9 +29,6 @@ import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.picker.app.SeslTimePickerDialog
 import androidx.picker.widget.SeslTimePicker
 import androidx.preference.DropDownPreference
@@ -59,7 +56,6 @@ import dev.oneuiproject.oneui.widget.RelativeLink
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
-import kotlinx.coroutines.launch
 import de.lemke.commonutils.R as commonutilsR
 
 private const val TAG = "SettingsActivity"
@@ -120,6 +116,11 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
 
+        override fun onResume() {
+            super.onResume()
+            findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")?.isChecked = viewModel.isDailyNotificationChecked
+        }
+
         private fun initPreferences() {
             initErrorLimitPreference()
             initDailyNotificationPreference()
@@ -139,7 +140,6 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")?.apply {
                 // The switch also shows off while the system blocks notifications, so it must not store what it shows.
                 isPersistent = false
-                lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { isChecked = viewModel.isDailyNotificationChecked } }
                 setDailyNotificationPrefTime(viewModel.dailySudokuNotificationHour, viewModel.dailySudokuNotificationMinute)
                 onNewValueConditional { applyDailyNotificationToggle(it) == DailyNotificationToggleResult.Applied }
                 onSingleLaunchClick {

@@ -293,6 +293,7 @@ class SettingsFragmentTest {
 
             notificationManager.setNotificationsEnabled(false)
             fragment.initDailyNotificationPreference()
+            fragment.onResume()
 
             pref.isChecked.shouldBeFalse()
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
@@ -301,6 +302,7 @@ class SettingsFragmentTest {
 
             notificationManager.setNotificationsEnabled(true)
             fragment.initDailyNotificationPreference()
+            fragment.onResume()
 
             pref.isChecked.shouldBeTrue()
         }
@@ -544,6 +546,14 @@ class SettingsFragmentTest {
         val pref = pref<T>(key)
         pref.parent?.removePreference(pref)
     }
+
+    @Test
+    fun `resume skips the daily notification switch when the preference is missing`() =
+        launch { fragment ->
+            fragment.removePref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
+            fragment.onResume()
+            fragment.findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").shouldBeNull()
+        }
 
     @Test
     fun `errorLimit init logs and no-ops when the preference is missing`() =
