@@ -17,10 +17,10 @@
 package de.lemke.sudoku.ui.utils
 
 import android.app.PendingIntent
+import android.app.TaskStackBuilder
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import androidx.core.app.TaskStackBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.lemke.sudoku.data.TodaysDailyIntent
 import de.lemke.sudoku.ui.MainActivity
@@ -33,12 +33,10 @@ class DefaultTodaysDailyIntent @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : TodaysDailyIntent {
     override fun create(): PendingIntent =
-        checkNotNull(
-            TaskStackBuilder
-                .create(context)
-                // The task keeps this as its base intent. Unless it equals the launcher's, the app icon stacks a second MainActivity.
-                .addNextIntent(Intent.makeMainActivity(ComponentName(context, MainActivity::class.java)))
-                .addNextIntent(Intent(context, SudokuActivity::class.java).putExtra(KEY_OPENS_TODAYS_DAILY, true))
-                .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
-        )
+        TaskStackBuilder
+            .create(context)
+            // The task keeps this as its base intent. Unless it equals the launcher's, the app icon stacks a second MainActivity.
+            .addNextIntent(Intent.makeMainActivity(ComponentName(context, MainActivity::class.java)))
+            .addNextIntent(Intent(context, SudokuActivity::class.java).putExtra(KEY_OPENS_TODAYS_DAILY, true))
+            .getPendingIntent(0, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 }
