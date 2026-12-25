@@ -20,8 +20,10 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldNotBeEmpty
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private class Example(
@@ -49,6 +51,7 @@ private val TECHNIQUES =
         "13" to Technique.XY_WING,
         "14" to Technique.W_WING,
         "15" to Technique.SWORDFISH,
+        "16" to Technique.UNIQUE_RECTANGLE_1,
         "17" to Technique.NAKED_QUAD,
         "18" to Technique.HIDDEN_QUAD,
         "19" to Technique.XYZ_WING,
@@ -56,10 +59,25 @@ private val TECHNIQUES =
         "20b" to Technique.SIMPLE_COLORING,
         "21" to Technique.REMOTE_PAIRS,
         "22" to Technique.EMPTY_RECTANGLE,
+        "23a" to Technique.UNIQUE_RECTANGLES_2_TO_6,
+        "23b" to Technique.UNIQUE_RECTANGLES_2_TO_6,
+        "23c" to Technique.UNIQUE_RECTANGLES_2_TO_6,
+        "23d" to Technique.UNIQUE_RECTANGLES_2_TO_6,
+        "24" to Technique.HIDDEN_RECTANGLE,
+        "25" to Technique.BUG_PLUS_ONE,
         "26" to Technique.JELLYFISH,
         "27a" to Technique.FINNED_FISH,
         "27b" to Technique.FINNED_FISH,
         "28" to Technique.XY_CHAIN,
+    )
+
+/** Examples whose position also offers an easier step than the one they show. */
+private val EASIER_STEPS =
+    mapOf(
+        "3" to Technique.BOX_SINGLE,
+        "15" to Technique.W_WING,
+        "21" to Technique.SIMPLE_COLORING,
+        "26" to Technique.EMPTY_RECTANGLE,
     )
 
 private val RULES = Rules.boxes(3, 3)
@@ -69,16 +87,21 @@ private fun cell(name: String) = (name[1].digitToInt() - 1) * 9 + name[3].digitT
 private fun board(text: String) = text.map { if (it == '.') 0 else it.digitToInt() }
 
 /** A step is written `r4c3=7` to place a digit, or `r4c9:38` for the digits that leave a cell. */
+private fun removes(step: String): Set<Candidate> =
+    step
+        .split(' ')
+        .filter { ':' in it }
+        .flatMap { part -> part.substringAfter(':').map { Candidate(cell(part), it.digitToInt()) } }
+        .toSet()
+
+private val UNIQUENESS_RECTANGLES =
+    listOf(Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE)
+
 private fun example(line: String): Example {
     val (number, puzzle, position, step) = line.split('|')
     val parts = step.split(' ')
     val places = parts.singleOrNull { '=' in it }?.let { Candidate(cell(it), it.last().digitToInt()) }
-    val removes =
-        parts
-            .filter { ':' in it }
-            .flatMap { part -> part.substringAfter(':').map { Candidate(cell(part), it.digitToInt()) } }
-            .toSet()
-    return Example(number, board(puzzle), board(position), places, removes)
+    return Example(number, board(puzzle), board(position), places, removes(step))
 }
 
 /** A board without givens whose named cells keep only the named digits. */
@@ -136,6 +159,28 @@ class StrategyExamplesTest : ShouldSpec() {
             notes.steps(Technique.XY_CHAIN).shouldBeEmpty()
         }
 
+        should("offer nothing for a rectangle over four boxes") {
+            val notes = notesWith("r1c1" to "37", "r1c4" to "37", "r4c1" to "37", "r4c4" to "137")
+
+            UNIQUENESS_RECTANGLES.flatMap(notes::steps).shouldBeEmpty()
+        }
+
+        should("take the extra digit of two diagonal corners from the cells that see both, as type 5 does") {
+            val notes = notesWith("r1c1" to "357", "r1c2" to "37", "r4c1" to "37", "r4c2" to "357")
+
+            val steps = notes.steps(Technique.UNIQUE_RECTANGLES_2_TO_6)
+
+            steps.map { it.removes } shouldContainExactly listOf(removes("r2c2:5 r3c2:5 r5c1:5 r6c1:5"))
+        }
+
+        should("take the extra digit of three corners from the cells that see all of them, as type 5 does") {
+            val notes = notesWith("r1c1" to "357", "r1c2" to "357", "r4c1" to "37", "r4c2" to "357")
+
+            val steps = notes.steps(Technique.UNIQUE_RECTANGLES_2_TO_6)
+
+            steps.map { it.removes } shouldContain removes("r2c2:5 r3c2:5")
+        }
+
         examples.forEach { example ->
             val technique = TECHNIQUES.getValue(example.number)
 
@@ -143,6 +188,14 @@ class StrategyExamplesTest : ShouldSpec() {
                 val steps = Notes(RULES, example.position).steps(technique)
 
                 steps.map { it.places to it.removes } shouldContain (example.places to example.removes)
+            }
+
+            val easiest = EASIER_STEPS[example.number] ?: technique
+
+            should("offer nothing easier than $easiest in example ${example.number}") {
+                val notes = Notes(RULES, example.position)
+
+                Technique.entries.first { notes.steps(it).isNotEmpty() } shouldBe easiest
             }
 
             should("offer no step against the solution in example ${example.number}") {
