@@ -138,12 +138,16 @@ class AlarmReceiverTest {
     }
 
     /** Puts the local time between 12:00 and 13:00, whenever the test runs, so a reminder at 18:00 is still ahead. */
-    private fun assertOnlyArmsAheadOfTheReminder(action: String) {
+    private fun enableReminderAheadAtSix() {
         val offset = ZoneOffset.ofHours(12 - Instant.now().atZone(ZoneOffset.UTC).hour)
         TimeZone.setDefault(TimeZone.getTimeZone(offset))
         graph.userSettings().dailySudokuNotificationEnabled = true
         graph.userSettings().dailySudokuNotificationHour = 18
         graph.userSettings().dailySudokuNotificationMinute = 0
+    }
+
+    private fun assertOnlyArmsAheadOfTheReminder(action: String) {
+        enableReminderAheadAtSix()
 
         broadcast(action)
 
@@ -165,6 +169,16 @@ class AlarmReceiverTest {
         notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString() shouldBe "Hey, it is time for your daily Sudoku!"
         scheduledHourAndMinute() shouldBe (0 to 0)
         runBlocking { graph.sudokusRepository().observeAllSummaries().first() }.shouldBeEmpty()
+    }
+
+    @Test
+    fun `onReceive on the alarm sends the notification although the reminder time is still ahead`() {
+        enableReminderAheadAtSix()
+
+        broadcast("de.lemke.sudoku.TEST_ALARM")
+
+        notificationManager.allNotifications shouldHaveSize 1
+        scheduledHourAndMinute() shouldBe (18 to 0)
     }
 
     @Test
