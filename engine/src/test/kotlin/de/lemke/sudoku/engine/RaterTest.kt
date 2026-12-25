@@ -38,29 +38,6 @@ private val HARDEST_OF_PUZZLE =
         "21" to Technique.SIMPLE_COLORING,
     )
 
-private class Rated(
-    val name: String,
-    val hardest: Technique?,
-    val effort: Double = 0.0,
-)
-
-/** In the order of the golden puzzles of [GoldenSeedTest]. */
-private val GOLDEN_RATINGS =
-    listOf(
-        Rated("4x4 seed 1", Technique.BOX_SINGLE, 6.6167),
-        Rated("4x4 seed 2", Technique.BOX_SINGLE, 8.8333),
-        null,
-        Rated("6x6 seed 1", Technique.BOX_SINGLE, 15.0333),
-        Rated("6x6 seed 2", Technique.BOX_SINGLE, 15.5833),
-        Rated("6x6 seed 3", Technique.BOX_SINGLE, 15.2333),
-        Rated("9x9 seed 1", Technique.XY_WING, 74.2500),
-        Rated("9x9 seed 2", Technique.LINE_SINGLE, 41.9500),
-        Rated("9x9 seed 3", Technique.W_WING, 110.5833),
-        Rated("16x16 seed 1", Technique.XY_CHAIN, 213.9071),
-        Rated("16x16 seed 2", Technique.NAKED_SINGLE, 128.4385),
-        Rated("16x16 seed 3", hardest = null),
-    )
-
 private class Sample(
     val boxRows: Int,
     val boxColumns: Int,
@@ -109,9 +86,10 @@ class RaterTest : ShouldSpec() {
             }
         }
 
-        GOLDEN.zip(GOLDEN_RATINGS).forEach { (golden, rated) ->
-            if (rated == null) return@forEach
-            should("rate the golden ${rated.name}") {
+        GOLDEN.forEach { golden ->
+            val rated = golden.rated ?: return@forEach
+            val side = golden.boxRows * golden.boxColumns
+            should("rate the golden ${side}x$side puzzle of seed ${golden.seed}") {
                 val rating = rate(Rules.boxes(golden.boxRows, golden.boxColumns), golden.puzzleDigits())
 
                 if (rated.hardest == null) {
@@ -130,7 +108,7 @@ class RaterTest : ShouldSpec() {
         }
 
         should("leave a unit with fewer cells than digits out of the singles") {
-            val square = Rules(2, 4, listOf(listOf(0, 1), listOf(2, 3), listOf(0, 2), listOf(1, 3), listOf(1)))
+            val square = Rules(2, 4, listOf(listOf(0, 1), listOf(2, 3), listOf(0, 2), listOf(1, 3), listOf(3)))
 
             val rating = rate(square, listOf(1, 0, 0, 0)).shouldNotBeNull()
 
@@ -138,13 +116,23 @@ class RaterTest : ShouldSpec() {
             rating.effort shouldBe (2.5 plusOrMinus 0.001)
         }
 
-        should("pass on what the cancellation check throws") {
+        should("pass on what the cancellation check throws and check no further") {
             val golden = GOLDEN.single { it.boxRows == 3 && it.seed == 1L }
-            val cancelled = IllegalStateException("cancelled")
+            var total = 0
+            rate(nine, golden.puzzleDigits()) { total++ }
 
-            val thrown = shouldThrow<IllegalStateException> { rate(nine, golden.puzzleDigits()) { throw cancelled } }
+            listOf(1, total / 2, total).forEach { cancelAt ->
+                val cancelled = IllegalStateException("cancelled")
+                var calls = 0
 
-            thrown shouldBeSameInstanceAs cancelled
+                val thrown =
+                    shouldThrow<IllegalStateException> {
+                        rate(nine, golden.puzzleDigits()) { if (++calls == cancelAt) throw cancelled }
+                    }
+
+                thrown shouldBeSameInstanceAs cancelled
+                calls shouldBe cancelAt
+            }
         }
 
         SOUNDNESS.forEach { sample ->
