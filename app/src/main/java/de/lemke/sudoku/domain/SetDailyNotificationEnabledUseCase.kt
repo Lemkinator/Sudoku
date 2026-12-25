@@ -21,10 +21,10 @@ import javax.inject.Inject
 
 class SetDailyNotificationEnabledUseCase @Inject constructor(
     private val userSettings: UserSettings,
-    private val sendDailyNotification: SendDailyNotificationUseCase,
+    private val updateDailyReminder: UpdateDailyReminderUseCase,
 ) {
-    operator fun invoke(enabled: Boolean) {
+    suspend operator fun invoke(enabled: Boolean) {
         userSettings.dailySudokuNotificationEnabled = enabled
-        sendDailyNotification.setDailySudokuNotification(enable = enabled)
+        updateDailyReminder(ReminderEvent.SETTING_CHANGED)
     }
 }

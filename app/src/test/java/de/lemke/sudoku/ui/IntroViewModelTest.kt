@@ -19,10 +19,11 @@ package de.lemke.sudoku.ui
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.FakeDailyNotifications
-import de.lemke.sudoku.data.FakeDailyNotifications.AlarmTime
 import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.data.database.FakeSudokusRepository
+import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SetDailyNotificationEnabledUseCase
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
@@ -31,6 +32,9 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -52,9 +56,17 @@ class IntroViewModelTest : ShouldSpec(
 
         afterEach { settingsScope.cancel() }
 
+        fun updateDailyReminder() =
+            UpdateDailyReminderUseCase(
+                dailyNotifications,
+                userSettings,
+                IsDailySudokuCompletedUseCase(FakeSudokusRepository(), UnconfinedTestDispatcher()),
+                Clock.systemDefaultZone(),
+            )
+
         fun newViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
             IntroViewModel(
-                SetDailyNotificationEnabledUseCase(userSettings, SendDailyNotificationUseCase(dailyNotifications, userSettings)),
+                SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder()),
                 dailyNotifications,
                 savedStateHandle,
             )
@@ -86,7 +98,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.Saved
             userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-            dailyNotifications.scheduled.shouldBeNull()
+            dailyNotifications.scheduledAt.shouldBeNull()
         }
 
         should("onNotificationsAccepted enables notifications and reports Saved when permission is granted") {
@@ -97,7 +109,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.Saved
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-            dailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+            dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
         }
 
         should("onNotificationsAccepted only reports RequestPermission when permission is not granted") {
@@ -108,7 +120,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-            dailyNotifications.scheduled.shouldBeNull()
+            dailyNotifications.scheduledAt.shouldBeNull()
         }
 
         should("onNotificationPermissionResult enables notifications and reports Saved when granted") {
@@ -118,7 +130,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.Saved
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-            dailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+            dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
         }
 
         should("onNotificationPermissionResult disables notifications and reports Saved when not granted") {
@@ -128,7 +140,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.Saved
             userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-            dailyNotifications.scheduled.shouldBeNull()
+            dailyNotifications.scheduledAt.shouldBeNull()
         }
 
         should("handling the current result returns to pending") {

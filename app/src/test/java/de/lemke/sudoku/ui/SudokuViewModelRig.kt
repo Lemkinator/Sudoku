@@ -21,16 +21,19 @@ import de.lemke.commonutils.freshTestPreferences
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.LooperTimeSource
+import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.FakeSudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GameTime
+import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.GenerateSudokuLevelUseCase
 import de.lemke.sudoku.domain.GenerateSudokuUseCase
 import de.lemke.sudoku.domain.GetMaxSudokuLevelUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
+import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
 import de.lemke.sudoku.domain.TestPuzzleGenerator
@@ -53,10 +56,12 @@ import org.junit.rules.ExternalResource
 class SudokuViewModelRig : ExternalResource() {
     val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))
     val repository = FakeSudokusRepository()
+    val dailyNotifications = FakeDailyNotifications()
     private val settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
     val userSettings = UserSettings(freshTestPreferences(), settingsScope)
 
     private val saveScope = CoroutineScope(SupervisorJob())
+    private val queueSudokuSave by lazy { QueueSudokuSaveUseCase(repository, saveScope, Dispatchers.Main) }
 
     override fun after() {
         settingsScope.cancel()
@@ -72,7 +77,14 @@ class SudokuViewModelRig : ExternalResource() {
         return SudokuViewModel(
             SavedStateHandle(mapOf(KEY_SUDOKU_ID to sudoku.info.id.value)),
             GetSudokuUseCase(repository, dispatcher),
-            QueueSudokuSaveUseCase(repository, saveScope, dispatcher),
+            InitDailySudokusUseCase(
+                repository,
+                queueSudokuSave,
+                GenerateDailySudokuUseCase(generateFields, clock, dispatcher),
+                clock,
+                dispatcher,
+            ),
+            queueSudokuSave,
             ShareSudokuUseCase(FakeSudokuShareFiles(File("game.sudoku")), clock, dispatcher),
             WinAftermath(
                 GetMaxSudokuLevelUseCase(repository, dispatcher),
@@ -82,6 +94,7 @@ class SudokuViewModelRig : ExternalResource() {
             ),
             userSettings,
             GameTime(clock, LooperTimeSource),
+            dailyNotifications,
         ).also { idleMainLooper() }
     }
 }

@@ -18,6 +18,7 @@ package de.lemke.sudoku.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.data.database.SudokusRepository
+import de.lemke.sudoku.domain.model.SudokuId
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -26,15 +27,17 @@ import kotlinx.coroutines.withContext
 
 class InitDailySudokusUseCase @Inject constructor(
     private val sudokusRepository: SudokusRepository,
-    private val saveSudoku: SaveSudokuUseCase,
+    private val queueSudokuSave: QueueSudokuSaveUseCase,
     private val generateDailySudoku: GenerateDailySudokuUseCase,
     private val clock: Clock,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(date: LocalDate = LocalDate.now(clock)) =
+    /** The id of the daily sudoku of [date], which is generated and saved first if there is none. */
+    suspend operator fun invoke(date: LocalDate = LocalDate.now(clock)): SudokuId =
         withContext(defaultDispatcher) {
-            if (!sudokusRepository.hasDaily(date)) {
-                saveSudoku(generateDailySudoku())
+            queueSudokuSave.exclusive {
+                sudokusRepository.getDailyId(date)
+                    ?: generateDailySudoku().also { sudokusRepository.saveSudoku(it) }.info.id
             }
         }
 }

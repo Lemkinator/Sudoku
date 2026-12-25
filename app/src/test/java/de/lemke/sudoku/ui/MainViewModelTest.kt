@@ -21,6 +21,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.AdjustableClock
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.FakeDailyNotifications
 import de.lemke.sudoku.data.FakeSudokuDocuments
@@ -30,15 +31,20 @@ import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GetSudokuSummaryUseCase
 import de.lemke.sudoku.domain.ImportSudokuUseCase
+import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -71,7 +77,6 @@ class MainViewModelTest {
 
     private fun newViewModel(): MainViewModel =
         MainViewModel(
-            userSettings,
             ImportSudokuUseCase(
                 sudokuDocuments,
                 GetSudokuSummaryUseCase(sudokusRepository, dispatcher),
@@ -79,7 +84,12 @@ class MainViewModelTest {
                 clock,
                 dispatcher,
             ),
-            SendDailyNotificationUseCase(dailyNotifications, userSettings),
+            UpdateDailyReminderUseCase(
+                dailyNotifications,
+                userSettings,
+                IsDailySudokuCompletedUseCase(sudokusRepository, dispatcher),
+                AdjustableClock(LocalDateTime.of(2026, 6, 15, 12, 0).atZone(ZoneId.systemDefault()).toInstant()),
+            ),
             CalculatePlayGamesSyncUseCase(sudokusRepository, dispatcher),
             savedStateHandle,
         )
@@ -207,16 +217,16 @@ class MainViewModelTest {
         runTest {
             userSettings.dailySudokuNotificationEnabled = true
             viewModel.onScreenReady()
-            dailyNotifications.scheduled shouldBe FakeDailyNotifications.AlarmTime(hour = 9, minute = 0)
+            dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
         }
 
     @Test
     fun `onScreenReady disables the daily notification when userSettings dailySudokuNotificationEnabled is false`() =
         runTest {
-            dailyNotifications.schedule(9, 0)
+            dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
             userSettings.dailySudokuNotificationEnabled = false
             viewModel.onScreenReady()
-            dailyNotifications.scheduled.shouldBeNull()
+            dailyNotifications.scheduledAt.shouldBeNull()
         }
 
     @Test
@@ -247,9 +257,9 @@ class MainViewModelTest {
         runTest {
             userSettings.dailySudokuNotificationEnabled = true
             viewModel.onScreenReady()
-            dailyNotifications.schedule(10, 30)
+            dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
             viewModel.onScreenReady()
-            dailyNotifications.scheduled shouldBe FakeDailyNotifications.AlarmTime(hour = 9, minute = 0)
+            dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
         }
 
     @Test

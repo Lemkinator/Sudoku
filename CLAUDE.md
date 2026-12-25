@@ -136,12 +136,18 @@ DAO code (`di/SudokusRepositoryModule.kt`).
 
 **Boundaries:** framework and Play Games calls sit behind interfaces with a `Default*` implementation bound in `di/`:
 `SudokuDocuments` (picked documents), `SudokuShareFiles` (shared sudoku files), `DailyNotifications`
-(notification channel, alarm and permission state), `GamesSignIn`, `PlayGamesIntentProvider` and `PlayGamesSyncApplier`.
+(notification channel, alarm and permission state), `TodaysDailyIntent` (the content intent of the daily notification), `GamesSignIn`, `PlayGamesIntentProvider` and `PlayGamesSyncApplier`.
 Use cases and ViewModels take no `Context`.
 
 **Settings:** All user preferences stored via `UserSettings : SettingsRepository`, a SharedPreferences-backed implementation from the
-`common-utils` library, constructor-injected into ViewModels. `di/SettingsModule.kt` provides it via Hilt. Daily sudoku notifications
-scheduled via `AlarmReceiver`.
+`common-utils` library, constructor-injected into ViewModels. `di/SettingsModule.kt` provides it via Hilt.
+
+**Daily reminder:** `UpdateDailyReminderUseCase` decides for each `ReminderEvent` (the alarm; a restart, app update or time zone
+change; an app start; a settings change) whether to arm the next alarm and to post. It arms first, so a failing read keeps the
+chain; `AlarmReceiver` only maps the broadcast to the event. `DefaultTodaysDailyIntent` builds the notification's back stack. Its
+first intent is `Intent.makeMainActivity`, because the task keeps it as base intent and any other one lets the app icon stack a
+second `MainActivity`. `InitDailySudokusUseCase` runs inside `QueueSudokuSaveUseCase.exclusive` and returns the id of the day's
+daily sudoku, so two screens never create it twice; a tap on the reminder creates it through `SudokuViewModel`.
 
 **ViewModels:** One `@HiltViewModel`-annotated ViewModel per Activity/Fragment. Room-derived list state is a `StateFlow<UiState>` built
 with common-utils' `stateInViewModel(viewModelScope, initialValue)`. It shares via `SharingStarted.WhileSubscribed` with a 5 s stop

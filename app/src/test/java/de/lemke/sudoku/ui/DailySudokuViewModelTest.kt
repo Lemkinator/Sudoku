@@ -26,7 +26,7 @@ import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
 import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.ObserveDailySudokusUseCase
-import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.TestPuzzleGenerator
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
@@ -84,7 +84,13 @@ class DailySudokuViewModelTest : ShouldSpec(
                 GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), clock, dispatcher)
             return DailySudokuViewModel(
                 userSettings,
-                InitDailySudokusUseCase(repository, SaveSudokuUseCase(repository, dispatcher), generateDailySudoku, clock, dispatcher),
+                InitDailySudokusUseCase(
+                    repository,
+                    QueueSudokuSaveUseCase(repository, CoroutineScope(dispatcher), dispatcher),
+                    generateDailySudoku,
+                    clock,
+                    dispatcher,
+                ),
                 ObserveDailySudokusUseCase(repository, userSettings, clock, dispatcher),
                 clock,
             )

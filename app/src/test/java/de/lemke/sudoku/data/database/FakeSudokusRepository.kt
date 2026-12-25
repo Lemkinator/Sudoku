@@ -70,6 +70,7 @@ class FakeSudokusRepository : SudokusRepository {
     var beforeDelete: suspend (SudokuId) -> Unit = {}
     var beforeGetMaxSudokuLevel: suspend () -> Unit = {}
     var beforeGetCompletedSummaries: suspend () -> Unit = {}
+    var beforeIsDailyCompleted: suspend () -> Unit = {}
     var observedRecentlyUpdatedNormal: (Flow<GameSummary?>) -> Flow<GameSummary?> = { it }
     var saveFailure: Throwable? = null
 
@@ -112,16 +113,12 @@ class FakeSudokusRepository : SudokusRepository {
         return games.byUpdatedDescending().summaries().filter { it.completed }
     }
 
-    override suspend fun isDailyCompleted(date: LocalDate): Boolean =
-        games.dailies().summaries().any {
-            it.completed &&
-                it.info.dailyDate == date
-        }
+    override suspend fun isDailyCompleted(date: LocalDate): Boolean {
+        beforeIsDailyCompleted()
+        return games.dailies().summaries().any { it.completed && it.info.dailyDate == date }
+    }
 
-    override suspend fun hasDaily(date: LocalDate): Boolean =
-        games.dailies().any {
-            it.sudoku.info.dailyDate == date
-        }
+    override suspend fun getDailyId(date: LocalDate): SudokuId? = games.dailies().firstOrNull { it.sudoku.info.dailyDate == date }?.id
 
     override suspend fun getLevelNumbers(size: SudokuSize): Set<Int> =
         games

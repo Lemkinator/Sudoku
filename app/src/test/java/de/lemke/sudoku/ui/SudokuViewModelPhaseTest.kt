@@ -45,6 +45,12 @@ class SudokuViewModelPhaseTest {
 
     private fun daily(created: LocalDateTime) = testSudoku(mode = GameMode.Daily(created.toLocalDate()), created = created)
 
+    private fun dismissals() = rig.dailyNotifications.dismissals
+
+    private fun almostSolved(sudoku: Sudoku) = sudoku.copy(board = sudoku.board.with(1, sudoku.board[1].copy(value = null)))
+
+    private fun SudokuViewModel.solve(sudoku: Sudoku) = checkNotNull(onMove(BoardMove.Enter(1, sudoku.board[1].solution)))
+
     private fun Sudoku.withErrors(errors: Int) = copy(info = info.copy(errorsMade = errors))
 
     @Test
@@ -176,5 +182,42 @@ class SudokuViewModelPhaseTest {
     ) {
         val playing = this as SudokuGame.Playing
         Triple(playing.kind, playing.errorLimit, playing.phase) shouldBe Triple(kind, errorLimit, phase)
+    }
+
+    @Test
+    fun `opening today's daily dismisses the reminder`() {
+        playing(daily(today)).onResumed()
+
+        dismissals() shouldBe 1
+    }
+
+    @Test
+    fun `opening a normal game, a level or yesterday's daily keeps the reminder`() {
+        listOf(testSudoku(), testSudoku(mode = GameMode.Level(1)), daily(today.minusDays(1))).forEach { playing(it).onResumed() }
+
+        dismissals() shouldBe 0
+    }
+
+    @Test
+    fun `solving today's daily dismisses the reminder again`() {
+        val sudoku = testSudoku(mode = GameMode.Daily(today.toLocalDate()), created = today, completed = true)
+        val viewModel = playing(almostSolved(sudoku))
+        viewModel.onResumed()
+
+        viewModel.solve(sudoku)
+
+        dismissals() shouldBe 2
+    }
+
+    @Test
+    fun `solving yesterday's daily after midnight keeps the new day's reminder`() {
+        val sudoku = testSudoku(mode = GameMode.Daily(today.toLocalDate()), created = today, completed = true)
+        val viewModel = playing(almostSolved(sudoku))
+        viewModel.onResumed()
+        clock.advanceTo(Instant.parse("2026-01-16T00:10:00Z"))
+
+        viewModel.solve(sudoku)
+
+        dismissals() shouldBe 1
     }
 }

@@ -562,6 +562,7 @@ class SudokuActivity : AppCompatActivity() {
 
     companion object {
         const val KEY_SUDOKU_ID = "key_sudoku_id"
+        const val KEY_OPENS_TODAYS_DAILY = "key_opens_todays_daily"
         private const val LOADING_DIALOG_TAG = "loading"
         private const val COMPLETED_DIALOG_TAG = "completed"
         private const val GAME_OVER_DIALOG_TAG = "gameOver"

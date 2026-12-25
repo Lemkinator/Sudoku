@@ -18,7 +18,6 @@ package de.lemke.sudoku.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.data.database.SudokusRepository
-import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,9 +25,7 @@ import kotlinx.coroutines.withContext
 
 class IsDailySudokuCompletedUseCase @Inject constructor(
     private val sudokusRepository: SudokusRepository,
-    private val clock: Clock,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(date: LocalDate = LocalDate.now(clock)): Boolean =
-        withContext(defaultDispatcher) { sudokusRepository.isDailyCompleted(date) }
+    suspend operator fun invoke(date: LocalDate): Boolean = withContext(defaultDispatcher) { sudokusRepository.isDailyCompleted(date) }
 }

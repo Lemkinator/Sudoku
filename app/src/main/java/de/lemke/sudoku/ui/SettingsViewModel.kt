@@ -65,18 +65,29 @@ class SettingsViewModel @Inject constructor(
                 DailyNotificationToggleResult.SystemNotificationsDisabled
             }
 
+            userSettings.dailySudokuNotificationEnabled -> {
+                DailyNotificationToggleResult.Applied
+            }
+
             else -> {
                 setDailySudokuNotification(true)
                 DailyNotificationToggleResult.Applied
             }
         }
 
-    fun onNotificationPermissionResult(isGranted: Boolean) = setDailySudokuNotification(isGranted)
+    fun onNotificationPermissionResult(isGranted: Boolean) {
+        if (isGranted) setDailySudokuNotification(true)
+    }
 
     fun onDailyNotificationTimeSelected(
         hourOfDay: Int,
         minute: Int,
     ) {
+        val unchanged =
+            userSettings.dailySudokuNotificationEnabled &&
+                userSettings.dailySudokuNotificationHour == hourOfDay &&
+                userSettings.dailySudokuNotificationMinute == minute
+        if (unchanged) return
         userSettings.dailySudokuNotificationHour = hourOfDay
         userSettings.dailySudokuNotificationMinute = minute
         setDailySudokuNotification(true)

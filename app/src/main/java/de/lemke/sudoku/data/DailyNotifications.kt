@@ -25,8 +25,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build.VERSION.SDK_INT
+import android.os.Build.VERSION_CODES.S
 import android.os.Build.VERSION_CODES.TIRAMISU
 import androidx.core.app.ActivityCompat
+import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationManagerCompat.IMPORTANCE_NONE
@@ -34,9 +36,14 @@ import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.lemke.sudoku.R
 import de.lemke.sudoku.receivers.AlarmReceiver
-import java.time.Clock
-import java.util.Calendar
+import java.time.Duration
+import java.time.Instant
 import javax.inject.Inject
+
+/** The content intent of the daily notification, which opens today's daily sudoku. */
+fun interface TodaysDailyIntent {
+    fun create(): PendingIntent
+}
 
 /** Shows the daily sudoku notification and schedules the alarm that triggers it. */
 interface DailyNotifications {
@@ -45,20 +52,21 @@ interface DailyNotifications {
     /** Whether the system keeps the daily notification from the user: notifications, its channel or the permission is off. */
     fun isBlocked(): Boolean
 
-    /** Schedules the next daily alarm at [hour]:[minute], on the next day once that time is less than a minute away. */
-    fun schedule(
-        hour: Int,
-        minute: Int,
-    )
+    /** Replaces the waiting daily alarm with one at [at]. */
+    fun schedule(at: Instant)
 
     fun cancel()
 
-    fun post()
+    /** Posts the daily notification, which the system removes after [timeout]. */
+    fun post(timeout: Duration)
+
+    /** Removes the daily notification. The alarm stays. */
+    fun dismiss()
 }
 
 class DefaultDailyNotifications @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val clock: Clock,
+    private val todaysDailyIntent: TodaysDailyIntent,
 ) : DailyNotifications {
     private val channelId = context.getString(R.string.daily_sudoku_notification_channel_id)
 
@@ -75,29 +83,27 @@ class DefaultDailyNotifications @Inject constructor(
         }
     }
 
-    override fun post() {
+    override fun post(timeout: Duration) {
         createNotificationChannel()
         if (ActivityCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PERMISSION_GRANTED) {
-            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, createNotificationBuilder().build())
+            val notification = createNotificationBuilder().setTimeoutAfter(timeout.toMillis()).build()
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }
 
-    override fun schedule(
-        hour: Int,
-        minute: Int,
-    ) {
+    override fun dismiss() {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+    }
+
+    override fun schedule(at: Instant) {
         createNotificationChannel()
-        val alarmIntent = createAlarmIntent()
-        val calendar: Calendar =
-            nowCalendar().apply {
-                set(Calendar.HOUR_OF_DAY, hour)
-                set(Calendar.MINUTE, minute)
-            }
-        // A past trigger fires at once; the extra minute stops a tapped notification from re-firing.
-        if (nowCalendar().apply { add(Calendar.MINUTE, 1) }.timeInMillis - calendar.timeInMillis > 0) {
-            calendar.add(Calendar.DATE, 1)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        // Before Android 12 an inexact alarm can come 75 % of its lead time late, instead of within the hour.
+        if (SDK_INT < S) {
+            AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, at.toEpochMilli(), createAlarmIntent())
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), createAlarmIntent())
         }
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).set(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, alarmIntent)
     }
 
     override fun cancel() {
@@ -116,26 +122,15 @@ class DefaultDailyNotifications @Inject constructor(
         notificationManager.createNotificationChannel(channel)
     }
 
-    private fun createNotificationBuilder(): NotificationCompat.Builder {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val resultPendingIntent =
-            PendingIntent.getActivity(
-                context,
-                0,
-                launchIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        return NotificationCompat
+    private fun createNotificationBuilder(): NotificationCompat.Builder =
+        NotificationCompat
             .Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_icon)
             .setContentTitle(context.getString(R.string.daily_sudoku))
             .setContentText(context.getString(R.string.daily_sudoku_notification_text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(resultPendingIntent)
+            .setContentIntent(todaysDailyIntent.create())
             .setAutoCancel(true)
-    }
-
-    private fun nowCalendar(): Calendar = Calendar.getInstance().apply { timeInMillis = clock.millis() }
 
     private fun createAlarmIntent(): PendingIntent =
         PendingIntent.getBroadcast(

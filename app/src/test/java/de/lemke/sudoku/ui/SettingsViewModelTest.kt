@@ -29,16 +29,21 @@ import de.lemke.commonutils.backup.testBackupScreenDeps
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.FakeDailyNotifications
-import de.lemke.sudoku.data.FakeDailyNotifications.AlarmTime
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.backup.SudokuBackupSection
 import de.lemke.sudoku.data.database.AppDatabase
-import de.lemke.sudoku.domain.SendDailyNotificationUseCase
+import de.lemke.sudoku.data.database.FakeSudokusRepository
+import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SetDailyNotificationEnabledUseCase
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,11 +69,17 @@ class SettingsViewModelTest {
     private val viewModel by lazy { newViewModel() }
 
     private fun newViewModel(dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher()): SettingsViewModel {
-        val sendDailyNotification = SendDailyNotificationUseCase(dailyNotifications, userSettings)
+        val updateDailyReminder =
+            UpdateDailyReminderUseCase(
+                dailyNotifications,
+                userSettings,
+                IsDailySudokuCompletedUseCase(FakeSudokusRepository(), dispatcher),
+                Clock.systemDefaultZone(),
+            )
         return SettingsViewModel(
             userSettings,
             dailyNotifications,
-            SetDailyNotificationEnabledUseCase(userSettings, sendDailyNotification),
+            SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder),
             testBackupScreenDeps(
                 BackupEngine(
                     setOf(SudokuBackupSection(database.gameDao())),
@@ -123,11 +134,11 @@ class SettingsViewModelTest {
 
     @Test
     fun `returns Applied and disables the notification when enabled is false`() {
-        dailyNotifications.schedule(9, 0)
+        dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
         val result = viewModel.onDailyNotificationToggleRequested(false)
         result shouldBe DailyNotificationToggleResult.Applied
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-        dailyNotifications.scheduled.shouldBeNull()
+        dailyNotifications.scheduledAt.shouldBeNull()
     }
 
     @Test
@@ -137,7 +148,7 @@ class SettingsViewModelTest {
         val result = viewModel.onDailyNotificationToggleRequested(true)
         result shouldBe DailyNotificationToggleResult.NeedsPermission
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-        dailyNotifications.scheduled.shouldBeNull()
+        dailyNotifications.scheduledAt.shouldBeNull()
     }
 
     @Test
@@ -147,7 +158,7 @@ class SettingsViewModelTest {
         val result = viewModel.onDailyNotificationToggleRequested(true)
         result shouldBe DailyNotificationToggleResult.SystemNotificationsDisabled
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-        dailyNotifications.scheduled.shouldBeNull()
+        dailyNotifications.scheduledAt.shouldBeNull()
     }
 
     @Test
@@ -156,7 +167,7 @@ class SettingsViewModelTest {
         val result = viewModel.onDailyNotificationToggleRequested(true)
         result shouldBe DailyNotificationToggleResult.Applied
         userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-        dailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+        dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
     }
 
     @Test
@@ -164,15 +175,24 @@ class SettingsViewModelTest {
         userSettings.dailySudokuNotificationEnabled = false
         viewModel.onNotificationPermissionResult(true)
         userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-        dailyNotifications.scheduled shouldBe AlarmTime(hour = 9, minute = 0)
+        dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
     }
 
     @Test
-    fun `onNotificationPermissionResult disables the notification when not granted`() {
-        dailyNotifications.schedule(9, 0)
+    fun `a denied permission request leaves a switched on reminder on and its alarm armed`() {
+        userSettings.dailySudokuNotificationEnabled = true
+        dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
+        viewModel.onNotificationPermissionResult(false)
+        userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+        dailyNotifications.scheduledAt shouldBe Instant.parse("2026-06-20T00:00:00Z")
+    }
+
+    @Test
+    fun `a denied permission request leaves a switched off reminder off and arms nothing`() {
+        userSettings.dailySudokuNotificationEnabled = false
         viewModel.onNotificationPermissionResult(false)
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
-        dailyNotifications.scheduled.shouldBeNull()
+        dailyNotifications.scheduledAt.shouldBeNull()
     }
 
     @Test
@@ -182,6 +202,46 @@ class SettingsViewModelTest {
         userSettings.dailySudokuNotificationHour shouldBe 14
         userSettings.dailySudokuNotificationMinute shouldBe 30
         userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
-        dailyNotifications.scheduled shouldBe AlarmTime(hour = 14, minute = 30)
+        dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(14, 30)
+    }
+
+    @Test
+    fun `onDailyNotificationToggleRequested leaves the alarm alone when the reminder is already on`() {
+        userSettings.dailySudokuNotificationEnabled = true
+        dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
+
+        val result = viewModel.onDailyNotificationToggleRequested(true)
+
+        result shouldBe DailyNotificationToggleResult.Applied
+        dailyNotifications.scheduledAt shouldBe Instant.parse("2026-06-20T00:00:00Z")
+    }
+
+    @Test
+    fun `onDailyNotificationTimeSelected leaves the alarm alone when the reminder is on at that time`() {
+        userSettings.dailySudokuNotificationEnabled = true
+        dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
+
+        viewModel.onDailyNotificationTimeSelected(9, 0)
+
+        dailyNotifications.scheduledAt shouldBe Instant.parse("2026-06-20T00:00:00Z")
+    }
+
+    @Test
+    fun `onDailyNotificationTimeSelected arms a new minute of the same hour`() {
+        userSettings.dailySudokuNotificationEnabled = true
+
+        viewModel.onDailyNotificationTimeSelected(9, 5)
+
+        dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 5)
+    }
+
+    @Test
+    fun `onDailyNotificationTimeSelected turns the reminder on at the unchanged time`() {
+        userSettings.dailySudokuNotificationEnabled = false
+
+        viewModel.onDailyNotificationTimeSelected(9, 0)
+
+        userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+        dailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
     }
 }

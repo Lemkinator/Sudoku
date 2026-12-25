@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
@@ -24,6 +25,7 @@ import android.os.Looper
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.descendants
+import androidx.lifecycle.Lifecycle
 import androidx.picker.app.SeslTimePickerDialog
 import androidx.preference.DropDownPreference
 import androidx.preference.Preference
@@ -43,6 +45,8 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.ReminderEvent
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import dev.oneuiproject.oneui.ktx.getRelativeLinksCard
 import dev.oneuiproject.oneui.widget.RelativeLinksCard
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -52,7 +56,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
-import io.kotest.matchers.string.shouldNotContain
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -61,6 +64,7 @@ import io.mockk.verify
 import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Before
@@ -89,6 +93,9 @@ class SettingsFragmentTest {
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var updateDailyReminder: UpdateDailyReminderUseCase
 
     @Before
     fun setup() {
@@ -120,6 +127,28 @@ class SettingsFragmentTest {
     }
 
     private fun <T : Preference> SettingsActivity.SettingsFragment.pref(key: String): T = findPreference<T>(key).shouldNotBeNull()
+
+    /** TestSettingsModule keeps [userSettings] in its own file, while the app has one file for it and the preferences. */
+    private fun SettingsActivity.SettingsFragment.notificationPrefSharingTheAppStore(): SeslSwitchPreferenceScreen {
+        preferenceManager.preferenceDataStore = userSettings.preferenceDataStore()
+        return pref("dailySudokuNotificationEnabled")
+    }
+
+    private fun assertSummary(
+        timeFormat: String,
+        hour: Int,
+        minute: Int,
+        summary: String,
+    ) {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        android.provider.Settings.System
+            .putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, timeFormat)
+        userSettings.dailySudokuNotificationHour = hour
+        userSettings.dailySudokuNotificationMinute = minute
+        launch { fragment ->
+            fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").summary.toString() shouldBe summary
+        }
+    }
 
     // region errorLimit
 
@@ -218,6 +247,94 @@ class SettingsFragmentTest {
             userSettings.dailySudokuNotificationHour shouldBe 9
             userSettings.dailySudokuNotificationMinute shouldBe 5
             pref.summary.toString() shouldContain "9:05"
+            pref.summary.toString() shouldContain "10:05"
+        }
+    }
+
+    @Test
+    fun `a tap on the row of a switched off reminder arms the alarm and switches it on`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        launch { fragment ->
+            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+            shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
+            pref.onPreferenceClickListener?.onPreferenceClick(pref)
+            idleMainLooper()
+
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
+            pref.isChecked.shouldBeTrue()
+            userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the switch stays off while the system blocks notifications`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        launch { fragment ->
+            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+            shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+            shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
+            // What a tap on the switch does.
+            if (pref.callChangeListener(true)) pref.isChecked = true
+
+            pref.isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `opening Settings while notifications are blocked keeps the reminder on`() {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+        launch { fragment ->
+            val notificationManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+            val pref = fragment.notificationPrefSharingTheAppStore()
+
+            notificationManager.setNotificationsEnabled(false)
+            fragment.initDailyNotificationPreference()
+            fragment.onResume()
+
+            pref.isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+            runBlocking { updateDailyReminder(ReminderEvent.ALARM) }
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
+
+            notificationManager.setNotificationsEnabled(true)
+            fragment.initDailyNotificationPreference()
+            fragment.onResume()
+
+            pref.isChecked.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the switch shows on when the user returns after allowing notifications`() {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+        val notificationManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        notificationManager.setNotificationsEnabled(false)
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            idleMainLooper()
+            notificationManager.setNotificationsEnabled(true)
+
+            scenario.moveToState(Lifecycle.State.STARTED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                val fragment = activity.supportFragmentManager.findFragmentById(R.id.settings) as SettingsActivity.SettingsFragment
+                fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").isChecked.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `a reminder the user switched off stays off`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        shadowOf(ApplicationProvider.getApplicationContext<HiltTestApplication>()).grantPermissions(POST_NOTIFICATIONS)
+        launch { fragment ->
+            fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
         }
     }
 
@@ -249,6 +366,7 @@ class SettingsFragmentTest {
             idleMainLooper()
 
             pref.isChecked.shouldBeTrue()
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
         }
 
     @Test
@@ -294,16 +412,78 @@ class SettingsFragmentTest {
     }
 
     @Test
-    fun `daily notification summary uses a 24-hour time when the system uses 24-hour format`() {
-        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-        android.provider.Settings.System
-            .putString(context.contentResolver, android.provider.Settings.System.TIME_12_24, "24")
-        launch { fragment ->
-            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
-            pref.summary.toString() shouldNotContain "AM"
-            pref.summary.toString() shouldNotContain "PM"
-        }
-    }
+    fun `daily notification summary shows the hour of the reminder in 24-hour format`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Receive a notification between 09:00 and 10:00 when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary shows the hour of the reminder in 12-hour format`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Receive a notification between 9:00 AM and 10:00 AM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary crosses noon`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 11,
+            minute = 30,
+            summary =
+                "Receive a notification between 11:30 AM and 12:30 PM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary wraps at midnight in 24-hour format`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 23,
+            minute = 30,
+            summary =
+                "Receive a notification between 23:30 and 00:30 when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    fun `daily notification summary wraps at midnight in 12-hour format`() =
+        assertSummary(
+            timeFormat = "12",
+            hour = 23,
+            minute = 30,
+            summary =
+                "Receive a notification between 11:30 PM and 12:30 AM when a new daily Sudoku is available. Tap here to change the time.",
+        )
+
+    @Test
+    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "de")
+    fun `daily notification summary is German`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Eine Benachrichtigung zwischen 09:00 und 10:00 Uhr erhalten, wenn ein neues tägliches Sudoku verfügbar ist. " +
+                    "Hier tippen um die Uhrzeit zu ändern.",
+        )
+
+    @Test
+    @Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "es")
+    fun `daily notification summary is Spanish`() =
+        assertSummary(
+            timeFormat = "24",
+            hour = 9,
+            minute = 0,
+            summary =
+                "Recibe una notificación entre las 09:00 y las 10:00 cuando haya un nuevo Sudoku diario disponible. " +
+                    "Toca aquí para cambiar la hora.",
+        )
 
     // endregion
 
@@ -366,6 +546,14 @@ class SettingsFragmentTest {
         val pref = pref<T>(key)
         pref.parent?.removePreference(pref)
     }
+
+    @Test
+    fun `resume skips the daily notification switch when the preference is missing`() =
+        launch { fragment ->
+            fragment.removePref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
+            fragment.onResume()
+            fragment.findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").shouldBeNull()
+        }
 
     @Test
     fun `errorLimit init logs and no-ops when the preference is missing`() =

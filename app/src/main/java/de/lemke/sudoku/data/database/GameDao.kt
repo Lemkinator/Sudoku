@@ -76,8 +76,8 @@ interface GameDao {
     @Query("SELECT EXISTS(SELECT 1 FROM game WHERE dailyDate = :epochDay AND completed = 1)")
     fun observeDailyCompleted(epochDay: Long): Flow<Boolean>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM game WHERE dailyDate = :epochDay)")
-    suspend fun hasDaily(epochDay: Long): Boolean
+    @Query("SELECT id FROM game WHERE dailyDate = :epochDay")
+    suspend fun getDailyId(epochDay: Long): String?
 
     @Query("SELECT EXISTS(SELECT 1 FROM game WHERE dailyDate = :epochDay AND completed = 1)")
     suspend fun isDailyCompleted(epochDay: Long): Boolean

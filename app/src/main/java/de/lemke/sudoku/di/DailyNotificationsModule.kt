@@ -22,10 +22,15 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.DefaultDailyNotifications
+import de.lemke.sudoku.data.TodaysDailyIntent
+import de.lemke.sudoku.ui.utils.DefaultTodaysDailyIntent
 
 @Module
 @InstallIn(SingletonComponent::class)
 interface DailyNotificationsModule {
     @Binds
     fun bindDailyNotifications(notifications: DefaultDailyNotifications): DailyNotifications
+
+    @Binds
+    fun bindTodaysDailyIntent(intent: DefaultTodaysDailyIntent): TodaysDailyIntent
 }

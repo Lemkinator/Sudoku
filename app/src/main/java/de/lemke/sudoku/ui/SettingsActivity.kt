@@ -23,7 +23,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
-import android.text.format.DateFormat
 import android.text.format.DateFormat.is24HourFormat
 import android.util.Log
 import android.view.View
@@ -52,10 +51,10 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySettingsBinding
 import dev.oneuiproject.oneui.ktx.addRelativeLinksCard
 import dev.oneuiproject.oneui.ktx.onNewValue
+import dev.oneuiproject.oneui.ktx.onNewValueConditional
 import dev.oneuiproject.oneui.widget.RelativeLink
-import java.util.Calendar
-import java.util.Calendar.HOUR_OF_DAY
-import java.util.Calendar.MINUTE
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import de.lemke.commonutils.R as commonutilsR
 
@@ -117,6 +116,11 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
 
+        override fun onResume() {
+            super.onResume()
+            findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")?.isChecked = viewModel.isDailyNotificationChecked
+        }
+
         private fun initPreferences() {
             initErrorLimitPreference()
             initDailyNotificationPreference()
@@ -134,12 +138,13 @@ class SettingsActivity : AppCompatActivity() {
 
         internal fun initDailyNotificationPreference() {
             findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")?.apply {
-                isChecked = viewModel.isDailyNotificationChecked
+                // The switch also shows off while the system blocks notifications, so it must not store what it shows.
+                isPersistent = false
                 setDailyNotificationPrefTime(viewModel.dailySudokuNotificationHour, viewModel.dailySudokuNotificationMinute)
-                onNewValue { applyDailyNotificationToggle(it) }
+                onNewValueConditional { applyDailyNotificationToggle(it) == DailyNotificationToggleResult.Applied }
                 onSingleLaunchClick {
-                    isChecked = true
                     if (applyDailyNotificationToggle(true) == DailyNotificationToggleResult.Applied) {
+                        isChecked = true
                         val dialog =
                             SeslTimePickerDialog(
                                 requireContext(),
@@ -192,16 +197,13 @@ class SettingsActivity : AppCompatActivity() {
             hourOfDay: Int,
             minute: Int,
         ) {
+            val from = LocalTime.of(hourOfDay, minute)
+            val formatter = DateTimeFormatter.ofPattern(if (is24HourFormat(requireContext())) "HH:mm" else "h:mm a")
             summary =
                 getString(
                     R.string.daily_sudoku_notification_channel_description_time,
-                    DateFormat.format(
-                        if (is24HourFormat(requireContext())) "HH:mm" else "h:mm a",
-                        Calendar.getInstance().apply {
-                            set(HOUR_OF_DAY, hourOfDay)
-                            set(MINUTE, minute)
-                        },
-                    ),
+                    from.format(formatter),
+                    from.plusHours(1).format(formatter),
                 )
         }
 
