@@ -82,7 +82,8 @@ private fun Notes.xyChain(
     val seen = mutableSetOf<Pair<Int, Int>>()
     var chains = listOf(Link(start, mask(start) - free, previous = null))
     while (chains.isNotEmpty()) {
-        chains = chains.flatMap { longer(pairs, it) }.filter { seen.add(it.cell to it.leaves) }
+        chains = chains.flatMap { longer(pairs, it) }.filter { it.cell to it.leaves !in seen }
+        chains.forEach { seen += it.cell to it.leaves }
         val removes =
             chains
                 .filter { it.leaves == free && it.length >= SHORTEST_XY_CHAIN }
