@@ -51,6 +51,7 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySettingsBinding
 import dev.oneuiproject.oneui.ktx.addRelativeLinksCard
 import dev.oneuiproject.oneui.ktx.onNewValue
+import dev.oneuiproject.oneui.ktx.onNewValueConditional
 import dev.oneuiproject.oneui.widget.RelativeLink
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -134,10 +135,10 @@ class SettingsActivity : AppCompatActivity() {
             findPreference<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")?.apply {
                 isChecked = viewModel.isDailyNotificationChecked
                 setDailyNotificationPrefTime(viewModel.dailySudokuNotificationHour, viewModel.dailySudokuNotificationMinute)
-                onNewValue { applyDailyNotificationToggle(it) }
+                onNewValueConditional { applyDailyNotificationToggle(it) == DailyNotificationToggleResult.Applied }
                 onSingleLaunchClick {
-                    isChecked = true
                     if (applyDailyNotificationToggle(true) == DailyNotificationToggleResult.Applied) {
+                        isChecked = true
                         val dialog =
                             SeslTimePickerDialog(
                                 requireContext(),

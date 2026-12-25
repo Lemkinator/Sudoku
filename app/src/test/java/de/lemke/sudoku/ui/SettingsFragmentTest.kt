@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.Manifest.permission.POST_NOTIFICATIONS
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context.NOTIFICATION_SERVICE
 import android.content.Intent
@@ -119,6 +120,12 @@ class SettingsFragmentTest {
     }
 
     private fun <T : Preference> SettingsActivity.SettingsFragment.pref(key: String): T = findPreference<T>(key).shouldNotBeNull()
+
+    /** TestSettingsModule keeps [userSettings] in its own file, while the app has one file for it and the preferences. */
+    private fun SettingsActivity.SettingsFragment.notificationPrefSharingTheAppStore(): SeslSwitchPreferenceScreen {
+        preferenceManager.preferenceDataStore = userSettings.preferenceDataStore()
+        return pref("dailySudokuNotificationEnabled")
+    }
 
     private fun assertSummary(
         timeFormat: String,
@@ -234,6 +241,38 @@ class SettingsFragmentTest {
             userSettings.dailySudokuNotificationMinute shouldBe 5
             pref.summary.toString() shouldContain "9:05"
             pref.summary.toString() shouldContain "10:05"
+        }
+    }
+
+    @Test
+    fun `a tap on the row of a switched off reminder arms the alarm and switches it on`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        launch { fragment ->
+            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+            shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+            val pref = fragment.notificationPrefSharingTheAppStore()
+            pref.onPreferenceClickListener?.onPreferenceClick(pref)
+            idleMainLooper()
+
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
+            pref.isChecked.shouldBeTrue()
+            userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the switch stays off while the system blocks notifications`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        launch { fragment ->
+            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+            shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+            shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+            val pref = fragment.notificationPrefSharingTheAppStore()
+            // What a tap on the switch does.
+            if (pref.callChangeListener(true)) pref.isChecked = true
+
+            pref.isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
         }
     }
 
