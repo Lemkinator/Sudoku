@@ -25,6 +25,7 @@ import android.os.Looper
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.descendants
+import androidx.lifecycle.Lifecycle
 import androidx.picker.app.SeslTimePickerDialog
 import androidx.preference.DropDownPreference
 import androidx.preference.Preference
@@ -44,6 +45,8 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.ReminderEvent
+import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import dev.oneuiproject.oneui.ktx.getRelativeLinksCard
 import dev.oneuiproject.oneui.widget.RelativeLinksCard
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -61,6 +64,7 @@ import io.mockk.verify
 import java.time.Duration
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.After
 import org.junit.Before
@@ -89,6 +93,9 @@ class SettingsFragmentTest {
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var updateDailyReminder: UpdateDailyReminderUseCase
 
     @Before
     fun setup() {
@@ -250,7 +257,7 @@ class SettingsFragmentTest {
         launch { fragment ->
             val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
             shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
-            val pref = fragment.notificationPrefSharingTheAppStore()
+            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
             pref.onPreferenceClickListener?.onPreferenceClick(pref)
             idleMainLooper()
 
@@ -267,11 +274,64 @@ class SettingsFragmentTest {
             val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
             shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
             shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
-            val pref = fragment.notificationPrefSharingTheAppStore()
+            val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
             // What a tap on the switch does.
             if (pref.callChangeListener(true)) pref.isChecked = true
 
             pref.isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `opening Settings while notifications are blocked keeps the reminder on`() {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+        launch { fragment ->
+            val notificationManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+            val pref = fragment.notificationPrefSharingTheAppStore()
+
+            notificationManager.setNotificationsEnabled(false)
+            fragment.initDailyNotificationPreference()
+
+            pref.isChecked.shouldBeFalse()
+            userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+            runBlocking { updateDailyReminder(ReminderEvent.ALARM) }
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
+
+            notificationManager.setNotificationsEnabled(true)
+            fragment.initDailyNotificationPreference()
+
+            pref.isChecked.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the switch shows on when the user returns after allowing notifications`() {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+        val notificationManager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        notificationManager.setNotificationsEnabled(false)
+        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+            idleMainLooper()
+            notificationManager.setNotificationsEnabled(true)
+
+            scenario.moveToState(Lifecycle.State.STARTED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                val fragment = activity.supportFragmentManager.findFragmentById(R.id.settings) as SettingsActivity.SettingsFragment
+                fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").isChecked.shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `a reminder the user switched off stays off`() {
+        userSettings.dailySudokuNotificationEnabled = false
+        shadowOf(ApplicationProvider.getApplicationContext<HiltTestApplication>()).grantPermissions(POST_NOTIFICATIONS)
+        launch { fragment ->
+            fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled").isChecked.shouldBeFalse()
             userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
         }
     }
