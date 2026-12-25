@@ -45,10 +45,13 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Calendar
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -84,9 +87,16 @@ class AlarmReceiverTest {
     private val notificationManager = shadowOf(context.getSystemService(NotificationManager::class.java))
     private val alarmManager = shadowOf(context.getSystemService(AlarmManager::class.java))
 
+    private val defaultTimeZone = TimeZone.getDefault()
+
     @Before
     fun setup() {
         shadowOf(context).grantPermissions(POST_NOTIFICATIONS)
+    }
+
+    @After
+    fun restoreTimeZone() {
+        TimeZone.setDefault(defaultTimeZone)
     }
 
     @Suppress("ExplicitCollectionElementAccessMethod")
@@ -127,6 +137,20 @@ class AlarmReceiverTest {
         runBlocking { graph.saveSudoku()(today) }
     }
 
+    /** Puts the local time between 12:00 and 13:00, whenever the test runs, so a reminder at 18:00 is still ahead. */
+    private fun assertOnlyArmsAheadOfTheReminder(action: String) {
+        val offset = ZoneOffset.ofHours(12 - Instant.now().atZone(ZoneOffset.UTC).hour)
+        TimeZone.setDefault(TimeZone.getTimeZone(offset))
+        graph.userSettings().dailySudokuNotificationEnabled = true
+        graph.userSettings().dailySudokuNotificationHour = 18
+        graph.userSettings().dailySudokuNotificationMinute = 0
+
+        broadcast(action)
+
+        notificationManager.allNotifications.shouldBeEmpty()
+        scheduledHourAndMinute() shouldBe (18 to 0)
+    }
+
     @Test
     fun `onReceive on the alarm sends the daily notification when today's sudoku is not completed`() {
         enableReminderAtMidnight()
@@ -157,6 +181,18 @@ class AlarmReceiverTest {
             scheduledHourAndMinute() shouldBe (0 to 0)
         }
     }
+
+    @Test
+    fun `onReceive after a boot arms the alarm and waits for a reminder time still ahead`() =
+        assertOnlyArmsAheadOfTheReminder(Intent.ACTION_BOOT_COMPLETED)
+
+    @Test
+    fun `onReceive after an update arms the alarm and waits for a reminder time still ahead`() =
+        assertOnlyArmsAheadOfTheReminder(Intent.ACTION_MY_PACKAGE_REPLACED)
+
+    @Test
+    fun `onReceive after a time zone change arms the alarm and waits for a reminder time still ahead`() =
+        assertOnlyArmsAheadOfTheReminder(Intent.ACTION_TIMEZONE_CHANGED)
 
     @Test
     fun `onReceive does not send a notification and cancels the alarm when disabled`() {
