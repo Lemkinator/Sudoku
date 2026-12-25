@@ -34,7 +34,7 @@ private class Example(
     val removes: Set<Candidate>,
 )
 
-private val TECHNIQUES =
+internal val TECHNIQUES =
     mapOf(
         "1" to Technique.FULL_HOUSE,
         "2" to Technique.BOX_SINGLE,

@@ -18,6 +18,7 @@ package de.lemke.sudoku.engine
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 
 /**
@@ -45,12 +46,31 @@ private class Symmetry(
         }
 }
 
+private fun transposed(board: List<Int>): List<Int> = List(board.size) { board[it % 9 * 9 + it / 9] }
+
 private const val PUZZLES = 200
 
 class SymmetryTest : ShouldSpec() {
     private val engine = SudokuEngine()
 
     init {
+        should("rate a 9x9 puzzle the same with relabelled, swapped, mirrored and transposed cells") {
+            val rules = Rules.boxes(3, 3)
+
+            (0L until PUZZLES).forEach { seed ->
+                val generated = engine.generate(rules, 24, seed)
+                val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                val moved = transposed(Symmetry(rules, 3, SplitMix64(seed)).apply(puzzle))
+
+                withClue("seed $seed") {
+                    val before = rate(rules, puzzle)
+                    val after = rate(rules, moved)
+                    after?.hardest shouldBe before?.hardest
+                    (after?.effort ?: 0.0) shouldBe ((before?.effort ?: 0.0) plusOrMinus 0.000001)
+                }
+            }
+        }
+
         listOf(Triple(2, 3, 12), Triple(3, 3, 30)).forEach { (boxRows, boxColumns, givens) ->
             val side = boxRows * boxColumns
             should("move the solution of a ${side}x$side puzzle along with its relabelled, swapped and mirrored cells") {

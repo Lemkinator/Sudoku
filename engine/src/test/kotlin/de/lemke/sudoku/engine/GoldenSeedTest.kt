@@ -19,7 +19,7 @@ package de.lemke.sudoku.engine
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
-private class Golden(
+internal class Golden(
     val boxRows: Int,
     val boxColumns: Int,
     val givens: Int,
@@ -28,7 +28,7 @@ private class Golden(
     val solution: String,
 )
 
-private val GOLDEN =
+internal val GOLDEN =
     listOf(
         Golden(
             2,

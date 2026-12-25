@@ -53,7 +53,7 @@ internal fun Notes.remotePairs(): List<Step> =
 
 /**
  * A chain of cells with two candidates, each linked to the next by a digit they share. If the first is not its free digit, the last is
- * it, so what sees both ends loses it. Each start cell and digit gives its shortest such chain.
+ * it, so what sees both ends loses it. Each start cell and digit gives what its shortest such chains remove together.
  */
 internal fun Notes.xyChains(): List<Step> =
     buildList {
@@ -80,19 +80,23 @@ private fun Notes.xyChain(
     free: Int,
 ): Step? {
     val seen = mutableSetOf<Pair<Int, Int>>()
-    val queue = ArrayDeque(listOf(Link(start, mask(start) - free, previous = null)))
-    while (queue.isNotEmpty()) {
-        val link = queue.removeFirst()
-        val longer =
-            rules.peers[link.cell]
-                .filter { it in pairs && mask(it) and link.leaves != 0 && it !in link }
-                .map { Link(it, mask(it) - link.leaves, link) }
-                .filter { seen.add(it.cell to it.leaves) }
-        longer
-            .filter { it.leaves == free && it.length >= SHORTEST_XY_CHAIN }
-            .firstNotNullOfOrNull { removalSeenByAll(Technique.XY_CHAIN, free, listOf(start, it.cell)) }
-            ?.let { return it }
-        queue += longer
+    var chains = listOf(Link(start, mask(start) - free, previous = null))
+    while (chains.isNotEmpty()) {
+        chains = chains.flatMap { longer(pairs, it) }.filter { seen.add(it.cell to it.leaves) }
+        val removes =
+            chains
+                .filter { it.leaves == free && it.length >= SHORTEST_XY_CHAIN }
+                .mapNotNull { removalSeenByAll(Technique.XY_CHAIN, free, listOf(start, it.cell)) }
+                .flatMap { it.removes }
+        if (removes.isNotEmpty()) return Step(Technique.XY_CHAIN, places = null, removes.toSet())
     }
     return null
 }
+
+private fun Notes.longer(
+    pairs: Set<Int>,
+    link: Link,
+): List<Link> =
+    rules.peers[link.cell]
+        .filter { it in pairs && mask(it) and link.leaves != 0 && it !in link }
+        .map { Link(it, mask(it) - link.leaves, link) }
