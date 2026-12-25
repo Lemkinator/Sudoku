@@ -29,6 +29,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -67,6 +68,24 @@ class InitDailySudokusUseCaseTest : ShouldSpec(
         }
 
         afterEach { saveScope.cancel() }
+
+        should("generates for the looked-up date when midnight passes before the generation") {
+            val instants = ArrayDeque(listOf(Instant.parse("2026-01-01T23:59:59.999Z"), Instant.parse("2026-01-02T00:00:00Z")))
+            val midnight =
+                object : Clock() {
+                    override fun getZone() = ZoneOffset.UTC
+
+                    override fun withZone(zone: ZoneId) = this
+
+                    override fun instant() = if (instants.size > 1) instants.removeFirst() else instants.first()
+                }
+            val dispatcher = UnconfinedTestDispatcher()
+            val generate = GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), midnight, dispatcher)
+
+            InitDailySudokusUseCase(sudokusRepository, queueSudokuSave, generate, midnight, dispatcher)()
+
+            sudokusRepository.saves.map { it.info.mode } shouldBe listOf(GameMode.Daily(date))
+        }
 
         should("generates and saves a new daily sudoku when none exists for the date") {
             useCase(date)
