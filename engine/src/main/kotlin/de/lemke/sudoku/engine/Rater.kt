@@ -19,7 +19,7 @@ package de.lemke.sudoku.engine
 /**
  * Solves [puzzle], which must have one solution, with the easiest steps there are, all of one technique at a time. A step counts its
  * cost divided by the number of places that offer it. Null if it needs more than [hardest]. [checkCancelled] runs before every
- * search for steps.
+ * search for steps. The steps hold only on a board that can still be solved: a wrong digit in [puzzle] breaks them.
  */
 internal fun rate(
     rules: Rules,

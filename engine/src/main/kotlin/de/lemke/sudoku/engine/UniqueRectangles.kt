@@ -32,9 +32,13 @@ private fun Notes.rectangles(): List<Rectangle> =
     buildList {
         forEachTwo(rows.size) { top, bottom ->
             forEachTwo(columns.size) { left, right ->
-                val corners = listOf(rows[top][left], rows[top][right], rows[bottom][left], rows[bottom][right])
-                val common = corners.fold(rules.allDigits) { shared, cell -> shared and mask(cell) }
-                if (common.countOneBits() >= 2 && boxes.count { box -> corners.any { it in box } } == 2) {
+                val topLeft = rows[top][left]
+                val topRight = rows[top][right]
+                val bottomLeft = rows[bottom][left]
+                val bottomRight = rows[bottom][right]
+                val common = mask(topLeft) and mask(topRight) and mask(bottomLeft) and mask(bottomRight)
+                if (common.countOneBits() >= 2 && spansTwoBoxes(topLeft, topRight, bottomLeft, bottomRight)) {
+                    val corners = listOf(topLeft, topRight, bottomLeft, bottomRight)
                     forEachTwo(rules.digits) { low, high ->
                         val pair = bit(low + 1) or bit(high + 1)
                         if (common and pair == pair) add(Rectangle(corners, pair))
@@ -43,6 +47,13 @@ private fun Notes.rectangles(): List<Rectangle> =
             }
         }
     }
+
+private fun Notes.spansTwoBoxes(
+    first: Int,
+    second: Int,
+    third: Int,
+    fourth: Int,
+): Boolean = (1 shl boxOf(first) or (1 shl boxOf(second)) or (1 shl boxOf(third)) or (1 shl boxOf(fourth))).countOneBits() == 2
 
 private inline fun forEachTwo(
     count: Int,
@@ -118,7 +129,7 @@ private fun Notes.lockedRectangle(
         pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (cellsWith(unit, locked).all { it in roof }) {
-                add(elimination(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked))
+                addAll(listOfNotNull(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked)))
             }
         }
     }
@@ -132,7 +143,7 @@ private fun Notes.diagonalRectangle(
         rectangle.pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (rectangle.corners.all { keepsToCorners(it, locked, rectangle.corners) }) {
-                add(elimination(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked))
+                addAll(listOfNotNull(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked)))
             }
         }
     }
@@ -159,7 +170,7 @@ internal fun Notes.hiddenRectangles(): List<Step> =
                     rectangle.pair.forEachBit { digit ->
                         val locked = 1 shl digit
                         if (keepsToCorners(across, locked, rectangle.corners)) {
-                            add(elimination(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked))
+                            addAll(listOfNotNull(removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked)))
                         }
                     }
                 }

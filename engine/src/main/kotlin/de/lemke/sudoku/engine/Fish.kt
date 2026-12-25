@@ -17,6 +17,8 @@
 package de.lemke.sudoku.engine
 
 /** In [size] lines a digit fits only in the same [size] crossing lines, so these lose it everywhere else. */
+private const val NO_BOX = -1
+
 internal fun Notes.fish(
     technique: Technique,
     size: Int,
@@ -52,18 +54,29 @@ internal fun Notes.finnedFish(
                 val open = base.indices.filter { places[it].countOneBits() in 2..size + finsPerLine }
                 choose(IntArray(open.size) { places[open[it]] }, size, limit = size + finsPerLine) { chosen, union ->
                     val used = chosen.map { open[it] }
-                    val crossings = mutableListOf<Int>()
-                    union.forEachBit { crossings += 1 shl it }
-                    choose(crossings.toIntArray(), size, limit = size) { _, covered ->
+                    forEachSubset(union, size) { covered ->
                         val box = finBox(base, used, places, covered)
-                        if (box != null) {
-                            removal(technique, outside(cover, covered, used).filter { it in box }, mask)?.let(::add)
+                        if (box != NO_BOX) {
+                            removal(technique, outside(cover, covered, used).filter { boxOf(it) == box }, mask)?.let(::add)
                         }
                     }
                 }
             }
         }
     }
+
+/** Calls [action] with every subset of the bits of [mask] that has [size] of them. */
+private inline fun forEachSubset(
+    mask: Int,
+    size: Int,
+    action: (Int) -> Unit,
+) {
+    var subset = mask
+    while (subset != 0) {
+        if (subset.countOneBits() == size) action(subset)
+        subset = subset - 1 and mask
+    }
+}
 
 /** The cells of the [cover] lines in [crossing] that lie in none of the [used] base lines. */
 private fun outside(
@@ -75,15 +88,20 @@ private fun outside(
         crossing.forEachBit { line -> cover[line].forEachIndexed { index, cell -> if (index !in used) add(cell) } }
     }
 
-/** The one box that holds every fin, null without fins, with fins in two boxes or with a base line that has only fins. */
+/** The one box that holds every fin, [NO_BOX] without fins, with fins in two boxes or with a base line that has only fins. */
 private fun Notes.finBox(
     base: List<IntArray>,
     used: List<Int>,
     places: IntArray,
     covered: Int,
-): IntArray? {
-    if (used.any { places[it] and covered == 0 }) return null
-    val fins = mutableListOf<Int>()
-    used.forEach { line -> (places[line] and covered.inv()).forEachBit { fins += base[line][it] } }
-    return boxes.firstOrNull { box -> fins.isNotEmpty() && fins.all { it in box } }
+): Int {
+    var box = NO_BOX
+    used.forEach { line ->
+        (places[line] and covered.inv()).forEachBit {
+            val found = boxOf(base[line][it])
+            if (box != NO_BOX && box != found) return NO_BOX
+            box = found
+        }
+    }
+    return if (used.any { places[it] and covered == 0 }) NO_BOX else box
 }

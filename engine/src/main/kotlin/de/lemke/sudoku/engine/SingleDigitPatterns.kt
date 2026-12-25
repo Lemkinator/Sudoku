@@ -43,8 +43,8 @@ internal fun Notes.kites(): List<Step> =
     buildList {
         rules.allDigits.forEachBit { digit ->
             val mask = 1 shl digit
-            val columnLinks = columns.map { cellsWith(it, mask) }.filter { it.size == 2 }
-            rows.map { cellsWith(it, mask) }.filter { it.size == 2 }.forEach { row ->
+            val columnLinks = links(mask, columns)
+            links(mask, rows).forEach { row ->
                 columnLinks.filter { column -> column.none { it in row } }.forEach { column -> addAll(kitesOf(mask, row, column)) }
             }
         }
@@ -52,13 +52,13 @@ internal fun Notes.kites(): List<Step> =
 
 private fun Notes.kitesOf(
     mask: Int,
-    row: List<Int>,
-    column: List<Int>,
+    row: IntArray,
+    column: IntArray,
 ): List<Step> =
     buildList {
         row.forEachIndexed { rowEnd, rowCell ->
             column.forEachIndexed { columnEnd, columnCell ->
-                if (boxes.any { rowCell in it && columnCell in it }) {
+                if (boxOf(rowCell) == boxOf(columnCell)) {
                     removalSeenByAll(Technique.TWO_STRING_KITE, mask, listOf(row[1 - rowEnd], column[1 - columnEnd]))?.let(::add)
                 }
             }
@@ -71,13 +71,19 @@ private fun Notes.kitesOf(
  */
 internal fun Notes.emptyRectangles(): List<Step> =
     buildList {
-        boxes.forEach { box ->
-            rules.allDigits.forEachBit { digit ->
-                val mask = 1 shl digit
+        rules.allDigits.forEachBit { digit ->
+            val mask = 1 shl digit
+            val rowLinks = links(mask, rows)
+            val columnLinks = links(mask, columns)
+            boxes.forEach { box ->
                 val places = cellsWith(box, mask)
-                box.map { it / rules.digits }.distinct().forEach { row ->
-                    box.map { it % rules.digits }.distinct().forEach { column ->
-                        if (formsCross(places, row, column)) addAll(emptyRectangleTargets(box, mask, row, column))
+                val placeColumns = places.map { it % rules.digits }.distinct()
+                places.map { it / rules.digits }.distinct().forEach { row ->
+                    placeColumns.forEach { column ->
+                        if (formsCross(places, row, column)) {
+                            val targets = emptyRectangleTargets(box, row, column, rowLinks, columnLinks)
+                            addAll(targets.mapNotNull { removal(Technique.EMPTY_RECTANGLE, listOf(it), mask) })
+                        }
                     }
                 }
             }
@@ -97,13 +103,14 @@ private fun Notes.formsCross(
 
 private fun Notes.emptyRectangleTargets(
     box: IntArray,
-    mask: Int,
     row: Int,
     column: Int,
-): List<Step> {
+    rowLinks: List<IntArray>,
+    columnLinks: List<IntArray>,
+): List<Int> {
     val width = rules.digits
     val fromRow =
-        columns.map { cellsWith(it, mask) }.filter { it.size == 2 }.flatMap { link ->
+        columnLinks.flatMap { link ->
             link
                 .indices
                 .filter { link[it] / width == row && link[it] !in box }
@@ -112,7 +119,7 @@ private fun Notes.emptyRectangleTargets(
                 .map { far -> far * width + column }
         }
     val fromColumn =
-        rows.map { cellsWith(it, mask) }.filter { it.size == 2 }.flatMap { link ->
+        rowLinks.flatMap { link ->
             link
                 .indices
                 .filter { link[it] % width == column && link[it] !in box }
@@ -120,7 +127,7 @@ private fun Notes.emptyRectangleTargets(
                 .filter { far -> box.none { it % width == far } }
                 .map { far -> row * width + far }
         }
-    return (fromRow + fromColumn).mapNotNull { removal(Technique.EMPTY_RECTANGLE, listOf(it), mask) }
+    return fromRow + fromColumn
 }
 
 /**

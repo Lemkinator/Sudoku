@@ -32,7 +32,7 @@ internal fun Notes.bugPlusOne(): List<Step> {
     val steps = mutableListOf<Step>()
     mask(odd).forEachBit { digit ->
         if (isGrave(odd, 1 shl digit)) {
-            steps.add(elimination(Technique.BUG_PLUS_ONE, listOf(odd), mask(odd) - (1 shl digit)))
+            steps.addAll(listOfNotNull(removal(Technique.BUG_PLUS_ONE, listOf(odd), mask(odd) - (1 shl digit))))
         }
     }
     return steps

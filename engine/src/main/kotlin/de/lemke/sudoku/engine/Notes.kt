@@ -46,6 +46,8 @@ internal class Notes(
     val columns: List<IntArray> = linesBy { it % rules.digits }
     val lines: List<IntArray> = rows + columns
     val boxes: List<IntArray> = units - lines.toSet()
+    private val boxOfCell =
+        IntArray(rules.cellCount).also { boxOfCell -> boxes.forEachIndexed { box, cells -> cells.forEach { boxOfCell[it] = box } } }
 
     val isComplete: Boolean get() = digits.none { it == 0 }
 
@@ -70,16 +72,22 @@ internal class Notes(
         return positions
     }
 
+    /** The index in [boxes] of the box of [cell]. */
+    fun boxOf(cell: Int): Int = boxOfCell[cell]
+
     /** Whether two cells share a unit. */
     fun sees(
         first: Int,
         second: Int,
-    ): Boolean = second in rules.peers[first]
+    ): Boolean = rules.sights[first][second]
 
     fun cellsWithCount(count: Int): List<Int> = candidates.indices.filter { candidates[it].countOneBits() == count }
 
-    /** The units with two places for a digit of [mask], each as those two cells. */
-    fun links(mask: Int): List<IntArray> = units.filter { positions(it, mask).countOneBits() == 2 }.map { cellsWith(it, mask).toIntArray() }
+    /** The units of [among] with two places for a digit of [mask], each as those two cells. */
+    fun links(
+        mask: Int,
+        among: List<IntArray> = units,
+    ): List<IntArray> = among.filter { positions(it, mask).countOneBits() == 2 }.map { cellsWith(it, mask).toIntArray() }
 
     /** The step that takes the digits of [mask] out of the cells that see all of [cells], null if none of them holds one. */
     fun removalSeenByAll(
@@ -93,14 +101,8 @@ internal class Notes(
         technique: Technique,
         cells: Iterable<Int>,
         mask: Int,
-    ): Step? = elimination(technique, cells, mask).takeIf { it.removes.isNotEmpty() }
-
-    /** [removal] for cells of which one is known to hold such a digit. */
-    fun elimination(
-        technique: Technique,
-        cells: Iterable<Int>,
-        mask: Int,
-    ): Step {
+    ): Step? {
+        if (cells.none { candidates[it] and mask != 0 }) return null
         val removes = mutableSetOf<Candidate>()
         cells.forEach { cell -> (candidates[cell] and mask).forEachBit { removes += Candidate(cell, it + 1) } }
         return Step(technique, places = null, removes)

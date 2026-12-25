@@ -48,6 +48,10 @@ class Rules(
                 .toIntArray()
         }
 
+    /** Whether two cells share a unit, as `sights[first][second]`. */
+    internal val sights: List<BooleanArray> =
+        peers.map { seen -> BooleanArray(cellCount).also { sight -> seen.forEach { sight[it] = true } } }
+
     internal val allDigits: Int = (1 shl digits) - 1
 
     companion object {
