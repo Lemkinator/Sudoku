@@ -20,6 +20,8 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private class Example(
@@ -41,8 +43,23 @@ private val TECHNIQUES =
         "7" to Technique.HIDDEN_PAIR,
         "8" to Technique.NAKED_TRIPLE,
         "9" to Technique.HIDDEN_TRIPLE,
+        "10" to Technique.X_WING,
+        "11" to Technique.SKYSCRAPER,
+        "12" to Technique.TWO_STRING_KITE,
+        "13" to Technique.XY_WING,
+        "14" to Technique.W_WING,
+        "15" to Technique.SWORDFISH,
         "17" to Technique.NAKED_QUAD,
         "18" to Technique.HIDDEN_QUAD,
+        "19" to Technique.XYZ_WING,
+        "20a" to Technique.SIMPLE_COLORING,
+        "20b" to Technique.SIMPLE_COLORING,
+        "21" to Technique.REMOTE_PAIRS,
+        "22" to Technique.EMPTY_RECTANGLE,
+        "26" to Technique.JELLYFISH,
+        "27a" to Technique.FINNED_FISH,
+        "27b" to Technique.FINNED_FISH,
+        "28" to Technique.XY_CHAIN,
     )
 
 private val RULES = Rules.boxes(3, 3)
@@ -64,12 +81,60 @@ private fun example(line: String): Example {
     return Example(number, board(puzzle), board(position), places, removes)
 }
 
+/** A board without givens whose named cells keep only the named digits. */
+private fun notesWith(vararg cells: Pair<String, String>): Notes {
+    val notes = Notes(RULES, List(81) { 0 })
+    cells.forEach { (name, kept) ->
+        val removes = (1..9).filter { it.digitToChar() !in kept }.map { Candidate(cell("$name:"), it) }.toSet()
+        notes.apply(Step(Technique.NAKED_SINGLE, places = null, removes))
+    }
+    return notes
+}
+
+private fun mirrored(cell: Int) = cell / 9 * 9 + 8 - cell % 9
+
+private fun transposed(cell: Int) = cell % 9 * 9 + cell / 9
+
 class StrategyExamplesTest : ShouldSpec() {
     init {
         val examples =
             checkNotNull(javaClass.getResourceAsStream("/strategy-examples.txt")).bufferedReader().use { reader ->
                 reader.readLines().map(::example)
             }
+
+        should("keep the 4 of r8c9 in example 27a, which does not see the fin") {
+            val notes = Notes(RULES, examples.single { it.number == "27a" }.position)
+
+            val removed = notes.steps(Technique.FINNED_FISH).flatMap { it.removes }
+
+            removed shouldNotContain Candidate(cell("r8c9"), 4)
+        }
+
+        listOf("mirrored" to ::mirrored, "transposed" to ::transposed).forEach { (name, move) ->
+            should("offer the $name step of example 14 on the $name board") {
+                val position = examples.single { it.number == "14" }.position
+                val moved = MutableList(81) { 0 }
+                position.forEachIndexed { cell, digit -> moved[move(cell)] = digit }
+
+                val steps = Notes(RULES, moved).steps(Technique.W_WING)
+
+                steps.map { it.removes } shouldContain setOf(Candidate(move(cell("r6c5")), 8))
+            }
+        }
+
+        should("offer no XY-Chain of three cells, which is an XY-Wing") {
+            val notes = notesWith("r5c1" to "19", "r5c5" to "12", "r1c5" to "29")
+
+            notes.steps(Technique.XY_WING).shouldNotBeEmpty()
+            notes.steps(Technique.XY_CHAIN).shouldBeEmpty()
+        }
+
+        should("offer no XY-Chain that visits a cell twice") {
+            // From r5c1 the 9 reaches r8c5 only around the loop r5c5, r4c4, r1c4, r1c5 and through r5c5 a second time.
+            val notes = notesWith("r5c1" to "19", "r5c5" to "12", "r4c4" to "23", "r1c4" to "34", "r1c5" to "24", "r8c5" to "19")
+
+            notes.steps(Technique.XY_CHAIN).shouldBeEmpty()
+        }
 
         examples.forEach { example ->
             val technique = TECHNIQUES.getValue(example.number)

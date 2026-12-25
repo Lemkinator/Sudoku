@@ -39,9 +39,11 @@ internal class Notes(
         }
 
     /** The units that hold every digit, told apart by the cells they share with the grid. */
-    val units: List<IntArray> = rules.units.filter { it.size == rules.digits }.map { it.toIntArray() }
-    private val rows = units.filter { unit -> unit.all { it / rules.digits == unit[0] / rules.digits } }
-    private val columns = units.filter { unit -> unit.all { it % rules.digits == unit[0] % rules.digits } }
+    val units: List<IntArray> = rules.units.filter { it.size == rules.digits }.map { unit -> unit.sorted().toIntArray() }
+
+    /** Row `i` holds the cells of row `i` from left to right, column `j` those of column `j` from the top. */
+    val rows: List<IntArray> = linesBy { it / rules.digits }
+    val columns: List<IntArray> = linesBy { it % rules.digits }
     val lines: List<IntArray> = rows + columns
     val boxes: List<IntArray> = units - lines.toSet()
 
@@ -68,6 +70,24 @@ internal class Notes(
         return positions
     }
 
+    /** Whether two cells share a unit. */
+    fun sees(
+        first: Int,
+        second: Int,
+    ): Boolean = second in rules.peers[first]
+
+    fun cellsWithCount(count: Int): List<Int> = candidates.indices.filter { candidates[it].countOneBits() == count }
+
+    /** The units with two places for a digit of [mask], each as those two cells. */
+    fun links(mask: Int): List<IntArray> = units.filter { positions(it, mask).countOneBits() == 2 }.map { cellsWith(it, mask).toIntArray() }
+
+    /** The step that takes the digits of [mask] out of the cells that see all of [cells], null if none of them holds one. */
+    fun removalSeenByAll(
+        technique: Technique,
+        mask: Int,
+        cells: List<Int>,
+    ): Step? = removal(technique, rules.peers[cells[0]].filter { cell -> cells.all { it == cells[0] || sees(it, cell) } }, mask)
+
     /** The step that takes the digits of [mask] out of [cells], null if none of them holds one. */
     fun removal(
         technique: Technique,
@@ -87,6 +107,9 @@ internal class Notes(
         step.places?.let { (cell, digit) -> if (digits[cell] == 0) place(cell, digit) }
         step.removes.forEach { (cell, digit) -> candidates[cell] = candidates[cell] and bit(digit).inv() }
     }
+
+    private fun linesBy(index: (Int) -> Int): List<IntArray> =
+        units.filter { unit -> unit.all { index(it) == index(unit[0]) } }.sortedBy { index(it[0]) }
 
     private fun place(
         cell: Int,
@@ -109,8 +132,21 @@ internal class Notes(
             Technique.HIDDEN_PAIR -> hiddenSets(technique, PAIR)
             Technique.NAKED_TRIPLE -> nakedSets(technique, TRIPLE)
             Technique.HIDDEN_TRIPLE -> hiddenSets(technique, TRIPLE)
+            Technique.X_WING -> fish(technique, PAIR)
+            Technique.SKYSCRAPER -> skyscrapers()
+            Technique.TWO_STRING_KITE -> kites()
+            Technique.XY_WING -> xyWings(technique, pivotSize = PAIR)
+            Technique.W_WING -> wWings()
+            Technique.SWORDFISH -> fish(technique, TRIPLE)
             Technique.NAKED_QUAD -> nakedSets(technique, QUAD)
             Technique.HIDDEN_QUAD -> hiddenSets(technique, QUAD)
+            Technique.XYZ_WING -> xyWings(technique, pivotSize = TRIPLE)
+            Technique.SIMPLE_COLORING -> simpleColoring()
+            Technique.REMOTE_PAIRS -> remotePairs()
+            Technique.EMPTY_RECTANGLE -> emptyRectangles()
+            Technique.JELLYFISH -> fish(technique, QUAD)
+            Technique.FINNED_FISH -> finnedFish(technique, PAIR) + finnedFish(technique, TRIPLE)
+            Technique.XY_CHAIN -> xyChains()
         }
 }
 
