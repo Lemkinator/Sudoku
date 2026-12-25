@@ -28,10 +28,8 @@ internal fun Notes.fish(
                 val places = IntArray(base.size) { positions(base[it], mask) }
                 val open = base.indices.filter { places[it].countOneBits() in 2..size }
                 choose(IntArray(open.size) { places[open[it]] }, size, limit = size) { chosen, crossing ->
-                    if (crossing.countOneBits() == size) {
-                        val used = chosen.map { open[it] }
-                        removal(technique, outside(cover, crossing, used), mask)?.let(::add)
-                    }
+                    val used = chosen.map { open[it] }
+                    removal(technique, outside(cover, crossing, used), mask)?.let(::add)
                 }
             }
         }

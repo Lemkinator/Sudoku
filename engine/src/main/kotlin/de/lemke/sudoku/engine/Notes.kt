@@ -93,18 +93,24 @@ internal class Notes(
         technique: Technique,
         cells: Iterable<Int>,
         mask: Int,
-    ): Step? {
+    ): Step? = elimination(technique, cells, mask).takeIf { it.removes.isNotEmpty() }
+
+    /** [removal] for cells of which one is known to hold such a digit. */
+    fun elimination(
+        technique: Technique,
+        cells: Iterable<Int>,
+        mask: Int,
+    ): Step {
         val removes = mutableSetOf<Candidate>()
         cells.forEach { cell -> (candidates[cell] and mask).forEachBit { removes += Candidate(cell, it + 1) } }
-        return if (removes.isEmpty()) null else Step(technique, places = null, removes)
+        return Step(technique, places = null, removes)
     }
 
     /** Every step that [technique] offers now. Patterns with the same effect are one step. */
     fun steps(technique: Technique): List<Step> = find(technique).distinctBy { it.places to it.removes }
 
-    /** A filled cell ignores a step that places a digit in it. */
     fun apply(step: Step) {
-        step.places?.let { (cell, digit) -> if (digits[cell] == 0) place(cell, digit) }
+        step.places?.let { (cell, digit) -> place(cell, digit) }
         step.removes.forEach { (cell, digit) -> candidates[cell] = candidates[cell] and bit(digit).inv() }
     }
 

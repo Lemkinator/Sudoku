@@ -102,10 +102,8 @@ private fun Notes.virtualNakedSets(
         val masks = IntArray(open.size) { mask(open[it]) }
         for (size in 1..MOST_NAKED_SET_CELLS) {
             choose(masks, size, limit = size + 1, base = extras) { chosen, digits ->
-                if (digits.countOneBits() == size + 1) {
-                    val set = chosen.map { open[it] }
-                    removal(Technique.UNIQUE_RECTANGLES_2_TO_6, open.filter { it !in set }, digits)?.let(::add)
-                }
+                val set = chosen.map { open[it] }
+                removal(Technique.UNIQUE_RECTANGLES_2_TO_6, open.filter { it !in set }, digits)?.let(::add)
             }
         }
     }
@@ -120,7 +118,7 @@ private fun Notes.lockedRectangle(
         pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (cellsWith(unit, locked).all { it in roof }) {
-                removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked)?.let(::add)
+                add(elimination(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked))
             }
         }
     }
@@ -134,7 +132,7 @@ private fun Notes.diagonalRectangle(
         rectangle.pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (rectangle.corners.all { keepsToCorners(it, locked, rectangle.corners) }) {
-                removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked)?.let(::add)
+                add(elimination(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked))
             }
         }
     }
@@ -161,7 +159,7 @@ internal fun Notes.hiddenRectangles(): List<Step> =
                     rectangle.pair.forEachBit { digit ->
                         val locked = 1 shl digit
                         if (keepsToCorners(across, locked, rectangle.corners)) {
-                            removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked)?.let(::add)
+                            add(elimination(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked))
                         }
                     }
                 }

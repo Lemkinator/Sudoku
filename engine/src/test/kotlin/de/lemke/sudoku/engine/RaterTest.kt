@@ -129,6 +129,15 @@ class RaterTest : ShouldSpec() {
             rate(nine, golden.puzzleDigits(), hardest = Technique.CLAIMING).shouldBeNull()
         }
 
+        should("leave a unit with fewer cells than digits out of the singles") {
+            val square = Rules(2, 4, listOf(listOf(0, 1), listOf(2, 3), listOf(0, 2), listOf(1, 3), listOf(1)))
+
+            val rating = rate(square, listOf(1, 0, 0, 0)).shouldNotBeNull()
+
+            rating.hardest shouldBe Technique.FULL_HOUSE
+            rating.effort shouldBe (2.5 plusOrMinus 0.001)
+        }
+
         should("pass on what the cancellation check throws") {
             val golden = GOLDEN.single { it.boxRows == 3 && it.seed == 1L }
             val cancelled = IllegalStateException("cancelled")

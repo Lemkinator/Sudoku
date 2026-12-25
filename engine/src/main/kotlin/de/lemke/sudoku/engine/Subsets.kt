@@ -25,10 +25,8 @@ internal fun Notes.nakedSets(
         units.forEach { unit ->
             val open = unit.filter { mask(it).countOneBits() in 2..size }
             choose(IntArray(open.size) { mask(open[it]) }, size, limit = size) { chosen, digits ->
-                if (digits.countOneBits() == size) {
-                    val set = chosen.map { open[it] }
-                    removal(technique, unit.filter { it !in set }, digits)?.let(::add)
-                }
+                val set = chosen.map { open[it] }
+                removal(technique, unit.filter { it !in set }, digits)?.let(::add)
             }
         }
     }
@@ -42,10 +40,8 @@ internal fun Notes.hiddenSets(
         units.forEach { unit ->
             val digits = (0 until rules.digits).filter { positions(unit, 1 shl it).countOneBits() in 2..size }
             choose(IntArray(digits.size) { positions(unit, 1 shl digits[it]) }, size, limit = size) { chosen, places ->
-                if (places.countOneBits() == size) {
-                    val kept = chosen.fold(0) { mask, index -> mask or (1 shl digits[index]) }
-                    removal(technique, unit.filterIndexed { index, _ -> places and (1 shl index) != 0 }, kept.inv())?.let(::add)
-                }
+                val kept = chosen.fold(0) { mask, index -> mask or (1 shl digits[index]) }
+                removal(technique, unit.filterIndexed { index, _ -> places and (1 shl index) != 0 }, kept.inv())?.let(::add)
             }
         }
     }
