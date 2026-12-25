@@ -304,6 +304,7 @@ class SettingsFragmentTest {
             idleMainLooper()
 
             pref.isChecked.shouldBeTrue()
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
         }
 
     @Test
