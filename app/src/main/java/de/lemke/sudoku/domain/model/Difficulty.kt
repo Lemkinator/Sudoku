@@ -21,30 +21,18 @@ import de.lemke.sudoku.R
 
 enum class Difficulty(
     val code: Int,
-    private val givensFour: Int,
-    private val givensNine: Int,
-    private val givensSixteen: Int,
 ) {
-    VERY_EASY(code = 0, givensFour = 10, givensNine = 50, givensSixteen = 196),
-    EASY(code = 1, givensFour = 9, givensNine = 40, givensSixteen = 176),
-    MEDIUM(code = 2, givensFour = 7, givensNine = 35, givensSixteen = 156),
-    HARD(code = 3, givensFour = 6, givensNine = 30, givensSixteen = 136),
-    EXPERT(code = 4, givensFour = 4, givensNine = 23, givensSixteen = 116),
+    VERY_EASY(code = 0),
+    EASY(code = 1),
+    MEDIUM(code = 2),
+    HARD(code = 3),
+    EXPERT(code = 4),
     ;
 
     // Entry order is the index into R.array.difficulty and the difficulty seekbar progress.
     val value: Int get() = ordinal
 
     fun getLocalString(resources: Resources): String = resources.getStringArray(R.array.difficulty)[this.ordinal]
-
-    fun numbersToRemove(size: SudokuSize): Int = size.cellCount - givenNumbers(size)
-
-    private fun givenNumbers(size: SudokuSize): Int =
-        when (size) {
-            SudokuSize.FOUR -> givensFour
-            SudokuSize.NINE -> givensNine
-            SudokuSize.SIXTEEN -> givensSixteen
-        }
 
     companion object {
         fun fromInt(value: Int?): Difficulty = entries.getOrNull(value ?: -1) ?: MEDIUM

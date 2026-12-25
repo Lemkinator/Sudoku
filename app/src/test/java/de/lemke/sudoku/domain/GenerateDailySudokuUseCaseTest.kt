@@ -45,5 +45,16 @@ class GenerateDailySudokuUseCaseTest : ShouldSpec(
             sudoku.info.created shouldBe LocalDateTime.ofInstant(fixedInstant, ZoneOffset.UTC)
             sudoku.info.difficulty shouldBeIn listOf(Difficulty.VERY_EASY, Difficulty.EASY, Difficulty.MEDIUM, Difficulty.HARD)
         }
+
+        should("store the difficulty of the puzzle and keep the given date") {
+            // A daily never wants Expert, so only the puzzle can bring it in.
+            val expert = PuzzleGenerator { size, _ -> TestPuzzleGenerator().generate(size, Difficulty.EXPERT) }
+            val generate = GenerateDailySudokuUseCase(GenerateFieldsUseCase(dispatcher, expert), clock, dispatcher)
+
+            val sudoku = generate(LocalDate.of(2026, 2, 14), SudokuSize.NINE)
+
+            sudoku.info.difficulty shouldBe Difficulty.EXPERT
+            sudoku.info.mode shouldBe GameMode.Daily(LocalDate.of(2026, 2, 14))
+        }
     },
 )

@@ -19,6 +19,9 @@ package de.lemke.sudoku.domain
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.engine.LEVELS_16X16
+import de.lemke.sudoku.engine.LEVELS_4X4
+import de.lemke.sudoku.engine.LEVELS_9X9
 import de.lemke.sudoku.engine.Rules
 import de.lemke.sudoku.engine.SudokuEngine
 import javax.inject.Inject
@@ -36,11 +39,17 @@ class EnginePuzzleGenerator internal constructor(
     override suspend fun generate(
         size: SudokuSize,
         difficulty: Difficulty,
-    ): Board {
+    ): Puzzle {
         val context = currentCoroutineContext()
         val rules = Rules.boxes(size.blockSize, size.blockSize)
-        val wantedGivens = size.cellCount - difficulty.numbersToRemove(size)
-        val generated = engine.generate(rules, wantedGivens, nextSeed()) { context.ensureActive() }
-        return Board.of(size, generated.solution, generated.givens)
+        val levels =
+            when (size) {
+                SudokuSize.FOUR -> LEVELS_4X4
+                SudokuSize.NINE -> LEVELS_9X9
+                SudokuSize.SIXTEEN -> LEVELS_16X16
+            }
+        val leveled = engine.generate(rules, levels, difficulty.ordinal, nextSeed()) { context.ensureActive() }
+        val board = Board.of(size, leveled.puzzle.solution, leveled.puzzle.givens)
+        return Puzzle(board, Difficulty.entries[leveled.level])
     }
 }

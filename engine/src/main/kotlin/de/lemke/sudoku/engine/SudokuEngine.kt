@@ -34,7 +34,7 @@ class SudokuEngine internal constructor(
      * Makes a puzzle with one solution. It aims for [givens] clues and can end with more. The same [seed] gives the same puzzle on every
      * device. [checkCancelled] runs at every search state and before every clue removal; what it throws leaves this call.
      */
-    fun generate(
+    internal fun generate(
         rules: Rules,
         givens: Int,
         seed: Long,
