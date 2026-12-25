@@ -179,8 +179,17 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `onNotificationPermissionResult disables the notification when not granted`() {
+    fun `a denied permission request leaves a switched on reminder on and its alarm armed`() {
+        userSettings.dailySudokuNotificationEnabled = true
         dailyNotifications.schedule(Instant.parse("2026-06-20T00:00:00Z"))
+        viewModel.onNotificationPermissionResult(false)
+        userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
+        dailyNotifications.scheduledAt shouldBe Instant.parse("2026-06-20T00:00:00Z")
+    }
+
+    @Test
+    fun `a denied permission request leaves a switched off reminder off and arms nothing`() {
+        userSettings.dailySudokuNotificationEnabled = false
         viewModel.onNotificationPermissionResult(false)
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
         dailyNotifications.scheduledAt.shouldBeNull()

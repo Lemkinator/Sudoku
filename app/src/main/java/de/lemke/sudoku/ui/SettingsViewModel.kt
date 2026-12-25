@@ -75,7 +75,9 @@ class SettingsViewModel @Inject constructor(
             }
         }
 
-    fun onNotificationPermissionResult(isGranted: Boolean) = setDailySudokuNotification(isGranted)
+    fun onNotificationPermissionResult(isGranted: Boolean) {
+        if (isGranted) setDailySudokuNotification(true)
+    }
 
     fun onDailyNotificationTimeSelected(
         hourOfDay: Int,
