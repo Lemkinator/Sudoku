@@ -18,7 +18,6 @@ package de.lemke.sudoku.ui
 
 import android.annotation.SuppressLint
 import android.content.DialogInterface.BUTTON_POSITIVE
-import android.content.res.ColorStateList
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -74,7 +73,6 @@ import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.ktx.setOnClickListenerWithProgress
 import javax.inject.Inject
 import kotlinx.coroutines.launch
-import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 import dev.oneuiproject.oneui.R as oneuiR
 import dev.oneuiproject.oneui.design.R as designR
@@ -117,9 +115,6 @@ class SudokuActivity : AppCompatActivity() {
     private val gameEnded get() = playing?.ended == true
     private var renderedMenuState: Pair<Boolean, Phase>? = null
     private val accelerateDecelerateInterpolator = AccelerateDecelerateInterpolator()
-
-    internal val colorPrimary get() = ColorStateList.valueOf(getColor(R.color.primary_color_themed))
-    internal val transparent get() = ColorStateList.valueOf(getColor(android.R.color.transparent))
 
     @Inject
     lateinit var userSettings: UserSettings
@@ -458,24 +453,13 @@ class SudokuActivity : AppCompatActivity() {
     ) {
         sudokuButtons.forEachIndexed { index, button ->
             val digit = index + 1
-            button.backgroundTintList = tintOf(input.selection == Selection.Digit(digit))
+            button.isSelected = input.selection == Selection.Digit(digit)
             button.isEnabled = digit !in completedDigits
-            button.setTextColor(
-                getColor(
-                    if (digit in completedDigits) {
-                        commonutilsAndroidR.color.commonutils_secondary_text_icon_color
-                    } else {
-                        commonutilsR.color.commonutils_primary_text_icon_color
-                    },
-                ),
-            )
         }
-        binding.deleteButton.backgroundTintList = tintOf(input.selection == Selection.Delete)
-        binding.hintButton.backgroundTintList = tintOf(input.selection == Selection.Hint)
-        binding.noteButton.backgroundTintList = tintOf(input.notesMode)
+        binding.deleteButton.isSelected = input.selection == Selection.Delete
+        binding.hintButton.isSelected = input.selection == Selection.Hint
+        binding.noteButton.isSelected = input.notesMode
     }
-
-    private fun tintOf(selected: Boolean) = if (selected) colorPrimary else transparent
 
     private fun refreshHintButton(info: GameInfo) {
         binding.hintButton.isVisible = info.isHintAvailable

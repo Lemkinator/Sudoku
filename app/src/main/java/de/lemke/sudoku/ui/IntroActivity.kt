@@ -20,11 +20,9 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.DialogInterface.BUTTON_NEGATIVE
-import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
-import android.util.TypedValue
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -86,8 +84,6 @@ class IntroActivity : AppCompatActivity() {
     private var demo = IntroDemo()
     private val tutorial = tutorialSudoku()
     private val tutorialBoard: Board get() = tutorial.board
-    private val colorPrimary: Int
-        get() = TypedValue().also { theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, it, true) }.data
     internal val viewModel: IntroViewModel by viewModels()
 
     private val sudokuButtons: List<AppCompatButton>
@@ -175,13 +171,11 @@ class IntroActivity : AppCompatActivity() {
     }
 
     private fun renderControls(input: BoardInput) {
-        sudokuButtons.forEachIndexed { index, button -> button.backgroundTintList = tintOf(input.selection == Selection.Digit(index + 1)) }
-        binding.deleteButton.backgroundTintList = tintOf(input.selection == Selection.Delete)
-        binding.hintButton.backgroundTintList = tintOf(input.selection == Selection.Hint)
-        binding.noteButton.backgroundTintList = tintOf(input.notesMode)
+        sudokuButtons.forEachIndexed { index, button -> button.isSelected = input.selection == Selection.Digit(index + 1) }
+        binding.deleteButton.isSelected = input.selection == Selection.Delete
+        binding.hintButton.isSelected = input.selection == Selection.Hint
+        binding.noteButton.isSelected = input.notesMode
     }
-
-    private fun tintOf(selected: Boolean) = ColorStateList.valueOf(if (selected) colorPrimary else getColor(android.R.color.transparent))
 
     private fun showDemo(demo: IntroDemo) {
         this.demo = demo

@@ -14,9 +14,13 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<resources>
-    <color name="primary_color">#CF7200</color>
-    <color name="primary_color_themed">@color/primary_color</color>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="primary_color">#BF5B36</color>
+    <color name="primary_color_default">#BF5B36</color>
+    <!-- No night value: Android skips a palette overlay value that fits the configuration worse than the app's own. -->
+    <color name="primary_color_themed">@color/primary_color_default</color>
+    <color name="on_primary_color">#010102</color>
+    <color name="oui_des_btn_contained_primary_text" tools:ignore="UnusedResources">@color/on_primary_color</color>
 
     <color name="field_userinput_text_color">@color/commonutils_primary_text_icon_color</color>
     <color name="field_given_text_color">@color/primary_color_themed</color>
