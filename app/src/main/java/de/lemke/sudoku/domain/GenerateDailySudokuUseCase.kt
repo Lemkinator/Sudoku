@@ -24,6 +24,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import java.time.Clock
+import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -34,7 +35,10 @@ class GenerateDailySudokuUseCase @Inject constructor(
     private val clock: Clock,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(size: SudokuSize = SudokuSize.NINE): Sudoku =
+    suspend operator fun invoke(
+        date: LocalDate,
+        size: SudokuSize = SudokuSize.NINE,
+    ): Sudoku =
         withContext(defaultDispatcher) {
             val randomDifficulty =
                 listOf(
@@ -50,17 +54,18 @@ class GenerateDailySudokuUseCase @Inject constructor(
                     Difficulty.HARD,
                 ).random()
             val now = LocalDateTime.now(clock)
+            val puzzle = generateFields(size, randomDifficulty)
             return@withContext Sudoku(
                 info =
                     GameInfo(
                         id = SudokuId.generate(),
                         size = size,
-                        difficulty = randomDifficulty,
-                        mode = GameMode.Daily(now.toLocalDate()),
+                        difficulty = puzzle.difficulty,
+                        mode = GameMode.Daily(date),
                         created = now,
                         updated = now,
                     ),
-                board = generateFields(size, randomDifficulty),
+                board = puzzle.board,
             )
         }
 }

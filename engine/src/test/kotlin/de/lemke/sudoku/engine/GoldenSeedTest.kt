@@ -19,16 +19,23 @@ package de.lemke.sudoku.engine
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
-private class Golden(
+internal data class Golden(
     val boxRows: Int,
     val boxColumns: Int,
     val givens: Int,
     val seed: Long,
     val puzzle: String,
     val solution: String,
+    val rated: Rated? = null,
 )
 
-private val GOLDEN =
+/** The rating of a golden puzzle, without a hardest step if it needs more than all of them. */
+internal class Rated(
+    val hardest: Technique?,
+    val effort: Double = 0.0,
+)
+
+internal val GOLDEN =
     listOf(
         Golden(
             2,
@@ -37,6 +44,7 @@ private val GOLDEN =
             1,
             "0000031001023000",
             "1423231441323241",
+            rated = Rated(Technique.BOX_SINGLE, 6.6167),
         ),
         Golden(
             2,
@@ -45,6 +53,7 @@ private val GOLDEN =
             2,
             "0340040000010000",
             "1342241342313124",
+            rated = Rated(Technique.BOX_SINGLE, 8.8333),
         ),
         Golden(
             2,
@@ -61,6 +70,7 @@ private val GOLDEN =
             1,
             "001000625000000506500304030002004000",
             "341265625143413526562314136452254631",
+            rated = Rated(Technique.BOX_SINGLE, 15.0333),
         ),
         Golden(
             2,
@@ -69,6 +79,7 @@ private val GOLDEN =
             2,
             "200000301602000030000200006005003106",
             "265413341652612534534261126345453126",
+            rated = Rated(Technique.BOX_SINGLE, 15.5833),
         ),
         Golden(
             2,
@@ -77,6 +88,7 @@ private val GOLDEN =
             3,
             "000040060002302560000120000250600000",
             "231645564312312564456123143256625431",
+            rated = Rated(Technique.BOX_SINGLE, 15.2333),
         ),
         Golden(
             3,
@@ -85,6 +97,7 @@ private val GOLDEN =
             1,
             "080067020004090000300000780608500000090000030451009000006000041007004000000000006",
             "189367524274895613365142789638571492792486135451239867826753941917624358543918276",
+            rated = Rated(Technique.XY_WING, 74.2500),
         ),
         Golden(
             3,
@@ -93,6 +106,7 @@ private val GOLDEN =
             2,
             "100000097000040600000600508630010000050000800004000015000270000000506900005000204",
             "126358497583749621947621538639815742251437869874962315398274156412586973765193284",
+            rated = Rated(Technique.LINE_SINGLE, 41.9500),
         ),
         Golden(
             3,
@@ -101,6 +115,7 @@ private val GOLDEN =
             3,
             "010000500005000047800900006254030700300040000070200000080007100000000000000396250",
             "416873592935162847827954316254639781368741925179285634583427169692518473741396258",
+            rated = Rated(Technique.W_WING, 110.5833),
         ),
         Golden(
             4,
@@ -115,6 +130,7 @@ private val GOLDEN =
                 "6AEF412BC8597G3DBGD1AC87E346529F89273D5EABGF4C61C4539F6G71D2EB8A" +
                 "3BF21A9D85E7C64GA7GDC3B21F6495E8456CFGE8B92D1A731E8965743CAGDFB2" +
                 "EFBA56GC948123D7219GD73A56BEF8C45346821FGD7CBEA9DC78EB49F23AG156",
+            rated = Rated(Technique.XY_CHAIN, 213.9071),
         ),
         Golden(
             4,
@@ -129,6 +145,7 @@ private val GOLDEN =
                 "BEG2C8A6D43571F98C7A3BG9F612DE5434D15F27G9BE8CA66F5941DECA87GB32" +
                 "21A47G683DCFB9E59736FECDB5A4182GF8E5231B9G76A4DCGDBC945A12E8637F" +
                 "456BGAF3879DE2C1E398D67521GC4FBA72CFB9415E6A3G8DAG1D82EC4BF35697",
+            rated = Rated(Technique.NAKED_SINGLE, 128.4385),
         ),
         Golden(
             4,
@@ -143,6 +160,7 @@ private val GOLDEN =
                 "AE6GF1BD542C8973FCD8A467E9B315G21B53C982GFA7DE647942G53E168DCABF" +
                 "4D192FGA6CEB5387G6CE7391F548AB2D5F8BD6E4A732G19C23A758CB9D1GF4E6" +
                 "B4G6127C38D9EFA5852D4GF6BACE973197F1EDA32G65BC483AEC9B58417F26DG",
+            rated = Rated(hardest = null),
         ),
     )
 
@@ -158,7 +176,7 @@ class GoldenSeedTest : ShouldSpec() {
                 val generated = SudokuEngine().generate(Rules.boxes(golden.boxRows, golden.boxColumns), golden.givens, golden.seed)
 
                 generated.solution shouldBe golden.solution.cells()
-                generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 } shouldBe golden.puzzle.cells()
+                generated.puzzleDigits() shouldBe golden.puzzle.cells()
             }
         }
 

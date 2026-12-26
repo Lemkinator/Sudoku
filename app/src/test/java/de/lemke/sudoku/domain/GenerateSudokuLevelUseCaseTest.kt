@@ -55,5 +55,15 @@ class GenerateSudokuLevelUseCaseTest : ShouldSpec(
                 sudoku.info.mode shouldBe GameMode.Level(level)
             }
         }
+
+        should("store the difficulty of the puzzle and keep the wanted level") {
+            val medium = PuzzleGenerator { size, _ -> TestPuzzleGenerator().generate(size, MEDIUM) }
+            val wantingExpert = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, medium), dispatcher)
+
+            val sudoku = wantingExpert(SudokuSize.NINE, 501)
+
+            sudoku.info.difficulty shouldBe MEDIUM
+            sudoku.info.mode shouldBe GameMode.Level(501)
+        }
     },
 )

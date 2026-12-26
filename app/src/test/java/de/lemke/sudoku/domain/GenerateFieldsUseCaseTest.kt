@@ -40,16 +40,16 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
             SudokuSize.SIXTEEN to 256,
         ).forEach { (size, fieldCount) ->
             should("generate a $size grid with its field count") {
-                val board = useCase(size, Difficulty.MEDIUM)
+                val board = useCase(size, Difficulty.MEDIUM).board
                 board.size shouldBe size
                 board.cells shouldHaveSize fieldCount
             }
         }
 
         should("generate the puzzle of the requested difficulty") {
-            val board = useCase(SudokuSize.NINE, Difficulty.HARD)
+            val board = useCase(SudokuSize.NINE, Difficulty.HARD).board
             board.cells.count { it.value == null } shouldBe 51
-            board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.HARD)
+            board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.HARD).board
         }
 
         should("run the generator on the passed dispatcher") {
@@ -67,7 +67,7 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
                 dispatcher.scheduler.advanceUntilIdle()
 
                 calls shouldBe 1
-                board.await().size shouldBe SudokuSize.FOUR
+                board.await().board.size shouldBe SudokuSize.FOUR
             }
         }
 

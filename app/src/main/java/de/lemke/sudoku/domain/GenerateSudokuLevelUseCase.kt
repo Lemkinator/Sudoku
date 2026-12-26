@@ -46,17 +46,18 @@ class GenerateSudokuLevelUseCase @Inject constructor(
                     else -> Difficulty.EXPERT
                 }
             val now = LocalDateTime.now()
+            val puzzle = generateFields(size, difficulty)
             return@withContext Sudoku(
                 info =
                     GameInfo(
                         id = SudokuId.generate(),
                         size = size,
-                        difficulty = difficulty,
+                        difficulty = puzzle.difficulty,
                         mode = GameMode.Level(level),
                         created = now,
                         updated = now,
                     ),
-                board = generateFields(size, difficulty),
+                board = puzzle.board,
             )
         }
 }

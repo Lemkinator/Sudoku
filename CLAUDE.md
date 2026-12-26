@@ -91,7 +91,9 @@ de.lemke.sudoku/
 `SudokuEngine.solve` tells whether a puzzle has no, one or several solutions. `SudokuEngine.generate` makes a full board from a seed
 and clears clues in one pass while the solution stays the only one, so a puzzle can keep more clues than wanted. Its work limits count
 search states (nodes), never time, and its random numbers come from its own `SplitMix64`, so a seed gives the same puzzle on every
-device. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
+device. A puzzle is rated by the hardest of the 28 `Technique`s it needs and by an effort, the summed cost of its steps.
+`Levels.kt` holds one row per board size and difficulty: givens, steps and effort. The engine tries seeded puzzles until one fits
+its row, and else returns the hardest one with the level it really has. A stored game is never rated again. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through

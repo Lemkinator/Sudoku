@@ -18,6 +18,7 @@ package de.lemke.sudoku.engine
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -27,9 +28,19 @@ import kotlin.time.Duration.Companion.hours
 /** The seeds of the other tests stay below this one. */
 private const val FIRST_NEW_SEED = 1_000_000L
 private const val SEEDS_PER_16X16_SEED = 50
+private const val SEEDS_PER_16X16_LEVEL_SEED = 3
+private const val PERCENT = 100
 
 /** Kotest ends a test after ten minutes without its own limit. */
 private val LONG_RUN_LIMIT = 3.hours
+
+private class LevelRows(
+    val boxRows: Int,
+    val levels: List<Level>,
+    val seedsPerSeed: Int,
+)
+
+private fun <T> List<T>.percentile(percent: Int) = this[(size - 1) * percent / PERCENT]
 
 class LongRunTest : ShouldSpec() {
     private val engine = SudokuEngine()
@@ -45,7 +56,7 @@ class LongRunTest : ShouldSpec() {
         for (seed in firstSeed until firstSeed + seeds) {
             withClue("${rules.digits}x${rules.digits}, seed $seed") {
                 val generated = engine.generate(rules, givens, seed)
-                val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                val puzzle = generated.puzzleDigits()
 
                 generated.givens.size shouldBeGreaterThanOrEqual givens
                 rules.units.forEach { unit -> unit.map { generated.solution[it] }.toSet().size shouldBe rules.digits }
@@ -54,7 +65,82 @@ class LongRunTest : ShouldSpec() {
         }
     }
 
+    /** Which try of [seed] made [puzzle]. */
+    private fun tryOf(
+        rules: Rules,
+        level: Level,
+        seed: Long,
+        puzzle: Generated,
+    ): Int =
+        generateSequence(seed) { SplitMix64(it).next() }
+            .indexOfFirst { engine.generate(rules, level.givens, it).solution == puzzle.solution } + 1
+
+    /** Prints what the gate of a level asks for. The effort comes from a run with open borders, as they are what it checks. */
+    private fun measure(
+        rows: LevelRows,
+        seeds: Int,
+    ) {
+        val rules = Rules.boxes(rows.boxRows, rows.boxRows)
+        rows.levels.forEachIndexed { wanted, level ->
+            val open =
+                Level(
+                    givens = level.givens,
+                    mostGivens = level.mostGivens,
+                    easiest = level.easiest,
+                    hardest = level.hardest,
+                    leastEffort = 0.0,
+                    mostEffort = Double.MAX_VALUE,
+                )
+            val openLevels = rows.levels.toMutableList().also { it[wanted] = open }
+            val efforts = mutableListOf<Double>()
+            val tries = mutableListOf<Int>()
+            var misses = 0
+            for (seed in firstSeed until firstSeed + seeds / rows.seedsPerSeed) {
+                withClue("${rules.digits}x${rules.digits} level $wanted, seed $seed") {
+                    val unbounded = engine.generate(rules, openLevels, wanted, seed)
+                    val bounded = engine.generate(rules, rows.levels, wanted, seed)
+                    val (effort, hardest) = ratingOf(rules, unbounded.puzzle).let { it.effort to it.hardest }
+                    val rating = ratingOf(rules, bounded.puzzle)
+
+                    efforts += effort
+                    tries += tryOf(rules, level, seed, bounded.puzzle)
+                    val fits = rating.hardest in level.easiest..level.hardest && rating.effort in level.leastEffort..level.mostEffort
+                    if (!fits || bounded.level != wanted) misses++
+                    hardest shouldBeLessThanOrEqualTo level.hardest
+                    listOf(unbounded, bounded).forEach { it.solveToOne(rules) }
+                }
+            }
+            tries.sort()
+            efforts.sort()
+            println(
+                "LEVEL ${rules.digits} $wanted tries p99 ${tries.percentile(99)} max ${tries.last()} misses $misses " +
+                    "effort p10 ${efforts.percentile(10)} p90 ${efforts.percentile(90)}",
+            )
+        }
+    }
+
+    private fun ratingOf(
+        rules: Rules,
+        puzzle: Generated,
+    ) = checkNotNull(rate(rules, puzzle.puzzleDigits()))
+
+    private fun LeveledPuzzle.solveToOne(rules: Rules) {
+        engine.solve(rules, puzzle.puzzleDigits()) shouldBe Solutions.Unique(puzzle.solution)
+    }
+
     init {
+        should("measure the tries and efforts of every level").config(
+            enabled = longRun != null,
+            timeout = LONG_RUN_LIMIT,
+            invocationTimeout = LONG_RUN_LIMIT,
+        ) {
+            val seeds = checkNotNull(longRun)
+
+            measure(LevelRows(2, LEVELS_4X4, seedsPerSeed = 1), seeds)
+            measure(LevelRows(3, LEVELS_9X9, seedsPerSeed = 1), seeds)
+            measure(LevelRows(4, LEVELS_16X16, seedsPerSeed = SEEDS_PER_16X16_LEVEL_SEED), seeds)
+        }
+
         should("recheck puzzles of new seeds").config(
             enabled = longRun != null,
             timeout = LONG_RUN_LIMIT,

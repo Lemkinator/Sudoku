@@ -25,7 +25,7 @@ import de.lemke.sudoku.engine.Solutions
 import de.lemke.sudoku.engine.SudokuEngine
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
-import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -41,7 +41,7 @@ private class Expected(
     val size: SudokuSize,
     val difficulty: Difficulty,
     val givens: Int,
-    val exact: Boolean = true,
+    val mostGivens: Int = givens,
 )
 
 private val EXPECTED =
@@ -50,12 +50,12 @@ private val EXPECTED =
         Expected(SudokuSize.FOUR, Difficulty.EASY, 9),
         Expected(SudokuSize.FOUR, Difficulty.MEDIUM, 7),
         Expected(SudokuSize.FOUR, Difficulty.HARD, 6),
-        Expected(SudokuSize.FOUR, Difficulty.EXPERT, 4, exact = false),
+        Expected(SudokuSize.FOUR, Difficulty.EXPERT, 4),
         Expected(SudokuSize.NINE, Difficulty.VERY_EASY, 50),
         Expected(SudokuSize.NINE, Difficulty.EASY, 40),
         Expected(SudokuSize.NINE, Difficulty.MEDIUM, 35),
         Expected(SudokuSize.NINE, Difficulty.HARD, 30),
-        Expected(SudokuSize.NINE, Difficulty.EXPERT, 23, exact = false),
+        Expected(SudokuSize.NINE, Difficulty.EXPERT, 23, mostGivens = 27),
         Expected(SudokuSize.SIXTEEN, Difficulty.VERY_EASY, 196),
         Expected(SudokuSize.SIXTEEN, Difficulty.EASY, 176),
         Expected(SudokuSize.SIXTEEN, Difficulty.MEDIUM, 156),
@@ -72,17 +72,15 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
         EXPECTED.forEach { expected ->
             val name = "${expected.size.value}x${expected.size.value} ${expected.difficulty}"
             should("make a $name puzzle with one solution and ${expected.givens} givens wanted") {
-                val board = EnginePuzzleGenerator { 1L }.generate(expected.size, expected.difficulty)
+                val puzzle = EnginePuzzleGenerator { 1L }.generate(expected.size, expected.difficulty)
+                val board = puzzle.board
 
                 val rules = Rules.boxes(expected.size.blockSize, expected.size.blockSize)
+                puzzle.difficulty shouldBe expected.difficulty
                 board.size shouldBe expected.size
                 SudokuEngine().solve(rules, board.puzzle()) shouldBe Solutions.Unique(board.cells.map { it.solution })
                 board.cells.filter { it.origin == CellOrigin.PLAYER }.forEach { it.value shouldBe null }
-                if (expected.exact) {
-                    board.givenCells().size shouldBe expected.givens
-                } else {
-                    board.givenCells().size shouldBeGreaterThanOrEqual expected.givens
-                }
+                board.givenCells().size shouldBeInRange expected.givens..expected.mostGivens
             }
         }
 
@@ -105,7 +103,7 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
         }
 
         should("make no board for a cancelled caller") {
-            var result: Result<Board>? = null
+            var result: Result<Puzzle>? = null
 
             launch {
                 cancel()
@@ -117,7 +115,7 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
 
         should("stop when the caller is cancelled during the generation") {
             lateinit var job: Job
-            var result: Result<Board>? = null
+            var result: Result<Puzzle>? = null
             val generator =
                 EnginePuzzleGenerator {
                     job.cancel()

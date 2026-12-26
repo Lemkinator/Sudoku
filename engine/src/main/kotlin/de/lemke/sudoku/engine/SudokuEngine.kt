@@ -18,6 +18,13 @@ package de.lemke.sudoku.engine
 
 private const val SOLUTIONS_TO_TELL_APART = 2
 
+private class Try(
+    val puzzle: Generated,
+    val rating: Rating,
+)
+
+private fun Level.fits(rating: Rating) = rating.hardest >= easiest && rating.effort in leastEffort..mostEffort
+
 class SudokuEngine internal constructor(
     private val limits: Limits,
 ) {
@@ -27,7 +34,7 @@ class SudokuEngine internal constructor(
      * Makes a puzzle with one solution. It aims for [givens] clues and can end with more. The same [seed] gives the same puzzle on every
      * device. [checkCancelled] runs at every search state and before every clue removal; what it throws leaves this call.
      */
-    fun generate(
+    internal fun generate(
         rules: Rules,
         givens: Int,
         seed: Long,
@@ -38,6 +45,45 @@ class SudokuEngine internal constructor(
         val board = BoardFactory(limits).create(rules, random, checkCancelled)
         val removal = ClueRemoval(rules, limits).remove(board, givens, random, checkCancelled)
         return Generated(board.toList(), removal.givens)
+    }
+
+    /**
+     * Makes a puzzle with one solution of the level [wanted] of [levels]. It tries one puzzle after another until one fits. If none does,
+     * it returns the one with the hardest step, and as its level the hardest one up to [wanted] that has this step. The same [seed]
+     * gives the same puzzle on every device. [checkCancelled] runs as in the other calls and before every search for a step.
+     *
+     * The first of [levels] starts at the first technique, and none starts more than one technique above the end of the one before.
+     */
+    fun generate(
+        rules: Rules,
+        levels: List<Level>,
+        wanted: Int,
+        seed: Long,
+        checkCancelled: () -> Unit = {},
+    ): LeveledPuzzle {
+        require(wanted in levels.indices) { "There is no level $wanted among ${levels.size}" }
+        val level = levels[wanted]
+        var hardestMiss: Try? = null
+        for (next in generateSequence(seed) { SplitMix64(it).next() }.take(limits.tries)) {
+            val attempt = attempt(rules, level, next, checkCancelled) ?: continue
+            if (level.fits(attempt.rating)) return LeveledPuzzle(attempt.puzzle, wanted)
+            if (hardestMiss == null || attempt.rating.hardest > hardestMiss.rating.hardest) hardestMiss = attempt
+        }
+        val miss = checkNotNull(hardestMiss) { "No puzzle of level $wanted within ${limits.tries} tries" }
+        return LeveledPuzzle(miss.puzzle, (wanted downTo 0).first { levels[it].easiest <= miss.rating.hardest })
+    }
+
+    /** A puzzle with its rating, null if it has too many givens or needs a step beyond the hardest of [level]. */
+    private fun attempt(
+        rules: Rules,
+        level: Level,
+        seed: Long,
+        checkCancelled: () -> Unit,
+    ): Try? {
+        val generated = generate(rules, level.givens, seed, checkCancelled)
+        if (generated.givens.size > level.mostGivens) return null
+        val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+        return rate(rules, puzzle, level.hardest, checkCancelled)?.let { Try(generated, it) }
     }
 
     /**

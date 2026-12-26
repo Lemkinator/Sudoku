@@ -18,6 +18,7 @@ package de.lemke.sudoku.engine
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.doubles.plusOrMinus
 import io.kotest.matchers.shouldBe
 
 /**
@@ -45,12 +46,87 @@ private class Symmetry(
         }
 }
 
+private fun transposed(board: List<Int>): List<Int> = List(board.size) { board[it % 9 * 9 + it / 9] }
+
+/** The lines of a side in a new order that keeps each block of [block] lines together. */
+private fun shuffledLines(
+    side: Int,
+    block: Int,
+    random: SplitMix64,
+): List<Int> =
+    IntArray(side / block) { it }.also(random::shuffle).flatMap { first ->
+        IntArray(block) { first * block + it }.also(random::shuffle).asList()
+    }
+
+private fun moved(
+    board: List<Int>,
+    box: Int,
+    random: SplitMix64,
+    transpose: Boolean,
+): List<Int> {
+    val side = box * box
+    val rows = shuffledLines(side, box, random)
+    val columns = shuffledLines(side, box, random)
+    val names = IntArray(side) { it + 1 }.also(random::shuffle)
+    return List(board.size) { cell ->
+        val at = if (transpose) cell % side * side + cell / side else cell
+        val digit = board[rows[at / side] * side + columns[at % side]]
+        if (digit == 0) 0 else names[digit - 1]
+    }
+}
+
+private class ChainPuzzle(
+    val box: Int,
+    val givens: Int,
+    val seed: Long,
+)
+
+/** Puzzles with several chains of the same length to one cell. */
+private val CHAIN_PUZZLES =
+    listOf(1332L, 3886L, 4094L, 4520L).map { ChainPuzzle(box = 3, givens = 23, seed = it) } + ChainPuzzle(box = 4, givens = 116, seed = 471)
+
 private const val PUZZLES = 200
+private const val MOVES = 20
 
 class SymmetryTest : ShouldSpec() {
     private val engine = SudokuEngine()
 
     init {
+        should("rate a 9x9 puzzle the same with relabelled, swapped, mirrored and transposed cells") {
+            val rules = Rules.boxes(3, 3)
+
+            (0L until PUZZLES).forEach { seed ->
+                val generated = engine.generate(rules, 24, seed)
+                val puzzle = generated.puzzleDigits()
+                val moved = transposed(Symmetry(rules, 3, SplitMix64(seed)).apply(puzzle))
+
+                withClue("seed $seed") {
+                    val before = rate(rules, puzzle)
+                    val after = rate(rules, moved)
+                    after?.hardest shouldBe before?.hardest
+                    (after?.effort ?: 0.0) shouldBe ((before?.effort ?: 0.0) plusOrMinus 0.000001)
+                }
+            }
+        }
+
+        CHAIN_PUZZLES.forEach { chain ->
+            val side = chain.box * chain.box
+            should("rate the ${side}x$side puzzle of seed ${chain.seed} the same however its lines and digits are moved") {
+                val rules = Rules.boxes(chain.box, chain.box)
+                val generated = engine.generate(rules, chain.givens, chain.seed)
+                val puzzle = generated.puzzleDigits()
+                val before = rate(rules, puzzle)
+
+                (0L until MOVES).forEach { move ->
+                    withClue("move $move") {
+                        val after = rate(rules, moved(puzzle, chain.box, SplitMix64(move), transpose = move % 2 == 1L))
+                        after?.hardest shouldBe before?.hardest
+                        (after?.effort ?: 0.0) shouldBe ((before?.effort ?: 0.0) plusOrMinus 0.000001)
+                    }
+                }
+            }
+        }
+
         listOf(Triple(2, 3, 12), Triple(3, 3, 30)).forEach { (boxRows, boxColumns, givens) ->
             val side = boxRows * boxColumns
             should("move the solution of a ${side}x$side puzzle along with its relabelled, swapped and mirrored cells") {
@@ -59,7 +135,7 @@ class SymmetryTest : ShouldSpec() {
                 (0L until PUZZLES).forEach { seed ->
                     val generated = engine.generate(rules, givens, seed)
                     val symmetry = Symmetry(rules, boxRows, SplitMix64(seed))
-                    val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                    val puzzle = generated.puzzleDigits()
                     val cleared = puzzle.toMutableList().also { it[generated.givens.first()] = 0 }
 
                     withClue("seed $seed") {

@@ -37,7 +37,7 @@ class InitDailySudokusUseCase @Inject constructor(
         withContext(defaultDispatcher) {
             queueSudokuSave.exclusive {
                 sudokusRepository.getDailyId(date)
-                    ?: generateDailySudoku().also { sudokusRepository.saveSudoku(it) }.info.id
+                    ?: generateDailySudoku(date).also { sudokusRepository.saveSudoku(it) }.info.id
             }
         }
 }

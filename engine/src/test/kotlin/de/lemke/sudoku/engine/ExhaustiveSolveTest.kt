@@ -32,6 +32,7 @@ class ExhaustiveSolveTest : ShouldSpec() {
             val boards = naive.solutions(listOf(1, 2, 3, 4) + List(CELLS - 4) { 0 })
             val disagreements = mutableListOf<List<Int>>()
             val uniqueByClues = IntArray(CELLS + 1)
+            val needed = mutableMapOf<Technique?, Int>()
 
             boards.forEach { board ->
                 for (subset in 0 until CLUE_SUBSETS) {
@@ -39,7 +40,10 @@ class ExhaustiveSolveTest : ShouldSpec() {
                     val unique = naive.solutions(puzzle, stopAt = 2).size == 1
                     val expected = if (unique) Solutions.Unique(board) else Solutions.Multiple
                     if (engine.solve(rules, puzzle) != expected) disagreements += puzzle
-                    if (unique) uniqueByClues[subset.countOneBits()]++
+                    if (unique) {
+                        uniqueByClues[subset.countOneBits()]++
+                        needed.merge(rate(rules, puzzle)?.hardest, 1, Int::plus)
+                    }
                 }
             }
 
@@ -48,6 +52,7 @@ class ExhaustiveSolveTest : ShouldSpec() {
             uniqueByClues.sum() shouldBe 565_820
             uniqueByClues.take(4) shouldBe listOf(0, 0, 0, 0)
             uniqueByClues[4] shouldBe 1_072
+            needed shouldBe mapOf(Technique.FULL_HOUSE to 294_540, Technique.BOX_SINGLE to 271_280)
         }
     }
 }

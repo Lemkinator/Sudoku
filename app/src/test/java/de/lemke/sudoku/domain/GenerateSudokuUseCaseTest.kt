@@ -16,7 +16,9 @@
 
 package de.lemke.sudoku.domain
 
+import de.lemke.sudoku.domain.model.Difficulty.EXPERT
 import de.lemke.sudoku.domain.model.Difficulty.HARD
+import de.lemke.sudoku.domain.model.Difficulty.MEDIUM
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.core.spec.style.ShouldSpec
@@ -38,7 +40,14 @@ class GenerateSudokuUseCaseTest : ShouldSpec(
             sudoku.info.difficulty shouldBe HARD
             sudoku.info.mode shouldBe GameMode.Normal
             sudoku.board.cells shouldHaveSize 81
-            sudoku.board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, HARD)
+            sudoku.board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, HARD).board
+        }
+
+        should("store the difficulty of the puzzle, not the wanted one") {
+            val medium = PuzzleGenerator { size, _ -> TestPuzzleGenerator().generate(size, MEDIUM) }
+            val wantingExpert = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, medium), dispatcher)
+
+            wantingExpert(SudokuSize.NINE, EXPERT).info.difficulty shouldBe MEDIUM
         }
     },
 )

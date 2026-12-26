@@ -46,8 +46,6 @@ private val TARGETS =
         Target(3, 3, 23, seeds = 1_000, exact = 150..300, most = 30) +
         listOf(196, 176, 156, 136, 116).map { Target(4, 4, it, seeds = 100) }
 
-private fun Generated.puzzle() = solution.mapIndexed { cell, digit -> if (cell in givens) digit else 0 }
-
 private fun assertSame(
     actual: Generated,
     expected: Generated,
@@ -68,7 +66,9 @@ class GenerateTest : ShouldSpec() {
                     (0L until target.seeds).map { seed ->
                         val generated = engine.generate(rules, target.givens, seed)
 
-                        withClue("seed $seed") { engine.solve(rules, generated.puzzle()) shouldBe Solutions.Unique(generated.solution) }
+                        withClue(
+                            "seed $seed",
+                        ) { engine.solve(rules, generated.puzzleDigits()) shouldBe Solutions.Unique(generated.solution) }
                         generated.givens.size
                     }
 
@@ -85,7 +85,7 @@ class GenerateTest : ShouldSpec() {
             (0L until 50L).forEach { seed ->
                 val generated = engine.generate(rules, 30, seed)
 
-                withClue("seed $seed") { naive.solutions(generated.puzzle(), stopAt = 2) shouldBe listOf(generated.solution) }
+                withClue("seed $seed") { naive.solutions(generated.puzzleDigits(), stopAt = 2) shouldBe listOf(generated.solution) }
             }
         }
 

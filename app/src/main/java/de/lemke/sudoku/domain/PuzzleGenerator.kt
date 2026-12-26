@@ -20,9 +20,15 @@ import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.SudokuSize
 
+/** A new board and the difficulty it really has, which can differ from the wanted one. */
+data class Puzzle(
+    val board: Board,
+    val difficulty: Difficulty,
+)
+
 fun interface PuzzleGenerator {
     suspend fun generate(
         size: SudokuSize,
         difficulty: Difficulty,
-    ): Board
+    ): Puzzle
 }
