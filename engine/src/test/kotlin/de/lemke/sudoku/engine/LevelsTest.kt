@@ -63,7 +63,7 @@ class LevelsTest : ShouldSpec() {
             }
 
             table.levels.forEachIndexed { wanted, level ->
-                should("generate ${side}x$side puzzles of level $wanted within its givens and steps") {
+                should("generate ${side}x$side puzzles of level $wanted within its givens, steps and effort") {
                     val rules = Rules.boxes(table.boxRows, table.boxColumns)
 
                     (0L until table.seeds).forEach { seed ->
@@ -76,6 +76,7 @@ class LevelsTest : ShouldSpec() {
                             engine.solve(rules, puzzle) shouldBe Solutions.Unique(leveled.puzzle.solution)
                             leveled.puzzle.givens.size shouldBeInRange level.givens..level.mostGivens
                             (rating.hardest in level.easiest..level.hardest) shouldBe true
+                            (rating.effort in level.leastEffort..level.mostEffort) shouldBe true
                         }
                     }
                 }
