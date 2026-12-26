@@ -59,7 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val DEMO_BLOCK_CELL_6 = 6
@@ -297,7 +297,7 @@ class IntroActivity : AppCompatActivity() {
                 .setMessage(getString(R.string.daily_sudoku_notification_channel_description))
                 .setNegativeButton(R.string.decline_notifications) { _: DialogInterface, _: Int ->
                     viewModel.onNotificationsDeclined()
-                }.setPositiveButton(commonutilsR.string.commonutils_ok) { _: DialogInterface, _: Int ->
+                }.setPositiveButton(commonutilsAndroidR.string.commonutils_ok) { _: DialogInterface, _: Int ->
                     viewModel.onNotificationsAccepted()
                 }.setCancelable(false)
                 .showOnce(NOTIFICATIONS_DIALOG_TAG) ?: return

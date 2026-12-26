@@ -161,7 +161,7 @@ class SettingsBackupTest {
             picker.action shouldBe Intent.ACTION_CREATE_DOCUMENT
             picker.type shouldBe "application/octet-stream"
             picker.getStringExtra(Intent.EXTRA_TITLE)!! shouldMatch
-                Regex(""".+_backup_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.sudokubackup""")
+                Regex(""".+_export_\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}\.sudokubackup""")
         }
 
     @Test
@@ -172,7 +172,7 @@ class SettingsBackupTest {
             activity.receivePickerResult(Activity.RESULT_OK, Intent().setData(Uri.fromFile(backupFile)))
             idleMainLooper()
 
-            latestDialog().message() shouldBe "Backup exported"
+            latestDialog().message() shouldBe "Data exported"
             backupFile.length() shouldBeGreaterThan 0L
         }
 
@@ -187,7 +187,7 @@ class SettingsBackupTest {
 
             activity.pickImportFile(backupFile)
             val preview = latestDialog()
-            preview.message() shouldStartWith "Backup from "
+            preview.message() shouldStartWith "Export from "
             preview.message() shouldContain "Sudokus: 2 entries"
             preview.click(AlertDialog.BUTTON_POSITIVE)
 
@@ -207,7 +207,7 @@ class SettingsBackupTest {
             latestDialog().click(AlertDialog.BUTTON_NEUTRAL)
 
             latestDialog().message() shouldBe
-                "Attention: This deletes the current data of the parts in this backup and replaces it with the backup. This cannot be undone."
+                "Attention: This deletes the current data of the parts in this file and replaces it with the file. This cannot be undone."
             storedGames() shouldBe before
         }
 
@@ -276,7 +276,7 @@ class SettingsBackupTest {
 
             activity.pickImportFile(backupFile)
 
-            latestDialog().message() shouldBe "This backup was changed outside the app."
+            latestDialog().message() shouldBe "This file was changed outside the app."
             storedGames().shouldBeEmpty()
         }
 
@@ -290,7 +290,7 @@ class SettingsBackupTest {
 
             activity.pickImportFile(backupFile)
 
-            latestDialog().message() shouldBe "This backup was changed outside the app."
+            latestDialog().message() shouldBe "This file was changed outside the app."
             storedGames().shouldBeEmpty()
         }
 }

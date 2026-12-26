@@ -18,14 +18,15 @@
     <string name="app_description">Eine Sudoku App im schönen OneUI-Design.</string>
     <string name="about_app">Über Sudoku</string>
 
+    <string name="no">Nein</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Weiter</string>
+    <string name="history">Verlauf</string>
+    <string name="statistics">Statistik</string>
+
     <!--Override commonutils strings-->
     <string name="commonutils_yes">Ja</string>
-    <string name="commonutils_no">Nein</string>
     <string name="commonutils_delete">Löschen</string>
-    <string name="commonutils_pause">Pause</string>
-    <string name="commonutils_resume">Weiter</string>
-    <string name="commonutils_history">Verlauf</string>
-    <string name="commonutils_statistics">Statistik</string>
 
     <!--OOBE-->
     <string name="commonutils_oobe1_title">Schönes Design</string>
@@ -46,6 +47,9 @@
     <string name="commonutils_about_me">Über mich</string>
     <string name="commonutils_write_email">E-Mail schreiben</string>
     <string name="commonutils_website">Webseite</string>
+    <string name="commonutils_source">Quellcode</string>
+    <string name="commonutils_sponsor">Unterstützen</string>
+    <string name="commonutils_view_license">Lizenz anzeigen</string>
     <string name="commonutils_support_me_text">Falls du mich in irgendeiner Weise unterstützen möchtest, dann sende mir gerne eine E-Mail</string>
     <string name="commonutils_support_me">Unterstütz mich</string>
     <string name="commonutils_rate_app">App im Play-Store Bewerten</string>

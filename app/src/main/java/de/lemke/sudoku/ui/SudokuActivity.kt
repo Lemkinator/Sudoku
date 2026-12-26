@@ -50,7 +50,6 @@ import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.utils.transformTo
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySudokuBinding
@@ -76,6 +75,7 @@ import dev.oneuiproject.oneui.ktx.setOnClickListenerWithProgress
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 import dev.oneuiproject.oneui.R as oneuiR
 import dev.oneuiproject.oneui.design.R as designR
 
@@ -191,7 +191,7 @@ class SudokuActivity : AppCompatActivity() {
                         oneuiR.drawable.ic_oui_control_play
                     },
                 )
-            it.title = getString(if (running) R.string.commonutils_pause else R.string.commonutils_resume)
+            it.title = getString(if (running) R.string.pause else R.string.resume)
             it.isVisible = playing?.ended == false
         }
         menu?.findItem(R.id.menu_reset)?.isVisible = playing?.canRestart == true && viewModel.completion.value == SudokuCompletion.Idle
@@ -384,7 +384,7 @@ class SudokuActivity : AppCompatActivity() {
                 .Builder(this@SudokuActivity)
                 .setTitle(R.string.completed_title)
                 .setMessage(summary.sudoku.getLocalStatisticsString(resources))
-                .setNeutralButton(commonutilsR.string.commonutils_ok) { _, _ -> viewModel.onCompletionDismissed(summary) }
+                .setNeutralButton(commonutilsAndroidR.string.commonutils_ok) { _, _ -> viewModel.onCompletionDismissed(summary) }
                 .setOnCancelListener { viewModel.onCompletionDismissed(summary) }
         summary.followUp?.let { followUp ->
             dialog.setPositiveButton(followUp.buttonText) { _, _ ->
@@ -414,7 +414,7 @@ class SudokuActivity : AppCompatActivity() {
             .setTitle(R.string.gameover)
             .setMessage(getString(R.string.error_limit_reached, playing.errorLimit))
             .setPositiveButton(R.string.restart) { _, _ -> singleLaunch { viewModel.onRestart() } }
-            .setNeutralButton(commonutilsR.string.commonutils_ok, null)
+            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
             .showOnce(GAME_OVER_DIALOG_TAG)
             ?.let { gameOverDialog = it }
     }
@@ -463,7 +463,7 @@ class SudokuActivity : AppCompatActivity() {
             button.setTextColor(
                 getColor(
                     if (digit in completedDigits) {
-                        commonutilsR.color.commonutils_secondary_text_icon_color
+                        commonutilsAndroidR.color.commonutils_secondary_text_icon_color
                     } else {
                         commonutilsR.color.commonutils_primary_text_icon_color
                     },

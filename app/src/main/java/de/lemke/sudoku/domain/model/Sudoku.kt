@@ -94,8 +94,8 @@ data class Sudoku(val info: GameInfo, val board: Board) {
             info.errorsMade,
             info.hintsUsed,
             info.notesMade,
-            resources.getString(if (info.regionalHighlightingUsed) R.string.commonutils_yes else R.string.commonutils_no),
-            resources.getString(if (info.numberHighlightingUsed) R.string.commonutils_yes else R.string.commonutils_no),
+            resources.getString(if (info.regionalHighlightingUsed) R.string.commonutils_yes else R.string.no),
+            resources.getString(if (info.numberHighlightingUsed) R.string.commonutils_yes else R.string.no),
             info.created.formatFull,
             info.updated.formatFull,
         )

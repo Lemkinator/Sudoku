@@ -18,7 +18,6 @@ package de.lemke.sudoku.ui
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity.START
 import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.viewModels
@@ -32,12 +31,12 @@ import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toast
-import de.lemke.commonutils.ui.widget.InfoBottomSheet.Companion.showInfoBottomSheet
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityDailySudokuBinding
 import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_DAILY_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuListItem.SeparatorItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
+import de.lemke.sudoku.ui.InfoBottomSheet.Companion.showInfoBottomSheet
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.utils.SudokuListAdapter
 import de.lemke.sudoku.ui.utils.SudokuListAdapter.Mode.DAILY
@@ -90,7 +89,6 @@ class DailySudokuActivity : AppCompatActivity() {
                     showInfoBottomSheet(
                         titleResId = R.string.daily_sudoku,
                         messageResId = R.string.daily_sudoku_info_message,
-                        textGravity = START,
                     )
                 }
             }
