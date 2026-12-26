@@ -74,11 +74,13 @@ class SudokuActivityScreenshotTest {
     private fun captureSudokuScreenshot(
         fileName: String,
         sudoku: Sudoku? = null,
+        prepare: (SudokuActivity) -> Unit = {},
     ) {
         sudoku?.let { runBlocking { saveSudoku(it) } }
         val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
         val intent = Intent(context, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, (sudoku?.info?.id ?: SUDOKU_ID).value)
-        ActivityScenario.launch<SudokuActivity>(intent).use {
+        ActivityScenario.launch<SudokuActivity>(intent).use { scenario ->
+            scenario.onActivity(prepare)
             onView(isRoot()).captureRoboImage(fileName)
         }
     }
@@ -92,6 +94,22 @@ class SudokuActivityScreenshotTest {
     @Config(qualifiers = "+night")
     fun sudokuActivity_default_dark() {
         captureSudokuScreenshot("src/test/screenshots/sudoku_default_dark.png")
+    }
+
+    @Test
+    fun sudokuActivity_selected_buttons() {
+        captureSudokuScreenshot("src/test/screenshots/sudoku_selected_buttons.png", prepare = ::selectDigitAndNotes)
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun sudokuActivity_selected_buttons_dark() {
+        captureSudokuScreenshot("src/test/screenshots/sudoku_selected_buttons_dark.png", prepare = ::selectDigitAndNotes)
+    }
+
+    private fun selectDigitAndNotes(activity: SudokuActivity) {
+        activity.tapDigit(SELECTED_DIGIT)
+        activity.binding.noteButton.performClick()
     }
 
     @Test
@@ -135,6 +153,7 @@ class SudokuActivityScreenshotTest {
 
     companion object {
         private const val LARGE_FONT_SCALE = 1.3f
+        private const val SELECTED_DIGIT = 5
         private val SUDOKU_ID = SudokuId("test-sudoku-id")
     }
 }
