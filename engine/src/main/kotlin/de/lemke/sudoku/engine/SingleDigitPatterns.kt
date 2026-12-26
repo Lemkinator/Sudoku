@@ -30,7 +30,7 @@ internal fun Notes.skyscrapers(): List<Step> =
                         if (shared.countOneBits() == 1) {
                             val firstEnd = lines[first][(places[first] - shared).countTrailingZeroBits()]
                             val secondEnd = lines[second][(places[second] - shared).countTrailingZeroBits()]
-                            removalSeenByAll(Technique.SKYSCRAPER, mask, listOf(firstEnd, secondEnd))?.let(::add)
+                            removalSeenByAllOrNull(Technique.SKYSCRAPER, mask, listOf(firstEnd, secondEnd))?.let(::add)
                         }
                     }
                 }
@@ -59,7 +59,7 @@ private fun Notes.kitesOf(
         row.forEachIndexed { rowEnd, rowCell ->
             column.forEachIndexed { columnEnd, columnCell ->
                 if (sharesBox(rowCell, columnCell)) {
-                    removalSeenByAll(Technique.TWO_STRING_KITE, mask, listOf(row[1 - rowEnd], column[1 - columnEnd]))?.let(::add)
+                    removalSeenByAllOrNull(Technique.TWO_STRING_KITE, mask, listOf(row[1 - rowEnd], column[1 - columnEnd]))?.let(::add)
                 }
             }
         }
@@ -82,7 +82,7 @@ internal fun Notes.emptyRectangles(): List<Step> =
                     placeColumns.forEach { column ->
                         if (formsCross(places, row, column)) {
                             val targets = emptyRectangleTargets(box, row, column, rowLinks, columnLinks)
-                            targets.forEach { removal(Technique.EMPTY_RECTANGLE, listOf(it), mask)?.let(::add) }
+                            targets.forEach { removalOrNull(Technique.EMPTY_RECTANGLE, listOf(it), mask)?.let(::add) }
                         }
                     }
                 }
@@ -164,5 +164,5 @@ private fun Notes.colorStep(
     val wrong = listOf(first, second).firstOrNull { color -> color.any { cell -> color.any { sees(cell, it) } } }
     val targets =
         wrong ?: (0 until rules.cellCount).filter { cell -> first.any { sees(cell, it) } && second.any { sees(cell, it) } }
-    return removal(Technique.SIMPLE_COLORING, targets, mask)
+    return removalOrNull(Technique.SIMPLE_COLORING, targets, mask)
 }

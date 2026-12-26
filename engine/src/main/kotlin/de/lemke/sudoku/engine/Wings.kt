@@ -33,7 +33,7 @@ internal fun Notes.xyWings(
                     val union = mask(first) or mask(second)
                     if (shared.countOneBits() == 1 && union == mask(pivot) or shared) {
                         val holders = if (mask(pivot) and shared == 0) listOf(first, second) else listOf(pivot, first, second)
-                        removalSeenByAll(technique, shared, holders)?.let(::add)
+                        removalSeenByAllOrNull(technique, shared, holders)?.let(::add)
                     }
                 }
             }
@@ -51,7 +51,7 @@ internal fun Notes.wWings(): List<Step> =
                 val pair = mask(first)
                 pairs.drop(index + 1).filter { mask(it) == pair && !sees(first, it) }.forEach { second ->
                     if (pair and linked != 0 && links.any { joins(it, first, second) || joins(it, second, first) }) {
-                        removalSeenByAll(Technique.W_WING, pair - linked, listOf(first, second))?.let(::add)
+                        removalSeenByAllOrNull(Technique.W_WING, pair - linked, listOf(first, second))?.let(::add)
                     }
                 }
             }

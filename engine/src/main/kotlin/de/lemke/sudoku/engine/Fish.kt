@@ -29,7 +29,7 @@ internal fun Notes.fish(
                 val open = base.indices.filter { places[it].countOneBits() in 2..size }
                 choose(IntArray(open.size) { places[open[it]] }, size, limit = size) { chosen, crossing ->
                     val used = chosen.map { open[it] }
-                    removal(technique, outside(cover, crossing, used), mask)?.let(::add)
+                    removalOrNull(technique, outside(cover, crossing, used), mask)?.let(::add)
                 }
             }
         }
@@ -55,7 +55,7 @@ internal fun Notes.finnedFish(
                     forEachSubset(union, size) { covered ->
                         val box = finBox(base, used, places, covered)
                         if (box != NO_BOX) {
-                            removal(technique, outside(cover, covered, used).filter { boxOf(it) == box }, mask)?.let(::add)
+                            removalOrNull(technique, outside(cover, covered, used).filter { boxOf(it) == box }, mask)?.let(::add)
                         }
                     }
                 }

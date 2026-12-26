@@ -46,7 +46,7 @@ internal fun Notes.remotePairs(): List<Step> =
                 val distances = distances(rules.cellCount, start) { cell -> cells.filter { sees(cell, it) } }
                 cells
                     .filter { it > start && distances[it] >= SHORTEST_REMOTE_CHAIN && distances[it] % 2 == 1 }
-                    .forEach { end -> removalSeenByAll(Technique.REMOTE_PAIRS, pair, listOf(start, end))?.let(::add) }
+                    .forEach { end -> removalSeenByAllOrNull(Technique.REMOTE_PAIRS, pair, listOf(start, end))?.let(::add) }
             }
         }
     }
@@ -87,7 +87,7 @@ private fun Notes.xyChain(
         val removes =
             chains
                 .filter { it.leaves == free && it.length >= SHORTEST_XY_CHAIN }
-                .mapNotNull { removalSeenByAll(Technique.XY_CHAIN, free, listOf(start, it.cell)) }
+                .mapNotNull { removalSeenByAllOrNull(Technique.XY_CHAIN, free, listOf(start, it.cell)) }
                 .flatMap { it.removes }
         if (removes.isNotEmpty()) return Step(Technique.XY_CHAIN, places = null, removes.toSet())
     }

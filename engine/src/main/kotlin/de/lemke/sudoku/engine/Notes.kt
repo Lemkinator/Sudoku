@@ -100,19 +100,25 @@ internal class Notes(
     ): List<IntArray> = among.filter { positions(it, mask).countOneBits() == 2 }.map { cellsWith(it, mask).toIntArray() }
 
     /** The step that takes the digits of [mask] out of the cells that see all of [cells], null if none of them holds one. */
-    fun removalSeenByAll(
+    fun removalSeenByAllOrNull(
         technique: Technique,
         mask: Int,
         cells: List<Int>,
-    ): Step? = removal(technique, rules.peers[cells[0]].filter { cell -> cells.all { it == cells[0] || sees(it, cell) } }, mask)
+    ): Step? = removalOrNull(technique, rules.peers[cells[0]].filter { cell -> cells.all { it == cells[0] || sees(it, cell) } }, mask)
 
     /** The step that takes the digits of [mask] out of [cells], null if none of them holds one. */
+    fun removalOrNull(
+        technique: Technique,
+        cells: Iterable<Int>,
+        mask: Int,
+    ): Step? = if (cells.any { candidates[it] and mask != 0 }) removal(technique, cells, mask) else null
+
+    /** The step that takes the digits of [mask] out of [cells], at least one of which holds one. */
     fun removal(
         technique: Technique,
         cells: Iterable<Int>,
         mask: Int,
-    ): Step? {
-        if (cells.none { candidates[it] and mask != 0 }) return null
+    ): Step {
         val removes = mutableSetOf<Candidate>()
         cells.forEach { cell -> (candidates[cell] and mask).forEachBit { removes += Candidate(cell, it + 1) } }
         return Step(technique, places = null, removes)
