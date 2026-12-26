@@ -70,8 +70,6 @@ private fun wrongStepsOnThePath(
 
 private fun Golden.puzzleDigits() = puzzle.map { it.digitToInt(17) }
 
-private fun Generated.puzzle() = solution.mapIndexed { cell, digit -> if (cell in givens) digit else 0 }
-
 class RaterTest : ShouldSpec() {
     init {
         val engine = SudokuEngine()
@@ -144,7 +142,7 @@ class RaterTest : ShouldSpec() {
                     val generated = engine.generate(rules, sample.givens, seed)
 
                     withClue("seed $seed") {
-                        wrongStepsOnThePath(rules, generated.puzzle(), generated.solution).shouldBeEmpty()
+                        wrongStepsOnThePath(rules, generated.puzzleDigits(), generated.solution).shouldBeEmpty()
                     }
                 }
             }

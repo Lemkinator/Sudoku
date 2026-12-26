@@ -40,8 +40,6 @@ private const val EXPERT = 4
 private const val HARD = 3
 private const val MEDIUM = 2
 
-private fun Generated.digits() = solution.mapIndexed { cell, digit -> if (cell in givens) digit else 0 }
-
 private fun Level.withoutEffort() =
     Level(givens = givens, mostGivens = mostGivens, easiest = easiest, hardest = hardest, leastEffort = 0.0, mostEffort = 0.0)
 
@@ -51,7 +49,7 @@ class LevelsTest : ShouldSpec() {
         val oneTry = SudokuEngine(Limits(tries = 1))
         val nine = Rules.boxes(3, 3)
 
-        fun rating(puzzle: LeveledPuzzle) = rate(nine, puzzle.puzzle.digits()).shouldNotBeNull()
+        fun rating(puzzle: LeveledPuzzle) = rate(nine, puzzle.puzzle.puzzleDigits()).shouldNotBeNull()
 
         TABLES.forEach { table ->
             val side = table.boxRows * table.boxColumns
@@ -71,7 +69,7 @@ class LevelsTest : ShouldSpec() {
                     (0L until table.seeds).forEach { seed ->
                         withClue("seed $seed") {
                             val leveled = engine.generate(rules, table.levels, wanted, seed)
-                            val puzzle = leveled.puzzle.digits()
+                            val puzzle = leveled.puzzle.puzzleDigits()
                             val rating = rate(rules, puzzle).shouldNotBeNull()
 
                             leveled.level shouldBe wanted
@@ -89,7 +87,7 @@ class LevelsTest : ShouldSpec() {
             val golden = GOLDEN.single { it.boxRows == 3 && it.seed == 1L }
 
             expert.level shouldBe EXPERT
-            expert.puzzle.digits() shouldBe golden.puzzle.map { it.digitToInt() }
+            expert.puzzle.puzzleDigits() shouldBe golden.puzzle.map { it.digitToInt() }
         }
 
         should("give a puzzle whose step is too easy the level of that step") {
@@ -145,7 +143,7 @@ class LevelsTest : ShouldSpec() {
                     val tries = listOf(seed, SplitMix64(seed).next()).map { engine.generate(nine, 23, it) }
                     val steps =
                         tries.map { generated ->
-                            val rated = rate(nine, generated.digits(), Technique.XY_CHAIN)
+                            val rated = rate(nine, generated.puzzleDigits(), Technique.XY_CHAIN)
                             rated?.hardest.takeIf { generated.givens.size <= LEVELS_9X9.last().mostGivens }
                         }
                     if (steps.any { it == null }) return@mapNotNull null

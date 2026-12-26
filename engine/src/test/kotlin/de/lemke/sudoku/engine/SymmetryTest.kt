@@ -97,7 +97,7 @@ class SymmetryTest : ShouldSpec() {
 
             (0L until PUZZLES).forEach { seed ->
                 val generated = engine.generate(rules, 24, seed)
-                val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                val puzzle = generated.puzzleDigits()
                 val moved = transposed(Symmetry(rules, 3, SplitMix64(seed)).apply(puzzle))
 
                 withClue("seed $seed") {
@@ -114,7 +114,7 @@ class SymmetryTest : ShouldSpec() {
             should("rate the ${side}x$side puzzle of seed ${chain.seed} the same however its lines and digits are moved") {
                 val rules = Rules.boxes(chain.box, chain.box)
                 val generated = engine.generate(rules, chain.givens, chain.seed)
-                val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                val puzzle = generated.puzzleDigits()
                 val before = rate(rules, puzzle)
 
                 (0L until MOVES).forEach { move ->
@@ -135,7 +135,7 @@ class SymmetryTest : ShouldSpec() {
                 (0L until PUZZLES).forEach { seed ->
                     val generated = engine.generate(rules, givens, seed)
                     val symmetry = Symmetry(rules, boxRows, SplitMix64(seed))
-                    val puzzle = generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 }
+                    val puzzle = generated.puzzleDigits()
                     val cleared = puzzle.toMutableList().also { it[generated.givens.first()] = 0 }
 
                     withClue("seed $seed") {

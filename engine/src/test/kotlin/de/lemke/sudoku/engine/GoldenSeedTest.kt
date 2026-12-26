@@ -176,7 +176,7 @@ class GoldenSeedTest : ShouldSpec() {
                 val generated = SudokuEngine().generate(Rules.boxes(golden.boxRows, golden.boxColumns), golden.givens, golden.seed)
 
                 generated.solution shouldBe golden.solution.cells()
-                generated.solution.mapIndexed { cell, digit -> if (cell in generated.givens) digit else 0 } shouldBe golden.puzzle.cells()
+                generated.puzzleDigits() shouldBe golden.puzzle.cells()
             }
         }
 

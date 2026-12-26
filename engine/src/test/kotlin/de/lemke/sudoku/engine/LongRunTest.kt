@@ -56,7 +56,7 @@ class LongRunTest : ShouldSpec() {
         for (seed in firstSeed until firstSeed + seeds) {
             withClue("${rules.digits}x${rules.digits}, seed $seed") {
                 val generated = engine.generate(rules, givens, seed)
-                val puzzle = generated.digits()
+                val puzzle = generated.puzzleDigits()
 
                 generated.givens.size shouldBeGreaterThanOrEqual givens
                 rules.units.forEach { unit -> unit.map { generated.solution[it] }.toSet().size shouldBe rules.digits }
@@ -122,12 +122,10 @@ class LongRunTest : ShouldSpec() {
     private fun ratingOf(
         rules: Rules,
         puzzle: Generated,
-    ) = checkNotNull(rate(rules, puzzle.digits()))
-
-    private fun Generated.digits() = solution.mapIndexed { cell, digit -> if (cell in givens) digit else 0 }
+    ) = checkNotNull(rate(rules, puzzle.puzzleDigits()))
 
     private fun LeveledPuzzle.solveToOne(rules: Rules) {
-        engine.solve(rules, puzzle.digits()) shouldBe Solutions.Unique(puzzle.solution)
+        engine.solve(rules, puzzle.puzzleDigits()) shouldBe Solutions.Unique(puzzle.solution)
     }
 
     init {
