@@ -141,6 +141,11 @@ DAO code (`di/SudokusRepositoryModule.kt`).
 (notification channel, alarm and permission state), `TodaysDailyIntent` (the content intent of the daily notification), `GamesSignIn`, `PlayGamesIntentProvider` and `PlayGamesSyncApplier`.
 Use cases and ViewModels take no `Context`.
 
+**common-utils:** the app declares `io.github.lemkinator:common-utils-app`, which brings `common-utils-android` and
+`common-utils-backup` with it. Code imports `de.lemke.commonutils.R as commonutilsR` next to the app's own `R`, and
+`de.lemke.commonutils.android.R as commonutilsAndroidR` for the texts and colors of `common-utils-android` (R classes are
+non-transitive).
+
 **Settings:** All user preferences stored via `UserSettings : SettingsRepository`, a SharedPreferences-backed implementation from the
 `common-utils` library, constructor-injected into ViewModels. `di/SettingsModule.kt` provides it via Hilt.
 
@@ -288,8 +293,8 @@ store, so defaults come from `UserSettings`'s own production delegates — no du
 values, no manual reset helpers, no per-field mock stubs.
 
 The only canonical way to get a fresh store in a test is `freshTestPreferences()` — published by
-common-utils from `lib/src/testFixtures` (`testImplementation(testFixtures(libs.common.utils))` /
-`androidTestImplementation(testFixtures(libs.common.utils))`). It returns a UUID-named
+common-utils from `common-utils-app/src/testFixtures` (`testImplementation(testFixtures(libs.common.utils.app))` /
+`androidTestImplementation(testFixtures(libs.common.utils.app))`). It returns a UUID-named
 `SharedPreferences` file, fresh by construction. Test code never calls
 `getSharedPreferences(...)` or `PreferenceManager.getDefaultSharedPreferences(...)` directly.
 

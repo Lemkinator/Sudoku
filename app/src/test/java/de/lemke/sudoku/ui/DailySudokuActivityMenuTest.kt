@@ -16,7 +16,10 @@
 
 package de.lemke.sudoku.ui
 
+import android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK
+import android.view.Gravity.START
 import android.widget.PopupMenu
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -43,6 +46,7 @@ import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -138,6 +142,19 @@ class DailySudokuActivityMenuTest {
     fun `menuitem_daily_sudoku_info shows the info bottom sheet`() =
         launch { activity ->
             activity.onOptionsItemSelected(RoboMenuItem(R.id.menuitem_daily_sudoku_info)).shouldBeTrue()
+            idleMainLooper()
+
+            val sheet =
+                activity.supportFragmentManager
+                    .findFragmentByTag("InfoBottomSheet")
+                    .shouldNotBeNull()
+                    .requireView()
+            val title = sheet.findViewById<TextView>(R.id.infoTitle)
+            val message = sheet.findViewById<TextView>(R.id.infoMessage)
+            title.text.toString() shouldBe "Daily Sudoku"
+            message.text.toString() shouldStartWith "Daily Sudokus are generated for each user with random difficulties"
+            title.gravity and RELATIVE_HORIZONTAL_GRAVITY_MASK shouldBe START
+            message.gravity and RELATIVE_HORIZONTAL_GRAVITY_MASK shouldBe START
         }
 
     @Test

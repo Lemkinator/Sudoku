@@ -52,7 +52,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
-import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -385,7 +385,7 @@ class SudokuActivitySelectionTest {
 
             activity.sudokuButtons[0].isEnabled.shouldBeFalse()
             activity.sudokuButtons[0].currentTextColor shouldBe
-                activity.getColor(commonutilsR.color.commonutils_secondary_text_icon_color)
+                activity.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
             activity.sudokuButtons[1].isEnabled.shouldBeTrue()
 
             activity.selection shouldBe Selection.Digit(2)

@@ -10,6 +10,7 @@ jvmTarget = "21"
 
 aboutlibraries = "15.3.0"
 agp = "9.5.3"
+androidx-activity = "1.13.1"
 androidx-core-splashscreen = "1.2.0"
 androidx-test-core = "1.7.0"
 androidx-test-espresso = "3.7.0"
@@ -17,7 +18,7 @@ androidx-test-ext-junit = "1.3.0"
 androidx-test-runner = "1.7.0"
 arch-core-testing = "2.2.0"
 benchmark-macro = "1.5.0"
-common-utils = "1.11.0"
+common-utils = "1.12.0"
 coroutines = "1.11.0"
 dependency-analysis = "3.21.0"
 detekt = "2.0.0-alpha.8"
@@ -48,6 +49,7 @@ turbine = "1.2.1"
 uiautomator = "2.4.1"
 
 [libraries]
+androidx-activity = { module = "androidx.activity:activity", version.ref = "androidx-activity" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-core-splashscreen" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidx-test-core" }
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-test-espresso" }
@@ -55,8 +57,7 @@ androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "a
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 arch-core-testing = { module = "androidx.arch.core:core-testing", version.ref = "arch-core-testing" }
 benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "benchmark-macro" }
-common-utils = { module = "io.github.lemkinator:common-utils", version.ref = "common-utils" }
-common-utils-transitions = { module = "io.github.lemkinator:common-utils-transitions", version.ref = "common-utils" }
+common-utils-app = { module = "io.github.lemkinator:common-utils-app", version.ref = "common-utils" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }

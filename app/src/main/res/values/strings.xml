@@ -24,18 +24,19 @@
     <string name="size9" translatable="false">9×9</string>
     <string name="size16" translatable="false">16×16</string>
 
+    <string name="no">No</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="history">History</string>
+    <string name="statistics">Statistics</string>
+
     <!--Override commonutils strings-->
     <string name="commonutils_app_description" translatable="false" tools:ignore="UnusedResources">@string/app_description</string>
     <string name="commonutils_email" translatable="false" tools:ignore="UnusedResources">sudoku@leonard-lemke.com</string>
     <string name="commonutils_privacy_website" translatable="false" tools:ignore="UnusedResources">https://www.leonard-lemke.com/apps/sudoku/privacy-policy</string>
 
     <string name="commonutils_yes">Yes</string>
-    <string name="commonutils_no">No</string>
     <string name="commonutils_delete">Delete</string>
-    <string name="commonutils_pause">Pause</string>
-    <string name="commonutils_resume">Resume</string>
-    <string name="commonutils_history">History</string>
-    <string name="commonutils_statistics">Statistics</string>
 
     <!--OOBE-->
     <string name="commonutils_oobe1_title" tools:ignore="UnusedResources">Beautiful design</string>.
@@ -56,6 +57,9 @@
     <string name="commonutils_about_me">About me</string>
     <string name="commonutils_write_email" tools:ignore="UnusedResources">Write an e-mail</string>
     <string name="commonutils_website" tools:ignore="UnusedResources">Website</string>
+    <string name="commonutils_source" tools:ignore="UnusedResources">Source</string>
+    <string name="commonutils_sponsor" tools:ignore="UnusedResources">Sponsor</string>
+    <string name="commonutils_view_license" tools:ignore="UnusedResources">View license</string>
     <string name="commonutils_support_me_text" tools:ignore="UnusedResources">If you want to support me in any way, feel free to send me an e-mail</string>
     <string name="commonutils_support_me" tools:ignore="UnusedResources">Support me</string>
     <string name="commonutils_rate_app">Rate app in Play Store</string>
