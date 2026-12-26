@@ -20,6 +20,9 @@ private const val PAIR = 2
 private const val TRIPLE = 3
 private const val QUAD = 4
 
+/** The box of a cell that lies in none. */
+internal const val NO_BOX = -1
+
 /**
  * The working state of a solver: the digit of each filled cell and the candidates of each empty one. A set of digits is a mask with
  * bit `digit - 1` per digit. It starts with the plain notes: every digit that no peer holds.
@@ -47,7 +50,9 @@ internal class Notes(
     val lines: List<IntArray> = rows + columns
     val boxes: List<IntArray> = units - lines.toSet()
     private val boxOfCell =
-        IntArray(rules.cellCount).also { boxOfCell -> boxes.forEachIndexed { box, cells -> cells.forEach { boxOfCell[it] = box } } }
+        IntArray(rules.cellCount) { NO_BOX }.also { boxOfCell ->
+            boxes.forEachIndexed { box, cells -> cells.forEach { boxOfCell[it] = box } }
+        }
 
     val isComplete: Boolean get() = digits.none { it == 0 }
 
@@ -72,8 +77,13 @@ internal class Notes(
         return positions
     }
 
-    /** The index in [boxes] of the box of [cell]. */
+    /** The index in [boxes] of the box of [cell], [NO_BOX] if it lies in none. */
     fun boxOf(cell: Int): Int = boxOfCell[cell]
+
+    fun sharesBox(
+        first: Int,
+        second: Int,
+    ): Boolean = boxOfCell[first] != NO_BOX && boxOfCell[first] == boxOfCell[second]
 
     /** Whether two cells share a unit. */
     fun sees(

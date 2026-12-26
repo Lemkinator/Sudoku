@@ -58,7 +58,7 @@ private fun Notes.kitesOf(
     buildList {
         row.forEachIndexed { rowEnd, rowCell ->
             column.forEachIndexed { columnEnd, columnCell ->
-                if (boxOf(rowCell) == boxOf(columnCell)) {
+                if (sharesBox(rowCell, columnCell)) {
                     removalSeenByAll(Technique.TWO_STRING_KITE, mask, listOf(row[1 - rowEnd], column[1 - columnEnd]))?.let(::add)
                 }
             }

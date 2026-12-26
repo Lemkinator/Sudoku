@@ -17,8 +17,6 @@
 package de.lemke.sudoku.engine
 
 /** In [size] lines a digit fits only in the same [size] crossing lines, so these lose it everywhere else. */
-private const val NO_BOX = -1
-
 internal fun Notes.fish(
     technique: Technique,
     size: Int,
@@ -47,7 +45,7 @@ internal fun Notes.finnedFish(
 ): List<Step> =
     buildList {
         listOf(rows to columns, columns to rows).forEach { (base, cover) ->
-            val finsPerLine = boxes.first().count { it in base.first() }
+            val finsPerLine = boxes.firstOrNull()?.count { it in base.first() } ?: return@buildList
             rules.allDigits.forEachBit { digit ->
                 val mask = 1 shl digit
                 val places = IntArray(base.size) { positions(base[it], mask) }

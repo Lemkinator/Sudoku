@@ -105,8 +105,11 @@ private fun example(line: String): Example {
 }
 
 /** A board without givens whose named cells keep only the named digits. */
-private fun notesWith(vararg cells: Pair<String, String>): Notes {
-    val notes = Notes(RULES, List(81) { 0 })
+private fun notesWith(
+    vararg cells: Pair<String, String>,
+    rules: Rules = RULES,
+): Notes {
+    val notes = Notes(rules, List(81) { 0 })
     cells.forEach { (name, kept) ->
         val removes = (1..9).filter { it.digitToChar() !in kept }.map { Candidate(cell("$name:"), it) }.toSet()
         notes.apply(Step(Technique.NAKED_SINGLE, places = null, removes))
@@ -157,6 +160,22 @@ class StrategyExamplesTest : ShouldSpec() {
             val notes = notesWith("r5c1" to "19", "r5c5" to "12", "r4c4" to "23", "r1c4" to "34", "r1c5" to "24", "r8c5" to "19")
 
             notes.steps(Technique.XY_CHAIN).shouldBeEmpty()
+        }
+
+        should("offer no step that needs a box on rules without boxes") {
+            val rowsAndColumns = Rules(9, 81, RULES.units.take(18))
+            // The 5 has two places in r1 and two in c1, with one of each in the top left box.
+            val cells =
+                (listOf(1, 3, 4, 5, 6, 8, 9).map { "r1c$it" } + listOf(2, 4, 5, 6, 7, 9).map { "r${it}c1" })
+                    .map { it to "12346789" }
+                    .toTypedArray()
+
+            val boxed = notesWith(*cells).steps(Technique.TWO_STRING_KITE)
+            val boxless = notesWith(*cells, rules = rowsAndColumns)
+
+            boxed.map { it.removes } shouldContain removes("r8c7:5")
+            boxless.steps(Technique.TWO_STRING_KITE).shouldBeEmpty()
+            boxless.steps(Technique.FINNED_FISH).shouldBeEmpty()
         }
 
         should("offer nothing for a rectangle over four boxes") {
