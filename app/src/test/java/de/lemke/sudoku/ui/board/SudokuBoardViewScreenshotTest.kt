@@ -23,6 +23,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.github.takahirom.roborazzi.captureRoboImage
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Cell
+import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.domain.model.tutorialSudoku
@@ -69,6 +70,11 @@ class SudokuBoardViewScreenshotTest {
 
     private fun Board.firstEmpty(count: Int) = cells.indices.filter { this[it].value == null }.take(count)
 
+    private fun Board.withWrongDigit(index: Int): Board = with(index, Cell(this[index].solution, value = this[index].solution % 9 + 1))
+
+    private fun Board.withHint(index: Int): Board =
+        with(index, Cell(this[index].solution, value = this[index].solution, origin = CellOrigin.HINT))
+
     @Test
     fun board_4x4() = capture(BoardRender(fresh(SudokuSize.FOUR)), "board_4x4.png")
 
@@ -108,9 +114,22 @@ class SudokuBoardViewScreenshotTest {
     @Test
     fun board_9x9_errors() {
         val board = fresh(SudokuSize.NINE)
-        val cells = board.firstEmpty(2)
-        val wrong = cells.fold(board) { b, index -> b.with(index, Cell(b[index].solution, value = b[index].solution % 9 + 1)) }
+        val wrong = board.firstEmpty(2).fold(board) { b, index -> b.withWrongDigit(index) }
         capture(BoardRender(wrong), "board_9x9_errors.png")
+    }
+
+    @Test
+    fun board_9x9_states() = capture(states9(), "board_9x9_states.png")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun board_9x9_states_dark() = capture(states9(), "board_9x9_states_dark.png")
+
+    @Test
+    fun board_9x9_selected_error() {
+        val board = fresh(SudokuSize.NINE)
+        val cell = board.firstEmpty(1).single()
+        capture(BoardRender(board.withWrongDigit(cell), selected = cell, showPeers = true), "board_9x9_selected_error.png")
     }
 
     @Test
@@ -125,12 +144,25 @@ class SudokuBoardViewScreenshotTest {
     @Config(qualifiers = "+night")
     fun board_9x9_dark() = capture(BoardRender(notes9()), "board_9x9_dark.png")
 
+    private fun states9(): BoardRender {
+        val board = fresh(SudokuSize.NINE)
+        val (hint, wrong) = board.firstEmpty(3).filter { it != CENTER }
+        val filled =
+            board
+                .withNotes(CENTER to NoteMask.of(FIVE, SEVEN))
+                .withHint(hint)
+                .withWrongDigit(wrong)
+        return BoardRender(filled, selected = CENTER, highlightedDigit = FIVE, showPeers = true)
+    }
+
     private fun notes9(): Board {
         val board = fresh(SudokuSize.NINE)
         return noteCounts(SudokuSize.NINE, board.firstEmpty(3), listOf(1, 4, 9))
     }
 
     private companion object {
+        const val CENTER = 40
         const val FIVE = 5
+        const val SEVEN = 7
     }
 }

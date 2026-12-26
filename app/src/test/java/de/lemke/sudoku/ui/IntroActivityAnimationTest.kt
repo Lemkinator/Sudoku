@@ -153,16 +153,16 @@ class IntroActivityAnimationTest {
             activity.selected shouldBe DEMO_CELL_INDEX_4
             idle(1200)
             activity.selected.shouldBeNull()
-            activity.binding.numberButton8.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton8.isSelected
+                .shouldBeTrue()
             idle(1200)
-            activity.binding.numberButton5.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton5.isSelected
+                .shouldBeTrue()
             idle(1200)
             activity.selected shouldBe 21
             idle(1200)
-            activity.binding.numberButton2.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton2.isSelected
+                .shouldBeTrue()
             idle(1200)
             activity.selected shouldBe DEMO_CELL_INDEX_4
         }

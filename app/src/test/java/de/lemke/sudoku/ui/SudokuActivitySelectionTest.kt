@@ -117,56 +117,56 @@ class SudokuActivitySelectionTest {
         }
 
     @Test
-    fun `a selected number button shows in the accent color and the others stay transparent`() =
+    fun `a selected number button is selected and the others are not`() =
         launch { activity ->
             activity.tapDigit(1)
-            activity.binding.numberButton1.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton1.isSelected
+                .shouldBeTrue()
 
             activity.tapDigit(2)
 
-            activity.binding.numberButton1.backgroundTintList
-                ?.defaultColor shouldBe activity.transparent.defaultColor
-            activity.binding.numberButton2.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton1.isSelected
+                .shouldBeFalse()
+            activity.binding.numberButton2.isSelected
+                .shouldBeTrue()
         }
 
     @Test
-    fun `a selected delete button shows in the accent color until another control is selected`() =
+    fun `the delete button stays selected until another control is selected`() =
         launch { activity ->
             activity.tapDelete()
-            activity.binding.deleteButton.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.deleteButton.isSelected
+                .shouldBeTrue()
 
             activity.tapDigit(1)
 
-            activity.binding.deleteButton.backgroundTintList
-                ?.defaultColor shouldBe activity.transparent.defaultColor
+            activity.binding.deleteButton.isSelected
+                .shouldBeFalse()
         }
 
     @Test
-    fun `a selected hint button shows in the accent color until another control is selected`() =
+    fun `the hint button stays selected until another control is selected`() =
         launch { activity ->
             activity.tapHint()
-            activity.binding.hintButton.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.hintButton.isSelected
+                .shouldBeTrue()
 
             activity.tapDigit(1)
 
-            activity.binding.hintButton.backgroundTintList
-                ?.defaultColor shouldBe activity.transparent.defaultColor
+            activity.binding.hintButton.isSelected
+                .shouldBeFalse()
         }
 
     @Test
-    fun `the note button shows the notes mode in the accent color`() =
+    fun `the note button is selected in notes mode`() =
         launch { activity ->
-            activity.binding.noteButton.backgroundTintList
-                ?.defaultColor shouldBe activity.transparent.defaultColor
+            activity.binding.noteButton.isSelected
+                .shouldBeFalse()
 
             activity.binding.noteButton.performClick()
 
-            activity.binding.noteButton.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.noteButton.isSelected
+                .shouldBeTrue()
         }
 
     // region cell selected

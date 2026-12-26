@@ -243,8 +243,8 @@ class IntroActivityFlowTest {
             activity.tapDigit(DEMO_SELECT_DIGIT)
 
             activity.state.step shouldBe IntroStep.ENTER_ROW_COLUMN
-            activity.binding.numberButton2.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.numberButton2.isSelected
+                .shouldBeTrue()
             activity.binding.board.render
                 ?.highlightedDigit shouldBe DEMO_SELECT_DIGIT
         }
@@ -301,8 +301,8 @@ class IntroActivityFlowTest {
                 .shouldBeFalse()
             activity.binding.noteButton.performClick()
             activity.state.input.notesMode shouldBe true
-            activity.binding.noteButton.backgroundTintList
-                ?.defaultColor shouldBe INTRO_PRIMARY_COLOR
+            activity.binding.noteButton.isSelected
+                .shouldBeTrue()
             activity.binding.noteButton.performClick()
             activity.state.input.notesMode shouldBe false
         }

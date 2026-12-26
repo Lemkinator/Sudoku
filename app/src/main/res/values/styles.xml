@@ -17,9 +17,9 @@
 <resources>
 
     <style name="ButtonStyle.SudokuButton" parent="ButtonStyle.Colored">
-        <item name="android:backgroundTint">@android:color/transparent</item>
-        <item name="android:textColor">@color/commonutils_primary_text_icon_color</item>
-        <item name="android:drawableTint">@color/commonutils_primary_text_icon_color</item>
+        <item name="android:backgroundTint">@color/control_button_background</item>
+        <item name="android:textColor">@color/control_button_content</item>
+        <item name="android:drawableTint">@color/control_button_content</item>
         <item name="android:layout_weight">1</item>
     </style>
 
