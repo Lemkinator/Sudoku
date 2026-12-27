@@ -17,4 +17,9 @@
 package de.lemke.sudoku.domain.model
 
 /** What a game list, the statistics and the daily alarm need of a game: its info and its outcome, without the board. */
-data class GameSummary(val info: GameInfo, val completed: Boolean, val progress: Int)
+data class GameSummary(val info: GameInfo, val completed: Boolean, val progress: Int) {
+    /** False for a puzzle that nobody opened yet. */
+    val isStarted: Boolean get() = completed || info.seconds > 0
+
+    val isOwnWin: Boolean get() = completed && info.source == GameSource.OWN
+}
