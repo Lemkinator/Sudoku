@@ -136,6 +136,22 @@ class MainActivityTabReselectTest {
     }
 
     @Test
+    fun `reselecting the statistics tab expands a collapsed toolbar at the top`() =
+        launch { activity ->
+            activity.onTabItemSelected(2)
+            idleMainLooper()
+            val drawer = activity.findViewById<DrawerLayout>(R.id.drawerLayout)
+            drawer.isExpanded.shouldBeFalse()
+
+            activity.binding.bottomTab
+                .getTabAt(2)
+                ?.select()
+            repeat(5) { idleMainLooper() }
+
+            drawer.isExpanded.shouldBeTrue()
+        }
+
+    @Test
     fun `reselecting the statistics tab collapses an expanded drawer`() =
         launch { activity ->
             val tab = activity.binding.bottomTab.getTabAt(2)

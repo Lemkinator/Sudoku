@@ -18,8 +18,6 @@ package de.lemke.sudoku.ui
 
 import android.content.Intent
 import android.net.Uri
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.AppCompatCheckBox
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.reflect.DeviceInfo
@@ -48,13 +46,11 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Sudoku
-import de.lemke.sudoku.domain.model.SudokuFilterFlags
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
@@ -131,103 +127,12 @@ class MainActivityMenuTest {
         }
     }
 
-    // region menu
-
-    private fun menuFor(activity: MainActivity) = android.widget.PopupMenu(activity, activity.binding.root).menu
-
-    @Test
-    fun `onCreateOptionsMenu inflates the filter menu`() =
-        launch { activity ->
-            val menu = menuFor(activity)
-            activity.onCreateOptionsMenu(menu).shouldBeTrue()
-            menu.findItem(R.id.menu_item_filter).shouldNotBeNull()
-        }
-
-    @Test
-    fun `onPrepareOptionsMenu hides the filter group outside the statistics tab`() =
-        launch { activity ->
-            activity.onTabItemSelected(1)
-            val menu = menuFor(activity)
-            activity.onCreateOptionsMenu(menu)
-            activity.onPrepareOptionsMenu(menu)
-            menu.findItem(R.id.menu_item_filter).isVisible.shouldBeFalse()
-        }
-
-    @Test
-    fun `onPrepareOptionsMenu shows the filter group on the statistics tab`() =
-        launch { activity ->
-            activity.onTabItemSelected(2)
-            val menu = menuFor(activity)
-            activity.onCreateOptionsMenu(menu)
-            activity.onPrepareOptionsMenu(menu)
-            menu.findItem(R.id.menu_item_filter).isVisible.shouldBeTrue()
-        }
+    // region launch
 
     @Test
     @Config(application = HiltTestApplication::class, sdk = [33])
     fun `onCreate skips the activity transition override below UPSIDE_DOWN_CAKE`() =
         launch { activity -> activity.isFinishing.shouldBeFalse() }
-
-    @Test
-    fun `onPrepareOptionsMenu is a no-op for a null menu`() =
-        launch { activity ->
-            activity.onPrepareOptionsMenu(null).shouldBeTrue()
-        }
-
-    @Test
-    fun `menu_item_filter shows the statistics filter dialog`() =
-        launch { activity ->
-            activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_item_filter)).shouldBeTrue()
-            idleMainLooper()
-            val dialog = ShadowDialog.getLatestDialog()
-            dialog.shouldNotBeNull()
-            dialog.isShowing.shouldBeTrue()
-        }
-
-    @Test
-    fun `selecting menu_item_filter twice shows one filter dialog`() =
-        launch { activity ->
-            activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_item_filter)).shouldBeTrue()
-            activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_item_filter)).shouldBeTrue()
-            idleMainLooper()
-            ShadowDialog.getShownDialogs().count { it.isShowing } shouldBe 1
-        }
-
-    @Test
-    fun `the filter dialog's cancel button dismisses without changing settings`() =
-        launch { activity ->
-            val originalFilterFlags = userSettings.filterFlags
-            activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_item_filter))
-            idleMainLooper()
-            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-            dialog.findViewById<AppCompatCheckBox>(R.id.filterSize4)!!.isChecked = false
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
-            idleMainLooper()
-            dialog.isShowing.shouldBeFalse()
-            userSettings.filterFlags shouldBe originalFilterFlags
-        }
-
-    @Test
-    fun `the filter dialog's apply button updates the filter settings`() =
-        launch { activity ->
-            activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_item_filter))
-            idleMainLooper()
-            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-            dialog.findViewById<AppCompatCheckBox>(R.id.filterSize4)!!.isChecked = false
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
-            idleMainLooper()
-            dialog.isShowing.shouldBeFalse()
-            val sizeFourFlag = userSettings.filterFlags and SudokuSize.FOUR.filterFlag
-            val allSizesFlag = userSettings.filterFlags and SudokuFilterFlags.SIZE_ALL
-            sizeFourFlag shouldBe 0
-            allSizesFlag shouldBe 0
-        }
-
-    @Test
-    fun `an unknown menu item falls through to the default behavior`() =
-        launch { activity ->
-            activity.onOptionsItemSelected(RoboMenuItem(-12345)).shouldBeFalse()
-        }
 
     // endregion
 

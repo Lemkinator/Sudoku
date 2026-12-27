@@ -21,9 +21,6 @@ import android.content.SharedPreferences
 import de.lemke.commonutils.data.assertDelegatedKeys
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.sudoku.domain.model.Difficulty
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_ALL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.SIZE_ALL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.TYPE_ALL
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
@@ -74,7 +71,6 @@ class UserSettingsTest {
         settings.highlightRegional.shouldBeTrue()
         settings.highlightNumber.shouldBeTrue()
         settings.errorLimit shouldBe 3
-        settings.filterFlags shouldBe (TYPE_ALL or SIZE_ALL or DIFFICULTY_ALL)
         settings.dailyShowUncompleted.shouldBeTrue()
         settings.dailySudokuNotificationEnabled.shouldBeTrue()
         settings.dailySudokuNotificationHour shouldBe 9
@@ -157,12 +153,6 @@ class UserSettingsTest {
     }
 
     @Test
-    fun `filterFlags round-trips`() {
-        settings.filterFlags = DIFFICULTY_ALL
-        reload().filterFlags shouldBe DIFFICULTY_ALL
-    }
-
-    @Test
     fun `dailySudokuNotificationHour round-trips`() {
         settings.dailySudokuNotificationHour = 21
         reload().dailySudokuNotificationHour shouldBe 21
@@ -172,12 +162,6 @@ class UserSettingsTest {
     fun `dailyShowUncompletedFlow reflects current value`() {
         settings.dailyShowUncompleted = false
         settings.dailyShowUncompletedFlow.value.shouldBeFalse()
-    }
-
-    @Test
-    fun `filterFlagsFlow reflects current value`() {
-        settings.filterFlags = TYPE_ALL
-        settings.filterFlagsFlow.value shouldBe TYPE_ALL
     }
 
     @Test
@@ -198,7 +182,6 @@ class UserSettingsTest {
                 "highlightRegional",
                 "highlightNumber",
                 "errorLimit",
-                "filterFlags",
                 "dailyShowUncompleted",
                 "dailySudokuNotificationEnabled",
                 "dailySudokuNotificationHour",

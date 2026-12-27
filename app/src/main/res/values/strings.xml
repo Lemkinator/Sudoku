@@ -143,8 +143,6 @@
     <string name="normal_sudoku">Normal Sudoku</string>
 
     <!--Statistics-->
-    <string name="size">Size</string>
-    <string name="type">Type</string>
     <string name="win_rate">Win rate</string>
     <string name="win_rate_value">%1$d\%%</string>
     <string name="errors">Errors</string>
@@ -152,11 +150,6 @@
     <string name="difficulty">Difficulty</string>
     <string name="notes">Notes</string>
     <string name="perfect_games">Perfect games</string>
-    <string name="filter">Filter</string>
-    <string name="statistics_filter">Statistics filter</string>
-    <string name="normal_sudokus">Normal Sudokus</string>
-    <string name="daily_sudokus">Daily Sudokus</string>
-    <string name="sudoku_level">Sudoku level</string>
 
     <string name="statistics_empty">Play your first Sudoku to see your statistics.</string>
     <string name="solved_by_difficulty">Solved by difficulty</string>

@@ -116,6 +116,13 @@ largest square the controls leave, centered in the rest. `SudokuActivity` and `I
 layout; `IntroViewModel.state` (`IntroState`: the `IntroStep` lesson, the `BoardInput` and the numbers entered, which the tutorial board
 replays) sits in the saved state, and the activity only draws it and runs the lesson animations.
 
+**Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
+stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.
+`Statistics.cards` (`ui/statistics/`) turns the value and the switches (`StatisticsSelection`, in the saved state) into one
+`StatisticsCard` per card without texts; `StatisticsPage` keeps the cards in one or two fixed columns and renders only the cards
+whose values changed. It builds the cards that fill the page height at once and the rest one at a time, and `ui/statistics/chart/`
+holds the chart views.
+
 **Sudoku modes:** `GameMode`: `Normal`, `Daily(date)`, `Level(number)`. A daily game keeps the day it was made for as `date`, stored in
 the `dailyDate` column, whatever zone the device is in later.
 

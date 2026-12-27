@@ -20,14 +20,12 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
 import android.net.Uri
 import android.os.Bundle
-import android.view.Menu
 import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.widget.NestedScrollView
@@ -50,26 +48,12 @@ import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
-import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.BuildConfig
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityMainBinding
-import de.lemke.sudoku.databinding.DialogStatisticsFilterBinding
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_ALL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_EASY
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_EXPERT
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_HARD
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_MEDIUM
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.DIFFICULTY_VERY_EASY
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.SIZE_ALL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.TYPE_ALL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.TYPE_DAILY
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.TYPE_LEVEL
-import de.lemke.sudoku.domain.model.SudokuFilterFlags.TYPE_NORMAL
-import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.openLeakCanary
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.fragments.TabHistory
@@ -85,7 +69,6 @@ import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import javax.inject.Inject
 import kotlinx.coroutines.launch
-import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -128,22 +111,6 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         dismissImportProgress()
     }
-
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_filter, menu)
-        return true
-    }
-
-    override fun onPrepareOptionsMenu(menu: Menu?): Boolean {
-        menu?.setGroupVisible(R.id.menu_group_filter, selectedPosition == 2)
-        return super.onPrepareOptionsMenu(menu)
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean =
-        when (item.itemId) {
-            R.id.menu_item_filter -> singleLaunchMenuItem { showStatisticsFilterDialog() }
-            else -> super.onOptionsItemSelected(item)
-        }
 
     private fun openMain() {
         initDrawer()
@@ -272,7 +239,7 @@ class MainActivity : AppCompatActivity() {
                                 } else if (statisticsPage.canScrollVertically(-1)) {
                                     statisticsPage.smoothScrollTo(0, 0)
                                 } else {
-                                    showStatisticsFilterDialog()
+                                    binding.drawerLayout.setExpanded(expanded = true, animate = true)
                                 }
                             }
                         }
@@ -282,21 +249,6 @@ class MainActivity : AppCompatActivity() {
                 }
             },
         )
-    }
-
-    private fun showStatisticsFilterDialog() {
-        lifecycleScope.launch {
-            val dialogBinding = DialogStatisticsFilterBinding.inflate(layoutInflater).apply { initFilterDialog(userSettings) }
-            AlertDialog.Builder(this@MainActivity).apply {
-                setTitle(getString(R.string.statistics_filter))
-                setView(dialogBinding.root)
-                setNegativeButton(getString(designR.string.oui_des_common_cancel)) { d, _ -> d.dismiss() }
-                setPositiveButton(getString(designR.string.oui_des_common_apply)) { _, _ ->
-                    updateFilterSettings(dialogBinding, userSettings)
-                }
-                showOnce(STATISTICS_FILTER_DIALOG_TAG)
-            }
-        }
     }
 
     private fun initFragments() {
@@ -323,12 +275,10 @@ class MainActivity : AppCompatActivity() {
             val newTab = tab ?: binding.bottomTab.getTabAt(position)
             if (newTab?.isSelected == false) newTab.select()
         }
-        invalidateOptionsMenu()
     }
 
     companion object {
         private const val IMPORT_PROGRESS_DIALOG_TAG = "importProgress"
-        private const val STATISTICS_FILTER_DIALOG_TAG = "statisticsFilter"
     }
 }
 
@@ -339,60 +289,4 @@ private enum class MainTab(
     HISTORY(::TabHistory),
     SUDOKU(::TabSudoku),
     STATISTICS(::TabStatistics),
-}
-
-internal fun DialogStatisticsFilterBinding.initFilterDialog(settings: UserSettings) {
-    filterNormal.isChecked = settings.filterFlags and TYPE_NORMAL != 0 || settings.filterFlags and TYPE_ALL != 0
-    filterDaily.isChecked = settings.filterFlags and TYPE_DAILY != 0 || settings.filterFlags and TYPE_ALL != 0
-    filterLevel.isChecked = settings.filterFlags and TYPE_LEVEL != 0 || settings.filterFlags and TYPE_ALL != 0
-    filterSize4.isChecked = settings.filterFlags and SudokuSize.FOUR.filterFlag != 0 || settings.filterFlags and SIZE_ALL != 0
-    filterSize9.isChecked = settings.filterFlags and SudokuSize.NINE.filterFlag != 0 || settings.filterFlags and SIZE_ALL != 0
-    filterSize16.isChecked = settings.filterFlags and SudokuSize.SIXTEEN.filterFlag != 0 || settings.filterFlags and SIZE_ALL != 0
-    filterDifficultyVeryEasy.isChecked =
-        settings.filterFlags and DIFFICULTY_VERY_EASY != 0 || settings.filterFlags and DIFFICULTY_ALL != 0
-    filterDifficultyEasy.isChecked = settings.filterFlags and DIFFICULTY_EASY != 0 || settings.filterFlags and DIFFICULTY_ALL != 0
-    filterDifficultyMedium.isChecked = settings.filterFlags and DIFFICULTY_MEDIUM != 0 || settings.filterFlags and DIFFICULTY_ALL != 0
-    filterDifficultyHard.isChecked = settings.filterFlags and DIFFICULTY_HARD != 0 || settings.filterFlags and DIFFICULTY_ALL != 0
-    filterDifficultyExpert.isChecked =
-        settings.filterFlags and DIFFICULTY_EXPERT != 0 || settings.filterFlags and DIFFICULTY_ALL != 0
-}
-
-internal fun updateFilterSettings(
-    dialogBinding: DialogStatisticsFilterBinding,
-    settings: UserSettings,
-) {
-    val typeFlags =
-        combineFlags(
-            dialogBinding.filterNormal.isChecked to TYPE_NORMAL,
-            dialogBinding.filterDaily.isChecked to TYPE_DAILY,
-            dialogBinding.filterLevel.isChecked to TYPE_LEVEL,
-            allFlag = TYPE_ALL,
-        )
-    val sizeFlags =
-        combineFlags(
-            dialogBinding.filterSize4.isChecked to SudokuSize.FOUR.filterFlag,
-            dialogBinding.filterSize9.isChecked to SudokuSize.NINE.filterFlag,
-            dialogBinding.filterSize16.isChecked to SudokuSize.SIXTEEN.filterFlag,
-            allFlag = SIZE_ALL,
-        )
-    val difficultyFlags =
-        combineFlags(
-            dialogBinding.filterDifficultyVeryEasy.isChecked to DIFFICULTY_VERY_EASY,
-            dialogBinding.filterDifficultyEasy.isChecked to DIFFICULTY_EASY,
-            dialogBinding.filterDifficultyMedium.isChecked to DIFFICULTY_MEDIUM,
-            dialogBinding.filterDifficultyHard.isChecked to DIFFICULTY_HARD,
-            dialogBinding.filterDifficultyExpert.isChecked to DIFFICULTY_EXPERT,
-            allFlag = DIFFICULTY_ALL,
-        )
-    settings.filterFlags = typeFlags or sizeFlags or difficultyFlags
-}
-
-internal fun combineFlags(
-    vararg entries: Pair<Boolean, Int>,
-    allFlag: Int,
-): Int {
-    var flags = 0
-    for ((isChecked, flag) in entries) if (isChecked) flags = flags or flag
-    if (entries.all { (isChecked, _) -> isChecked }) flags = flags or allFlag
-    return flags
 }
