@@ -23,6 +23,7 @@ import de.lemke.commonutils.assertHiltTestRuleConventions
 import de.lemke.commonutils.assertLaunchLatchConventions
 import de.lemke.commonutils.assertNoCommonUtilsTypeExtensions
 import de.lemke.commonutils.assertNoMockedOwnTypes
+import de.lemke.commonutils.assertStorageCalls
 import io.kotest.core.spec.style.ShouldSpec
 
 class CodingConventionsTest : ShouldSpec() {
@@ -43,6 +44,15 @@ class CodingConventionsTest : ShouldSpec() {
         }
         should("keep Room entities out of the backup format") {
             codeScope.assertBackupConventions()
+        }
+        should("keep storage calls in the known files") {
+            codeScope.assertStorageCalls(
+                mapOf(
+                    "PersistenceModule.kt" to setOf("databaseBuilder"),
+                    "SettingsModule.kt" to setOf("getDefaultSharedPreferences"),
+                    "SudokuShareFiles.kt" to setOf("cacheDir"),
+                ),
+            )
         }
         should("mock no type of this project") {
             Konsist.scopeFromTest().assertNoMockedOwnTypes()
