@@ -29,24 +29,19 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.animation.AccelerateDecelerateInterpolator
-import androidx.annotation.ColorInt
-import androidx.annotation.ColorRes
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withScale
 import androidx.core.view.ViewCompat
-import de.lemke.sudoku.R
 import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.toSudokuDigitChar
 import kotlin.math.min
-import dev.oneuiproject.oneui.design.R as designR
 
 private const val HALF = 0.5f
 private const val NO_CELL = -1
@@ -78,8 +73,11 @@ class SudokuBoardView @JvmOverloads constructor(
             typeface = Typeface.DEFAULT_BOLD
         }
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fontMetrics = Paint.FontMetrics()
     private val boardPath = Path()
+    private val innerBoardPath = Path()
+    private val ringPath = Path()
     private val borderRect = RectF()
     private val cellRect = RectF()
     private val inverse = Matrix()
@@ -91,27 +89,15 @@ class SudokuBoardView @JvmOverloads constructor(
     private var valueSizes = FloatArray(0)
     private var noteLayouts: Array<NoteLayout?> = emptyArray()
 
-    @ColorInt private val boardColor = resolveBackgroundColor()
-
-    @ColorInt private val dividerColor = context.getColor(designR.color.oui_des_list_divider_color)
-
-    @ColorInt private val givenColor = context.getColor(R.color.field_given_text_color)
-
-    @ColorInt private val hintColor = context.getColor(R.color.field_hint_text_color)
-
-    @ColorInt private val playerColor = context.getColor(R.color.field_userinput_text_color)
-
-    @ColorInt private val accentColor = context.getColor(R.color.primary_color_themed)
-
-    @ColorInt private val errorColor = loadErrorColor()
+    private val colors = BoardColors(context)
 
     private val toneColors: Map<CellTone, Int> =
         mapOf(
-            CellTone.BOX_TINT to colorOf(R.color.control_color_normal),
-            CellTone.PEER to colorOf(R.color.control_color_highlighted),
-            CellTone.SAME_DIGIT to colorOf(R.color.control_color_highlighted_number),
-            CellTone.SELECTED to colorOf(R.color.control_color_selected),
-            CellTone.ERROR to errorColor,
+            CellTone.BOX_TINT to colors.tint,
+            CellTone.PEER to colors.peer,
+            CellTone.SAME_DIGIT to colors.sameDigit,
+            CellTone.SELECTED to colors.board,
+            CellTone.ERROR to colors.error,
         )
 
     private val gestureDetector =
@@ -219,7 +205,7 @@ class SudokuBoardView @JvmOverloads constructor(
         val metrics = geometry.metrics
         canvas.concat(transform)
         canvas.withClip(boardPath) {
-            fillPaint.color = boardColor
+            fillPaint.color = colors.board
             drawPath(boardPath, fillPaint)
             for (index in 0 until render.board.size.cellCount) drawTone(this, geometry, render.toneOf(index), index)
             drawLines(this, geometry, render.board.size.blockSize)
@@ -227,9 +213,10 @@ class SudokuBoardView @JvmOverloads constructor(
                 drawValue(this, geometry, render, index)
                 drawNotes(this, render, index)
             }
+            render.selected?.let { drawRing(this, geometry, render, it) }
             for (index in 0 until render.board.size.cellCount) drawPulsedCell(this, geometry, render, index)
         }
-        borderPaint.color = dividerColor
+        borderPaint.color = colors.line
         borderPaint.strokeWidth = metrics.border
         val borderRadius = geometry.cornerRadius - metrics.border * HALF
         canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint)
@@ -299,6 +286,10 @@ class SudokuBoardView @JvmOverloads constructor(
         geometry = rebuilt
         boardPath.rewind()
         boardPath.addRoundRect(0f, 0f, side, side, rebuilt.cornerRadius, rebuilt.cornerRadius, Path.Direction.CW)
+        innerBoardPath.rewind()
+        val innerRadius = rebuilt.cornerRadius - metrics.border
+        val innerEnd = side - metrics.border
+        innerBoardPath.addRoundRect(metrics.border, metrics.border, innerEnd, innerEnd, innerRadius, innerRadius, Path.Direction.CW)
         val half = metrics.border * HALF
         borderRect.set(half, half, side - half, side - half)
         if (cellPeaks.size != board.size.cellCount) cellPeaks = FloatArray(board.size.cellCount)
@@ -350,7 +341,7 @@ class SudokuBoardView @JvmOverloads constructor(
         blockSize: Int,
     ) {
         val metrics = geometry.metrics
-        linePaint.color = dividerColor
+        linePaint.color = colors.line
         for (i in 1 until geometry.size.value) {
             val isBoxLine = i % blockSize == 0
             val width = if (isBoxLine) metrics.boxLine else metrics.thinLine
@@ -374,10 +365,14 @@ class SudokuBoardView @JvmOverloads constructor(
         val style = animationStyleOf(index)?.takeUnless { it.scalesCell }
         valuePaint.textSize = valueSizes[index]
         valuePaint.color =
-            when (cell.origin) {
-                CellOrigin.GIVEN -> givenColor
-                CellOrigin.HINT -> hintColor
-                CellOrigin.PLAYER -> playerColor
+            if (cell.error) {
+                colors.errorDigit
+            } else {
+                when (cell.origin) {
+                    CellOrigin.GIVEN -> colors.given
+                    CellOrigin.HINT -> colors.hint
+                    CellOrigin.PLAYER -> colors.player
+                }
             }
         canvas.withSave {
             if (style != null && peak > 0f) {
@@ -389,6 +384,21 @@ class SudokuBoardView @JvmOverloads constructor(
             valueChar[0] = value.toSudokuDigitChar()
             drawCentered(this, valueChar, 0, valuePaint, content)
         }
+    }
+
+    private fun drawRing(
+        canvas: Canvas,
+        geometry: BoardGeometry,
+        render: BoardRender,
+        index: Int,
+    ) {
+        val box = geometry.cellBox(index)
+        ringPath.rewind()
+        ringPath.addRect(box.left, box.top, box.right, box.bottom, Path.Direction.CW)
+        ringPath.op(innerBoardPath, Path.Op.INTERSECT)
+        ringPaint.color = if (render.board[index].error) colors.errorDigit else colors.ring
+        ringPaint.strokeWidth = 2 * geometry.ringWidth(index)
+        canvas.withClip(ringPath) { drawPath(ringPath, ringPaint) }
     }
 
     private fun drawPulsedCell(
@@ -404,11 +414,12 @@ class SudokuBoardView @JvmOverloads constructor(
         val scale = 1f + (style.scale - 1f) * peak
         canvas.withScale(scale, scale, box.centerX, box.centerY) {
             cellRect.set(box.left, box.top, box.right, box.bottom)
-            fillPaint.color = boardColor
+            fillPaint.color = colors.board
             drawRect(cellRect, fillPaint)
             drawTone(this, geometry, render.toneOf(index), index)
             drawValue(this, geometry, render, index)
             drawNotes(this, render, index)
+            if (index == render.selected) drawRing(this, geometry, render, index)
         }
     }
 
@@ -422,7 +433,7 @@ class SudokuBoardView @JvmOverloads constructor(
         layout.slots.forEachIndexed { slot, box ->
             val emphasized = render.isEmphasizedNote(layout.digits[slot])
             notePaint.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            notePaint.color = if (emphasized) accentColor else playerColor
+            notePaint.color = if (emphasized) colors.given else colors.player
             drawCentered(canvas, layout.chars, slot, notePaint, box)
         }
     }
@@ -454,19 +465,6 @@ class SudokuBoardView @JvmOverloads constructor(
         inverse.mapPoints(touchPoint)
         return geometry.indexAt(touchPoint[0], touchPoint[1]) ?: NO_CELL
     }
-
-    private fun colorOf(
-        @ColorRes res: Int,
-    ): Int = context.getColor(res)
-
-    private fun resolveBackgroundColor(): Int {
-        val value = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.colorBackground, value, true)
-        return value.data
-    }
-
-    @SuppressLint("PrivateResource")
-    private fun loadErrorColor(): Int = context.getColor(androidx.appcompat.R.color.sesl_error_color)
 
     @SuppressLint("PrivateResource")
     private fun cornerRadiusPx(): Float = resources.getDimension(androidx.appcompat.R.dimen.sesl_rounded_corner_radius)

@@ -107,8 +107,10 @@ counters and returns a new `Sudoku`. The domain holds no timer and no listener; 
 
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
-tone of each cell, and `BoardAccessibilityHelper` one TalkBack entry per cell. These classes import no `android.*` except the view and
-the helper. The view keeps its geometry under one `transform` matrix for a later pinch zoom. `GameLayout` (`ui/game/`) places the board
+tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
+entry per cell. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
+contrast stays. A ring marks the selected cell, whose fill is the plain board color. These classes import no `android.*` except the view,
+the helper and `BoardColors`. The view keeps its geometry under one `transform` matrix for a later pinch zoom. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
 largest square the controls leave, centered in the rest. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
 layout; `IntroViewModel.state` (`IntroState`: the `IntroStep` lesson, the `BoardInput` and the numbers entered, which the tutorial board
