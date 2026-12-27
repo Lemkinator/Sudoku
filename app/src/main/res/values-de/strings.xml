@@ -117,6 +117,9 @@
     <string name="note">Notizen</string>
     <string name="hint">Hinweis (%1$d)</string>
     <string name="cell_description">Zeile %1$d, Spalte %2$d, %3$s</string>
+    <string name="day_solved">%1$s, gelöst</string>
+    <string name="day_not_solved">%1$s, nicht gelöst</string>
+    <string name="day_today">%1$s, heute</string>
     <string name="cell_empty">leer</string>
     <string name="cell_given">%1$s, vorgegeben</string>
     <string name="cell_hint">%1$s, Hinweis</string>

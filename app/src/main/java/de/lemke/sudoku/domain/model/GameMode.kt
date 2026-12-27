@@ -21,6 +21,14 @@ import java.time.LocalDate
 sealed interface GameMode {
     val code: Int
 
+    /** The errors that lose a game of this mode, 0 for no limit; only a normal game follows the player's [normalLimit]. */
+    fun errorLimit(normalLimit: Int): Int =
+        when (this) {
+            Normal -> normalLimit
+            is Daily -> Sudoku.MODE_DAILY_ERROR_LIMIT
+            is Level -> Sudoku.MODE_LEVEL_ERROR_LIMIT
+        }
+
     companion object {
         const val CODE_NORMAL = 0
         const val CODE_DAILY = 1

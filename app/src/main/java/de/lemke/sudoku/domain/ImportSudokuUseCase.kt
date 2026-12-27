@@ -22,7 +22,6 @@ import de.lemke.commonutils.di.IoDispatcher
 import de.lemke.sudoku.data.SudokuDocuments
 import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.domain.model.GameSource
-import de.lemke.sudoku.domain.model.GameSummary
 import de.lemke.sudoku.domain.model.Sudoku
 import java.time.Clock
 import javax.inject.Inject
@@ -59,5 +58,3 @@ class ImportSudokuUseCase @Inject constructor(
     private suspend fun Sudoku.markedImported(): Sudoku =
         if (!completed || getSummary(info.id)?.isOwnWin == true) this else copy(info = info.copy(source = GameSource.IMPORTED))
 }
-
-private val GameSummary.isOwnWin: Boolean get() = completed && info.source == GameSource.OWN

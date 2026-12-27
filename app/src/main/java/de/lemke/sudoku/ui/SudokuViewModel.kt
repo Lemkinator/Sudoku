@@ -36,8 +36,6 @@ import de.lemke.sudoku.domain.model.Highlighting
 import de.lemke.sudoku.domain.model.MoveResult
 import de.lemke.sudoku.domain.model.PlayGamesSync
 import de.lemke.sudoku.domain.model.Sudoku
-import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_DAILY_ERROR_LIMIT
-import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_LEVEL_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
@@ -384,12 +382,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         kind: SudokuKind,
         expired: Boolean,
     ): SudokuGame.Playing {
-        val errorLimit =
-            when (kind) {
-                is SudokuKind.Daily -> MODE_DAILY_ERROR_LIMIT
-                SudokuKind.Level -> MODE_LEVEL_ERROR_LIMIT
-                SudokuKind.Normal -> userSettings.errorLimit
-            }
+        val errorLimit = sudoku.info.mode.errorLimit(userSettings.errorLimit)
         return SudokuGame.Playing(sudoku, kind, errorLimit, phaseOf(sudoku, errorLimit, expired), running = false, lastMove = null)
     }
 
