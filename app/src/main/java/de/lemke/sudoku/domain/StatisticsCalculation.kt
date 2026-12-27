@@ -60,6 +60,12 @@ fun List<GameSummary>.statistics(
         today = today,
         wins = Share(started.count { it.completed }, started.size),
         secondsPlayed = ownStarted.sumOf { it.info.seconds.toLong() },
+        averageSeconds =
+            wins
+                .takeIf { it.isNotEmpty() }
+                ?.map { it.seconds }
+                ?.average()
+                ?.roundToInt(),
         firstGame = ownStarted.minOfOrNull { it.info.created.toLocalDate() },
         activity = activity(wins),
         times = times(wins),
@@ -250,6 +256,7 @@ private fun records(wins: List<GameInfo>): Records? {
     return Records(
         day = DayRecord(day, dayGames),
         month = MonthRecord(month, monthGames),
+        shortest = wins.minBy { it.seconds },
         longest = wins.maxBy { it.seconds },
         levels =
             SudokuSize.entries.associateWith { size ->

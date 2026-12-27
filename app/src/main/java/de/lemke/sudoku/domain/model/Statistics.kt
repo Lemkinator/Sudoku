@@ -72,12 +72,19 @@ data class DayRecord(val day: LocalDate, val games: Int)
 data class MonthRecord(val month: YearMonth, val games: Int)
 
 /** [levels] holds the highest solved level per size, 0 without one. */
-data class Records(val day: DayRecord, val month: MonthRecord, val longest: GameInfo, val levels: Map<SudokuSize, Int>)
+data class Records(
+    val day: DayRecord,
+    val month: MonthRecord,
+    val shortest: GameInfo,
+    val longest: GameInfo,
+    val levels: Map<SudokuSize, Int>,
+)
 
 data class Statistics(
     val today: LocalDate,
     val wins: Share,
     val secondsPlayed: Long,
+    val averageSeconds: Int?,
     val firstGame: LocalDate?,
     val activity: Map<LocalDate, Map<Difficulty, Int>>,
     val times: Map<SudokuSize, Map<Difficulty, SolveTimes>>,

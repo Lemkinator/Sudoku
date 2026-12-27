@@ -43,4 +43,202 @@
         <item name="android:layout_height">0dp</item>
     </style>
 
+    <style name="Statistics" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textColor">@color/commonutils_primary_text_icon_color</item>
+    </style>
+
+    <style name="Statistics.Item">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginHorizontal">@dimen/statistics_card_margin</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+
+    <style name="Statistics.Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:background">?android:colorBackground</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingVertical">16dp</item>
+    </style>
+
+    <style name="Statistics.Card.Item">
+        <item name="android:layout_marginHorizontal">@dimen/statistics_card_margin</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+
+    <style name="Statistics.Title">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Statistics.Row">
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Statistics.Legend">
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Statistics.Legend.Count">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Statistics.Legend.Percent">
+        <item name="android:gravity">end</item>
+        <item name="android:minWidth">40dp</item>
+        <item name="android:paddingStart">6dp</item>
+        <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
+    </style>
+
+    <style name="Statistics.Legend.Started">
+        <item name="android:gravity">end</item>
+        <item name="android:minWidth">78dp</item>
+        <item name="android:paddingStart">8dp</item>
+    </style>
+
+    <style name="Statistics.Label">
+        <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Statistics.Label.Donut">
+        <item name="android:textSize">11sp</item>
+    </style>
+
+    <style name="Statistics.Label.Range">
+        <item name="android:breakStrategy">balanced</item>
+        <item name="android:ems">8</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Statistics.Label.Column">
+        <item name="android:gravity">end</item>
+        <item name="android:minWidth">58dp</item>
+        <item name="android:paddingStart">4dp</item>
+    </style>
+
+    <style name="Statistics.Label.Suffix">
+        <item name="android:paddingStart">4dp</item>
+    </style>
+
+    <style name="Statistics.Label.Ring">
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:paddingTop">4dp</item>
+    </style>
+
+    <style name="Statistics.Number">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Statistics.Number.Large">
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textSize">32sp</item>
+    </style>
+
+    <style name="Statistics.Number.Card">
+        <item name="android:textSize">26sp</item>
+    </style>
+
+    <style name="Statistics.Number.Small">
+        <item name="android:textSize">20sp</item>
+    </style>
+
+    <style name="Statistics.Number.Record">
+        <item name="android:textSize">17sp</item>
+    </style>
+
+    <style name="Statistics.Number.Donut">
+        <item name="android:autoSizeMaxTextSize">25sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Statistics.Number.Ring">
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeMinTextSize">8sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="Statistics.Comparison">
+        <item name="android:drawablePadding">4dp</item>
+        <item name="android:layout_gravity">bottom</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Statistics.Time">
+        <item name="android:gravity">end</item>
+        <item name="android:minWidth">58dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Statistics.Time.Best">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="Statistics.Time.Average">
+        <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
+    </style>
+
+    <style name="Statistics.Month">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Statistics.Sentence">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:paddingVertical">24dp</item>
+        <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Statistics.Tabs">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
+        <item name="android:theme">@style/ThemeOverlay.Sudoku.StatisticsSwitch</item>
+    </style>
+
+    <style name="Statistics.Arrow">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?android:selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:tint">@color/commonutils_secondary_text_icon_color</item>
+    </style>
+
+    <style name="Statistics.Progress" parent="Widget.AppCompat.ProgressBar.Horizontal">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">8dp</item>
+        <item name="android:indeterminate">false</item>
+        <item name="android:progressDrawable">@drawable/statistics_progress</item>
+    </style>
+
+    <style name="Statistics.Dot" parent="">
+        <item name="android:background">@drawable/statistics_dot</item>
+    </style>
+
+    <style name="Statistics.Dot.Legend">
+        <item name="android:layout_width">9dp</item>
+        <item name="android:layout_height">9dp</item>
+    </style>
+
+    <style name="ThemeOverlay.Sudoku.StatisticsSwitch" parent="">
+        <item name="colorPrimary">?android:colorBackground</item>
+    </style>
+
 </resources>

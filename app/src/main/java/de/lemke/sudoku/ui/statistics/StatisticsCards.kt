@@ -39,7 +39,12 @@ private const val MONTHS_PER_YEAR = 12L
 sealed interface StatisticsCard {
     data class Difficulties(val solved: Map<Difficulty, Share>) : StatisticsCard
 
-    data class TimeAndWinRate(val secondsPlayed: Long, val firstGame: LocalDate?, val wins: Share) : StatisticsCard
+    data class TimeAndWinRate(
+        val secondsPlayed: Long,
+        val averageSeconds: Int?,
+        val firstGame: LocalDate?,
+        val wins: Share,
+    ) : StatisticsCard
 
     /**
      * The wins of the [period] that starts at [start], one entry of [bars] per day or month. [previous] is the total of the period
@@ -104,7 +109,7 @@ fun Statistics.cards(
     val size = selection.size ?: mostWonSize()
     return listOf(
         StatisticsCard.Difficulties(byDifficulty),
-        StatisticsCard.TimeAndWinRate(secondsPlayed, firstGame, wins),
+        StatisticsCard.TimeAndWinRate(secondsPlayed, averageSeconds, firstGame, wins),
         activityCard(selection, firstDayOfWeek),
         StatisticsCard.Times(size, times.getValue(size)),
         StatisticsCard.Daily(daily, selection.month ?: YearMonth.from(today), today, firstDayOfWeek),

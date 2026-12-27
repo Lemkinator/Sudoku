@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2022-2026 Leonard Lemke
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<dev.oneuiproject.oneui.widget.RoundedLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Statistics.Card.Item">
+
+    <TextView
+        android:id="@+id/title"
+        style="@style/Statistics.Title"
+        android:text="@string/daily_sudoku" />
+
+    <LinearLayout
+        android:id="@+id/figures"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/streak"
+            layout="@layout/statistics_figure" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/best"
+            layout="@layout/statistics_figure"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/thisMonth"
+            layout="@layout/statistics_figure"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="-10dp"
+        android:gravity="top"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/earlier"
+            style="@style/Statistics.Arrow"
+            android:contentDescription="@string/earlier"
+            android:src="@drawable/ic_oui_keyboard_arrow_left" />
+
+        <TextView
+            android:id="@+id/monthTitle"
+            style="@style/Statistics.Month"
+            android:accessibilityLiveRegion="polite" />
+
+        <ImageButton
+            android:id="@+id/later"
+            style="@style/Statistics.Arrow"
+            android:contentDescription="@string/later"
+            android:src="@drawable/ic_oui_keyboard_arrow_right" />
+
+    </LinearLayout>
+
+    <de.lemke.sudoku.ui.statistics.chart.MonthCalendarView
+        android:id="@+id/calendar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</dev.oneuiproject.oneui.widget.RoundedLinearLayout>

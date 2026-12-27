@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +34,7 @@ import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
+import de.lemke.sudoku.ui.statistics.finishSmoothScroll
 import dev.oneuiproject.oneui.layout.DrawerLayout
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -151,7 +153,8 @@ class MainActivityTabReselectTest {
         }
 
     @Test
-    fun `reselecting the statistics tab scrolls to top when the drawer is collapsed and the list is scrolled down`() =
+    fun `reselecting the statistics tab scrolls to top when the drawer is collapsed and the list is scrolled down`() {
+        runBlocking { saveSudoku(testSudoku(size = SudokuSize.FOUR, completed = true)) }
         launch { activity ->
             val tab = activity.binding.bottomTab.getTabAt(2)
             tab?.select()
@@ -160,13 +163,14 @@ class MainActivityTabReselectTest {
             val drawerLayout = activity.findViewById<DrawerLayout>(R.id.drawerLayout)
             drawerLayout.isExpanded.shouldBeFalse()
 
-            val statisticsRecyclerView = activity.findViewById<RecyclerView>(R.id.statisticsListRecycler)
-            statisticsRecyclerView.scrollBy(0, 3000)
+            val statisticsPage = activity.findViewById<NestedScrollView>(R.id.statisticsPage)
+            statisticsPage.scrollBy(0, 3000)
             idleMainLooper()
-            statisticsRecyclerView.canScrollVertically(-1).shouldBeTrue()
+            statisticsPage.canScrollVertically(-1).shouldBeTrue()
 
             tab?.select()
-            repeat(5) { idleMainLooper() }
-            statisticsRecyclerView.canScrollVertically(-1).shouldBeFalse()
+            statisticsPage.finishSmoothScroll()
+            statisticsPage.canScrollVertically(-1).shouldBeFalse()
         }
+    }
 }

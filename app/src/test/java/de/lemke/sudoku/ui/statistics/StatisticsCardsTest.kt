@@ -214,5 +214,41 @@ class StatisticsCardsTest : ShouldSpec(
                 ?.day
                 ?.games shouldBe 1
         }
+
+        should("keep one week over New Year together") {
+            val today = LocalDate.of(2027, 1, 1)
+            val games = listOf(win(LocalDate.of(2026, 12, 31)), win(today))
+
+            val card = games.statistics(today, errorLimit = 3).cards(StatisticsSelection(), MONDAY).card<StatisticsCard.Activity>()
+
+            card.start shouldBe LocalDate.of(2026, 12, 28)
+            card.bars.map { it.total } shouldBe listOf(0, 0, 0, 1, 1, 0, 0)
+        }
+
+        should("show 29 February in a leap year") {
+            val today = LocalDate.of(2028, 2, 29)
+            val selection = StatisticsSelection(period = ActivityPeriod.MONTH)
+
+            val card = listOf(win(today)).statistics(today, errorLimit = 3).cards(selection, MONDAY).card<StatisticsCard.Activity>()
+
+            card.bars shouldHaveSize 29
+            card.bars.last().start shouldBe today
+            card.bars.last().total shouldBe 1
+        }
+
+        should("end a month of 28 days on the 28th") {
+            val today = LocalDate.of(2027, 2, 28)
+            val selection = StatisticsSelection(period = ActivityPeriod.MONTH)
+
+            val card =
+                listOf(win(today), win(LocalDate.of(2027, 3, 1)))
+                    .statistics(today, errorLimit = 3)
+                    .cards(selection, MONDAY)
+                    .card<StatisticsCard.Activity>()
+
+            card.bars shouldHaveSize 28
+            card.total shouldBe 1
+            card.isCurrent shouldBe true
+        }
     },
 )

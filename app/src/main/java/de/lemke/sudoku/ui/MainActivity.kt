@@ -30,8 +30,10 @@ import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
@@ -264,11 +266,11 @@ class MainActivity : AppCompatActivity() {
                             }
 
                             2 -> {
-                                val statisticsRecyclerView: RecyclerView = findViewById(R.id.statisticsListRecycler)
+                                val statisticsPage: NestedScrollView = findViewById(R.id.statisticsPage)
                                 if (binding.drawerLayout.isExpanded) {
                                     binding.drawerLayout.setExpanded(expanded = false, animate = true)
-                                } else if (statisticsRecyclerView.canScrollVertically(-1)) {
-                                    statisticsRecyclerView.smoothScrollToPosition(0)
+                                } else if (statisticsPage.canScrollVertically(-1)) {
+                                    statisticsPage.smoothScrollTo(0, 0)
                                 } else {
                                     showStatisticsFilterDialog()
                                 }
@@ -314,7 +316,10 @@ class MainActivity : AppCompatActivity() {
             selectedPosition = position
             val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
             for (fragment in supportFragmentManager.fragments) transaction.hide(fragment)
-            transaction.show(fragmentsInstance[position]).commitNowAllowingStateLoss()
+            transaction.show(fragmentsInstance[position])
+            // A hidden tab stays resumed, so its statistics would be calculated on every game write.
+            val statisticsState = if (position == MainTab.STATISTICS.ordinal) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+            transaction.setMaxLifecycle(fragmentsInstance[MainTab.STATISTICS.ordinal], statisticsState).commitNowAllowingStateLoss()
             val newTab = tab ?: binding.bottomTab.getTabAt(position)
             if (newTab?.isSelected == false) newTab.select()
         }
