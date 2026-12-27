@@ -1,0 +1,230 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui.statistics.chart
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.text.format.DateFormat
+import android.util.AttributeSet
+import android.util.TypedValue
+import android.view.MotionEvent
+import android.view.View
+import androidx.core.view.ViewCompat
+import de.lemke.sudoku.R
+import de.lemke.sudoku.ui.board.Box
+import java.text.NumberFormat
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+import de.lemke.commonutils.R as commonutilsR
+import de.lemke.commonutils.android.R as commonutilsAndroidR
+
+private const val DAYS_PER_WEEK = 7
+private const val WEEKDAY_SP = 11f
+private const val DIGIT_SP = 13f
+private const val DISC_DP = 30f
+private const val DISC_MARGIN_DP = 4f
+private const val ROW_GAP_DP = 4f
+private const val TODAY_RING_DP = 2f
+private const val TODAY_GAP_DP = 1f
+private const val AHEAD_ALPHA = 115
+private const val OPAQUE = 255
+private const val HALF = 0.5f
+
+/** The days of one month with the solved dailies. */
+data class CalendarMonth(
+    val month: YearMonth,
+    val firstDayOfWeek: DayOfWeek,
+    val solved: Set<LocalDate>,
+    val today: LocalDate,
+) {
+    /** The empty cells before the first day. */
+    internal val offset: Int get() = (month.atDay(1).dayOfWeek.value - firstDayOfWeek.value + DAYS_PER_WEEK) % DAYS_PER_WEEK
+
+    internal val rows: Int get() = (offset + month.lengthOfMonth() + DAYS_PER_WEEK - 1) / DAYS_PER_WEEK
+
+    internal fun stateOf(day: LocalDate): DayState =
+        when {
+            day.isAfter(today) -> DayState.AHEAD
+            day in solved -> DayState.SOLVED
+            else -> DayState.OPEN
+        }
+}
+
+internal enum class DayState { SOLVED, OPEN, AHEAD }
+
+class MonthCalendarView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : View(context, attrs) {
+    private class Day(
+        val number: String,
+        val state: DayState,
+        val isToday: Boolean,
+        val cell: Box,
+    )
+
+    private val density = resources.displayMetrics.density
+    private val secondary = context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
+    private val onAccent = context.getColor(R.color.on_primary_color)
+
+    private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.primary_color_themed) }
+    private val ringPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = TODAY_RING_DP * density
+            color = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+        }
+    private val weekdayPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            textSize = sp(WEEKDAY_SP)
+            color = secondary
+        }
+    private val digitPaint =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            fontFeatureSettings = "tnum"
+        }
+
+    private var weekdays: List<String> = emptyList()
+    private var days: List<Day> = emptyList()
+    private var areas: List<ChartArea> = emptyList()
+    private var disc = 0f
+    private val accessibilityHelper = ChartAccessibilityHelper(this) { areas }
+
+    var month: CalendarMonth? = null
+        set(value) {
+            if (value == field) return
+            field = value
+            rebuild()
+            requestLayout()
+            invalidate()
+            accessibilityHelper.invalidateRoot()
+        }
+
+    init {
+        ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
+        isFocusable = true
+    }
+
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        val width = resolveSize(suggestedMinimumWidth, widthMeasureSpec)
+        val rows = month?.rows ?: 0
+        val height = (weekdayPaint.fontSpacing + rows * rowHeight(discSize(width))).roundToInt()
+        setMeasuredDimension(width, resolveSize(height, heightMeasureSpec))
+    }
+
+    override fun onSizeChanged(
+        w: Int,
+        h: Int,
+        oldw: Int,
+        oldh: Int,
+    ) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        rebuild()
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean =
+        accessibilityHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+
+    override fun onDraw(canvas: Canvas) {
+        val column = width.toFloat() / DAYS_PER_WEEK
+        weekdays.forEachIndexed { index, letter ->
+            canvas.drawText(letter, (index + HALF) * column, -weekdayPaint.ascent(), weekdayPaint)
+        }
+        days.forEach { drawDay(canvas, it) }
+    }
+
+    private fun sp(size: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
+
+    private fun discSize(width: Int): Float =
+        minOf(width.toFloat() / DAYS_PER_WEEK - DISC_MARGIN_DP * density, DISC_DP * density * resources.configuration.fontScale)
+
+    private fun rowHeight(disc: Float): Float = disc + ROW_GAP_DP * density
+
+    private fun rebuild() {
+        val month = month
+        if (month == null || width == 0) {
+            weekdays = emptyList()
+            days = emptyList()
+            areas = emptyList()
+            return
+        }
+        val locale = Locale.getDefault()
+        weekdays =
+            List(DAYS_PER_WEEK) { month.firstDayOfWeek.plus(it.toLong()).getDisplayName(TextStyle.NARROW_STANDALONE, locale) }
+        disc = discSize(width)
+        digitPaint.textSize = minOf(sp(DIGIT_SP), disc * HALF)
+        val column = width.toFloat() / DAYS_PER_WEEK
+        val row = rowHeight(disc)
+        val numbers = NumberFormat.getIntegerInstance(locale)
+        days =
+            List(month.month.lengthOfMonth()) { index ->
+                val date = month.month.atDay(index + 1)
+                val cell = month.offset + index
+                val left = cell % DAYS_PER_WEEK * column
+                val top = weekdayPaint.fontSpacing + cell / DAYS_PER_WEEK * row
+                Day(numbers.format(index + 1L), month.stateOf(date), date == month.today, Box(left, top, left + column, top + row))
+            }
+        val dates = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale)
+        areas =
+            days.mapIndexed { index, day ->
+                val date = dates.format(month.month.atDay(index + 1))
+                val text =
+                    when (day.state) {
+                        DayState.SOLVED -> resources.getString(R.string.day_solved, date)
+                        DayState.OPEN -> resources.getString(R.string.day_not_solved, date)
+                        DayState.AHEAD -> date
+                    }
+                ChartArea(day.cell, if (day.isToday) resources.getString(R.string.day_today, text) else text)
+            }
+    }
+
+    private fun drawDay(
+        canvas: Canvas,
+        day: Day,
+    ) {
+        val x = day.cell.centerX
+        val y = day.cell.centerY
+        when (day.state) {
+            DayState.SOLVED -> {
+                // Today's disc gives up the gap, so its ring stays inside the cell.
+                canvas.drawCircle(x, y, disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f, discPaint)
+                digitPaint.color = onAccent
+                digitPaint.typeface = Typeface.DEFAULT_BOLD
+            }
+
+            DayState.OPEN, DayState.AHEAD -> {
+                digitPaint.color = secondary
+                digitPaint.typeface = Typeface.DEFAULT
+            }
+        }
+        digitPaint.alpha = if (day.state == DayState.AHEAD) AHEAD_ALPHA else OPAQUE
+        canvas.drawText(day.number, x, y - (digitPaint.ascent() + digitPaint.descent()) * HALF, digitPaint)
+        if (day.isToday) canvas.drawCircle(x, y, (disc + ringPaint.strokeWidth) * HALF, ringPaint)
+    }
+}

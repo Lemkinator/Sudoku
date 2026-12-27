@@ -25,4 +25,6 @@
     <color name="board_ring">#F0976F</color>
     <color name="board_error">#FF6B61</color>
     <color name="board_error_digit">#010102</color>
+
+    <color name="statistics_track">#1AFFFFFF</color>
 </resources>

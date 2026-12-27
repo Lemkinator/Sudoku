@@ -30,4 +30,6 @@
     <color name="board_ring">#BF5B36</color>
     <color name="board_error">#C4281F</color>
     <color name="board_error_digit">#FFFFFF</color>
+
+    <color name="statistics_track">#0F000000</color>
 </resources>

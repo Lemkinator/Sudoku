@@ -24,4 +24,18 @@
         <attr name="controlsScroll" format="boolean" />
     </declare-styleable>
 
+    <declare-styleable name="BarChartView">
+        <attr name="plotHeight" format="dimension" />
+    </declare-styleable>
+
+    <declare-styleable name="RingView">
+        <attr name="ringWidth" format="dimension" />
+        <attr name="ringTrack" format="color" />
+        <attr name="ringRoundEnds" format="boolean" />
+    </declare-styleable>
+
+    <declare-styleable name="SparklineView">
+        <attr name="filled" format="boolean" />
+    </declare-styleable>
+
 </resources>
