@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui.board
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Color
 import android.view.ContextThemeWrapper
@@ -32,7 +33,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import de.lemke.commonutils.R as commonutilsR
 
 private const val BLUE = 0xFF0381FE.toInt()
 private const val PALE_BLUE = 0xFF94AAE4.toInt()
@@ -45,8 +45,8 @@ private const val GRAY_SPREAD = 8
 @Config(sdk = [36])
 class BoardColorsTest {
     // The application context does not carry the manifest theme that gives the board its background.
-    private val context: Context
-        get() = ContextThemeWrapper(ApplicationProvider.getApplicationContext(), commonutilsR.style.CommonUtils_AppTheme)
+    private val context: Context =
+        ApplicationProvider.getApplicationContext<Application>().let { ContextThemeWrapper(it, it.applicationInfo.theme) }
 
     private val lightTable =
         mapOf(
@@ -118,7 +118,20 @@ class BoardColorsTest {
     fun `a palette keeps the contrast and the colors that are not the accent in dark mode`() = assertPalettes(darkTable)
 
     @Test
-    fun `a palette accent gives its hue to the accented colors`() {
+    fun `a palette accent gives its hue to the accented colors`() = assertAccentHue()
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `a palette accent gives its hue to the accented colors in dark mode`() = assertAccentHue()
+
+    @Test
+    fun `a gray palette gives a gray board`() = assertGrayBoard()
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `a gray palette gives a gray board in dark mode`() = assertGrayBoard()
+
+    private fun assertAccentHue() {
         val table = BoardColors(context)
         val accentHue = hueOf(BLUE)
 
@@ -128,8 +141,7 @@ class BoardColorsTest {
         abs(hueOf(table.peer.withHueOf(BLUE)) - accentHue) shouldBeLessThanOrEqual 6f
     }
 
-    @Test
-    fun `a gray palette gives a gray board`() {
+    private fun assertGrayBoard() {
         val colors = BoardColors(context, GRAY)
 
         listOf(colors.given, colors.peer, colors.sameDigit, colors.ring).forEach {

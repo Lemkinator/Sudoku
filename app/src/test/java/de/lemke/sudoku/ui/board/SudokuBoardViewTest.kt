@@ -17,12 +17,13 @@
 package de.lemke.sudoku.ui.board
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.os.Looper
 import android.os.SystemClock
-import android.util.TypedValue
+import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
@@ -56,13 +57,16 @@ import org.robolectric.annotation.GraphicsMode
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
+private const val BOARD_COLOR = 0xFFFCFCFF.toInt()
 private const val FRAMES_INTO_ANIMATION = 6
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SudokuBoardViewTest {
-    private val context = ApplicationProvider.getApplicationContext<Application>()
+    // The application context does not carry the manifest theme that gives the board its background.
+    private val context: Context =
+        ApplicationProvider.getApplicationContext<Application>().let { ContextThemeWrapper(it, it.applicationInfo.theme) }
     private lateinit var view: SudokuBoardView
     private var clicked: Int? = null
     private var longClicked: Int? = null
@@ -119,13 +123,6 @@ class SudokuBoardViewTest {
         layout(fresh)
         return draw(fresh)
     }
-
-    private val boardColor: Int
-        get() {
-            val value = TypedValue()
-            context.theme.resolveAttribute(android.R.attr.colorBackground, value, true)
-            return value.data
-        }
 
     @Test
     fun `a tap at the center reports cell 40`() {
@@ -294,7 +291,7 @@ class SudokuBoardViewTest {
         val bitmap = draw()
 
         bitmap.getPixel(2, 2) shouldBe Color.TRANSPARENT
-        bitmap.getPixel(130, 130) shouldBe boardColor
+        bitmap.getPixel(130, 130) shouldBe BOARD_COLOR
     }
 
     @Test
@@ -304,7 +301,7 @@ class SudokuBoardViewTest {
         val bitmap = draw()
 
         bitmap.getPixel(402, 450) shouldBe context.getColor(R.color.board_ring)
-        bitmap.getPixel(415, 415) shouldBe boardColor
+        bitmap.getPixel(415, 415) shouldBe BOARD_COLOR
     }
 
     @Test
@@ -325,7 +322,7 @@ class SudokuBoardViewTest {
         val bitmap = draw()
 
         bitmap.getPixel(2, 2) shouldBe Color.TRANSPARENT
-        (bitmap.countPixels(context.getColor(R.color.board_ring)) > 0).shouldBeTrue()
+        bitmap.getPixel(25, 25) shouldBe context.getColor(R.color.board_ring)
     }
 
     @Test
@@ -353,7 +350,7 @@ class SudokuBoardViewTest {
     @Test
     fun `thin lines and box lines use the divider color`() {
         view.render = BoardRender(testSudoku(SudokuSize.FOUR).board)
-        val divider = ColorUtils.compositeColors(context.getColor(designR.color.oui_des_list_divider_color), boardColor)
+        val divider = ColorUtils.compositeColors(context.getColor(designR.color.oui_des_list_divider_color), BOARD_COLOR)
 
         val bitmap = draw()
 
