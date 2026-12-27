@@ -132,13 +132,13 @@ class BoardColorsTest {
     fun `a gray palette gives a gray board in dark mode`() = assertGrayBoard()
 
     private fun assertAccentHue() {
-        val table = BoardColors(context)
+        val colors = BoardColors(context, BLUE)
         val accentHue = hueOf(BLUE)
 
-        listOf(table.given, table.sameDigit, table.ring).forEach {
-            abs(hueOf(it.withHueOf(BLUE)) - accentHue) shouldBeLessThanOrEqual 3f
+        listOf(colors.given, colors.sameDigit, colors.ring).forEach {
+            abs(hueOf(it) - accentHue) shouldBeLessThanOrEqual 3f
         }
-        abs(hueOf(table.peer.withHueOf(BLUE)) - accentHue) shouldBeLessThanOrEqual 6f
+        abs(hueOf(colors.peer) - accentHue) shouldBeLessThanOrEqual 6f
     }
 
     private fun assertGrayBoard() {
