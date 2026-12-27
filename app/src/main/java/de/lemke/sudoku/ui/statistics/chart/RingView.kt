@@ -21,7 +21,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
-import android.view.View
 import androidx.annotation.ColorInt
 import androidx.core.content.withStyledAttributes
 import de.lemke.sudoku.R
@@ -88,17 +87,6 @@ class RingView @JvmOverloads constructor(
         trackPaint.strokeWidth = ringWidth
     }
 
-    override fun onMeasure(
-        widthMeasureSpec: Int,
-        heightMeasureSpec: Int,
-    ) {
-        val side =
-            listOf(widthMeasureSpec, heightMeasureSpec)
-                .filter { View.MeasureSpec.getMode(it) != View.MeasureSpec.UNSPECIFIED }
-                .minOfOrNull(View.MeasureSpec::getSize) ?: 0
-        setMeasuredDimension(side, side)
-    }
-
     override fun onSizeChanged(
         w: Int,
         h: Int,
@@ -128,7 +116,9 @@ class RingView @JvmOverloads constructor(
         val inset = slicePaint.strokeWidth / 2
         val radius = side / 2 - inset
         if (radius <= 0f) return
-        oval.set(inset, inset, side - inset, side - inset)
+        val left = (width - side) / 2 + inset
+        val top = (height - side) / 2 + inset
+        oval.set(left, top, left + 2 * radius, top + 2 * radius)
         trackShows = whole == 0 || slices.sumOf { it.count } < whole
         if (whole == 0) return
         val shown = slices.filter { it.count > 0 }
