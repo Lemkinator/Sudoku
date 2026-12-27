@@ -24,6 +24,8 @@ private const val CELL_PADDING = 0.06f
 private const val THIN_LINE_DP = 1f
 private const val BOX_LINE_DP = 2f
 private const val BORDER_DP = 2f
+private const val RING_DP = 3f
+private const val RING_SHARE = 0.07f
 private val NO_INSET = Box(0f, 0f, 0f, 0f)
 private val CORNER_CELL_FACTOR = 1f - 1f / sqrt(2f)
 
@@ -33,6 +35,7 @@ data class BoardMetrics(
     val thinLine: Float,
     val boxLine: Float,
     val border: Float,
+    val ring: Float,
 ) {
     companion object {
         fun of(
@@ -45,6 +48,7 @@ data class BoardMetrics(
             thinLine = wholePixels(THIN_LINE_DP * density),
             boxLine = wholePixels(BOX_LINE_DP * density),
             border = wholePixels(BORDER_DP * density),
+            ring = wholePixels(RING_DP * density),
         )
 
         private fun wholePixels(value: Float): Float = value.roundToInt().coerceAtLeast(1).toFloat()
@@ -86,6 +90,8 @@ class BoardGeometry(
         val insets = cornerInsets(index)
         return box.inset(padding + insets.left, padding + insets.top, padding + insets.right, padding + insets.bottom)
     }
+
+    fun ringWidth(index: Int): Float = minOf(RING_SHARE * cellBox(index).width, metrics.ring)
 
     fun indexAt(
         x: Float,

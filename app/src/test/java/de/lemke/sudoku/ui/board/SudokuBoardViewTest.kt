@@ -40,7 +40,6 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -57,7 +56,6 @@ import org.robolectric.annotation.GraphicsMode
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
-private const val COLOR_TOLERANCE = 2
 private const val FRAMES_INTO_ANIMATION = 6
 
 @RunWith(RobolectricTestRunner::class)
@@ -300,20 +298,56 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `a selected cell takes the selected tone`() {
+    fun `a selected cell keeps the board color inside a ring`() {
         view.render = BoardRender(testSudoku(SudokuSize.NINE).board, selected = 40)
 
-        val selected = ColorUtils.compositeColors(context.getColor(R.color.control_color_selected), boardColor)
-        draw().getPixel(404, 404).shouldBeCloseToColor(selected)
+        val bitmap = draw()
+
+        bitmap.getPixel(402, 450) shouldBe context.getColor(R.color.board_ring)
+        bitmap.getPixel(415, 415) shouldBe boardColor
     }
 
     @Test
-    fun `a wrong value takes the error tone`() {
+    fun `a selected wrong cell draws its ring in the error digit color`() {
+        val board = testSudoku(SudokuSize.NINE).board
+        view.render = BoardRender(board.with(40, Cell(board[40].solution, value = board[40].solution % 9 + 1)), selected = 40)
+
+        val bitmap = draw()
+
+        bitmap.getPixel(402, 450) shouldBe context.getColor(R.color.board_error_digit)
+        bitmap.getPixel(415, 415) shouldBe context.getColor(R.color.board_error)
+    }
+
+    @Test
+    fun `the ring of a corner cell stays inside the rounded corner`() {
+        view.render = BoardRender(testSudoku(SudokuSize.SIXTEEN).board, selected = 0)
+
+        val bitmap = draw()
+
+        bitmap.getPixel(2, 2) shouldBe Color.TRANSPARENT
+        (bitmap.countPixels(context.getColor(R.color.board_ring)) > 0).shouldBeTrue()
+    }
+
+    @Test
+    fun `a pulsing selected cell keeps its ring`() {
+        view.render = BoardRender(testSudoku(SudokuSize.NINE).board, selected = 40)
+        val ring = context.getColor(R.color.board_ring)
+
+        view.animateCells(listOf(listOf(40, 41)), CellAnimation.PULSE)
+        repeat(FRAMES_INTO_ANIMATION) { shadowOf(Looper.getMainLooper()).runOneTask() }
+
+        (draw().countPixels(ring) > 0).shouldBeTrue()
+    }
+
+    @Test
+    fun `a wrong value takes the error tone and digit color`() {
         val board = testSudoku(SudokuSize.FOUR).board
         view.render = BoardRender(board.with(2, Cell(board[2].solution, value = 1)))
 
-        val error = context.getColor(androidx.appcompat.R.color.sesl_error_color)
-        draw().getPixel(470, 20) shouldBe ColorUtils.compositeColors(error, boardColor)
+        val bitmap = draw()
+
+        bitmap.getPixel(470, 20) shouldBe context.getColor(R.color.board_error)
+        (bitmap.countPixels(context.getColor(R.color.board_error_digit)) > 0).shouldBeTrue()
     }
 
     @Test
@@ -330,10 +364,10 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `an emphasized note draws in the accent color and a plain note does not`() {
+    fun `an emphasized note draws in the given color and a plain note does not`() {
         val board = testSudoku(SudokuSize.FOUR).board
         val withNote = board.with(1, Cell(board[1].solution, notes = NoteMask.of(3)))
-        val accent = context.getColor(R.color.primary_color_themed)
+        val accent = context.getColor(R.color.board_given)
 
         view.render = BoardRender(withNote)
         val plain = draw().countPixels(accent)
@@ -345,8 +379,8 @@ class SudokuBoardViewTest {
 
     @Test
     fun `a value draws in the color of its origin`() {
-        val given = context.getColor(R.color.field_given_text_color)
-        val hint = context.getColor(R.color.field_hint_text_color)
+        val given = context.getColor(R.color.board_given)
+        val hint = context.getColor(R.color.board_hint)
         val board = testSudoku(SudokuSize.FOUR).board
 
         val bitmap = draw(board)
@@ -359,13 +393,6 @@ class SudokuBoardViewTest {
     private fun draw(board: Board): Bitmap {
         view.render = BoardRender(board)
         return draw()
-    }
-
-    private fun Int.shouldBeCloseToColor(expected: Int) {
-        listOf(Color.red(this), Color.green(this), Color.blue(this), Color.alpha(this))
-            .zip(
-                listOf(Color.red(expected), Color.green(expected), Color.blue(expected), Color.alpha(expected)),
-            ).forEach { (actual, wanted) -> actual.shouldBeInRange(wanted - COLOR_TOLERANCE..wanted + COLOR_TOLERANCE) }
     }
 
     private fun Bitmap.countPixels(color: Int): Int {

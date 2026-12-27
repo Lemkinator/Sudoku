@@ -34,7 +34,7 @@ private fun geometry(
     size: SudokuSize,
     side: Float,
     cornerRadius: Float,
-) = BoardGeometry(size, BoardMetrics(side, cornerRadius, thinLine = 1f, boxLine = 2f, border = 2f))
+) = BoardGeometry(size, BoardMetrics(side, cornerRadius, thinLine = 1f, boxLine = 2f, border = 2f, ring = 3f))
 
 class BoardGeometryTest : ShouldSpec(
     {
@@ -126,11 +126,24 @@ class BoardGeometryTest : ShouldSpec(
         should("a tap on the corner of a square board hits the corner cell") { square4.indexAt(0f, 0f) shouldBe 0 }
 
         should("round line weights to whole pixels") {
-            BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe BoardMetrics(900f, 78f, thinLine = 3f, boxLine = 5f, border = 5f)
+            BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe
+                BoardMetrics(900f, 78f, thinLine = 3f, boxLine = 5f, border = 5f, ring = 8f)
         }
 
         should("keep every line at least one pixel") {
-            BoardMetrics.of(300f, 26f, density = 0.3f) shouldBe BoardMetrics(300f, 26f, thinLine = 1f, boxLine = 1f, border = 1f)
+            BoardMetrics.of(300f, 26f, density = 0.3f) shouldBe
+                BoardMetrics(300f, 26f, thinLine = 1f, boxLine = 1f, border = 1f, ring = 1f)
+        }
+
+        should("cap the ring at 3 dp on large cells") {
+            listOf(SudokuSize.FOUR, SudokuSize.NINE, SudokuSize.SIXTEEN).map {
+                BoardGeometry(it, BoardMetrics.of(900f, 78f, density = 1f)).ringWidth(0)
+            } shouldBe listOf(3f, 3f, 3f)
+        }
+
+        should("thin the ring to a share of a small cell") {
+            BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics.of(391f, 26f, density = 1f)).ringWidth(1).toDouble() shouldBe
+                (1.75 plusOrMinus TOLERANCE)
         }
     },
 )

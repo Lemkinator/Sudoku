@@ -1,0 +1,169 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui.board
+
+import android.content.Context
+import android.graphics.Color
+import android.view.ContextThemeWrapper
+import androidx.core.graphics.ColorUtils
+import androidx.test.core.app.ApplicationProvider
+import io.kotest.assertions.withClue
+import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.floats.shouldBeLessThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
+import kotlin.math.abs
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import de.lemke.commonutils.R as commonutilsR
+
+private const val BLUE = 0xFF0381FE.toInt()
+private const val PALE_BLUE = 0xFF94AAE4.toInt()
+private const val GREEN = 0xFF2E7D32.toInt()
+private const val GRAY = 0xFF808080.toInt()
+private const val GRAY_SPREAD = 8
+
+@RunWith(RobolectricTestRunner::class)
+// sdk = [36]: Robolectric's SDK 37 shadows lack InputManager.getInstance().
+@Config(sdk = [36])
+class BoardColorsTest {
+    // The application context does not carry the manifest theme that gives the board its background.
+    private val context: Context
+        get() = ContextThemeWrapper(ApplicationProvider.getApplicationContext(), commonutilsR.style.CommonUtils_AppTheme)
+
+    private val lightTable =
+        mapOf(
+            "board" to 0xFFFCFCFF.toInt(),
+            "line" to 0xFFE4E4E7.toInt(),
+            "given" to 0xFF9A4324.toInt(),
+            "player" to 0xFF010102.toInt(),
+            "hint" to 0xFF5F6068.toInt(),
+            "errorDigit" to 0xFFFFFFFF.toInt(),
+            "ring" to 0xFFBF5B36.toInt(),
+            "tint" to 0xFFEFEFF4.toInt(),
+            "peer" to 0xFFF8E6DE.toInt(),
+            "sameDigit" to 0xFFEFC6B3.toInt(),
+            "error" to 0xFFC4281F.toInt(),
+        )
+
+    private val darkTable =
+        mapOf(
+            "board" to 0xFF17171A.toInt(),
+            "line" to 0xFF3A3A3D.toInt(),
+            "given" to 0xFFF0A583.toInt(),
+            "player" to 0xFFFAFAFF.toInt(),
+            "hint" to 0xFFA9AAB2.toInt(),
+            "errorDigit" to 0xFF010102.toInt(),
+            "ring" to 0xFFF0976F.toInt(),
+            "tint" to 0xFF242429.toInt(),
+            "peer" to 0xFF33211A.toInt(),
+            "sameDigit" to 0xFF5E3424.toInt(),
+            "error" to 0xFFFF6B61.toInt(),
+        )
+
+    private fun BoardColors.byName() =
+        mapOf(
+            "board" to board,
+            "line" to line,
+            "given" to given,
+            "player" to player,
+            "hint" to hint,
+            "errorDigit" to errorDigit,
+            "ring" to ring,
+            "tint" to tint,
+            "peer" to peer,
+            "sameDigit" to sameDigit,
+            "error" to error,
+        )
+
+    @Test
+    fun `light mode uses the designed colors`() {
+        val colors = BoardColors(context)
+
+        colors.byName() shouldBe lightTable
+        colors.shouldBeReadable()
+    }
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `dark mode uses the designed colors`() {
+        val colors = BoardColors(context)
+
+        colors.byName() shouldBe darkTable
+        colors.shouldBeReadable()
+    }
+
+    @Test
+    fun `a palette keeps the contrast and the colors that are not the accent`() = assertPalettes(lightTable)
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `a palette keeps the contrast and the colors that are not the accent in dark mode`() = assertPalettes(darkTable)
+
+    @Test
+    fun `a palette accent gives its hue to the accented colors`() {
+        val table = BoardColors(context)
+        val accentHue = hueOf(BLUE)
+
+        listOf(table.given, table.sameDigit, table.ring).forEach {
+            abs(hueOf(it.withHueOf(BLUE)) - accentHue) shouldBeLessThanOrEqual 3f
+        }
+        abs(hueOf(table.peer.withHueOf(BLUE)) - accentHue) shouldBeLessThanOrEqual 6f
+    }
+
+    @Test
+    fun `a gray palette gives a gray board`() {
+        val colors = BoardColors(context, GRAY)
+
+        listOf(colors.given, colors.peer, colors.sameDigit, colors.ring).forEach {
+            val channels = listOf(Color.red(it), Color.green(it), Color.blue(it))
+            channels.max() - channels.min() shouldBeLessThanOrEqual GRAY_SPREAD
+        }
+    }
+
+    private fun hueOf(color: Int): Float = FloatArray(3).also { ColorUtils.colorToM3HCT(color, it) }[0]
+
+    private fun assertPalettes(table: Map<String, Int>) {
+        for (accent in listOf(BLUE, PALE_BLUE, GREEN, GRAY)) {
+            withClue("accent #${Integer.toHexString(accent)}") {
+                val colors = BoardColors(context, accent)
+                colors.shouldBeReadable()
+                colors.byName().filterKeys { it in listOf("error", "hint", "tint", "player") } shouldBe
+                    table.filterKeys { it in listOf("error", "hint", "tint", "player") }
+                colors.given shouldNotBe table.getValue("given")
+            }
+        }
+    }
+
+    private fun BoardColors.shouldBeReadable() {
+        contrast(given, board) shouldBeGreaterThanOrEqual 4.5
+        contrast(given, tint) shouldBeGreaterThanOrEqual 4.5
+        contrast(given, peer) shouldBeGreaterThanOrEqual 4.5
+        contrast(given, sameDigit) shouldBeGreaterThanOrEqual 4.1
+        contrast(hint, sameDigit) shouldBeGreaterThanOrEqual 3.9
+        contrast(errorDigit, error) shouldBeGreaterThanOrEqual 4.5
+        contrast(ring, board) shouldBeGreaterThanOrEqual 3.0
+    }
+
+    private fun contrast(
+        foreground: Int,
+        background: Int,
+    ): Double = ColorUtils.calculateContrast(foreground, background)
+}
