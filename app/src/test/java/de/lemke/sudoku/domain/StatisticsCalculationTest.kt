@@ -284,6 +284,15 @@ class StatisticsCalculationTest : ShouldSpec(
             daily.thisMonth shouldBe Share(1, 26)
         }
 
+        should("leave the first daily day to the player's own dailies, not to a solved import") {
+            val own = daily(20)
+            val imported = daily(1).let { it.copy(info = it.info.copy(source = GameSource.IMPORTED)) }
+
+            listOf(own).statistics().daily.thisMonth shouldBe Share(1, 7)
+            listOf(own, imported).statistics().daily.thisMonth shouldBe Share(1, 7)
+            listOf(own, imported, daily(10, completed = false)).statistics().daily.thisMonth shouldBe Share(1, 17)
+        }
+
         should("count no day of this month when the only daily lies ahead") {
             val daily = listOf(daily(28, completed = false)).statistics().daily
 

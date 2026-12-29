@@ -54,7 +54,8 @@ fun List<GameSummary>.statistics(
     errorLimit: Int,
 ): Statistics {
     val started = filter { it.isStarted }
-    val ownStarted = started.filter { it.info.source == GameSource.OWN }.sortedBy { it.info.updated }
+    val own = filter { it.info.source == GameSource.OWN }
+    val ownStarted = own.filter { it.isStarted }.sortedBy { it.info.updated }
     val wins = ownStarted.filter { it.isOwnWin }.map { it.info }
     return Statistics(
         today = today,
@@ -69,7 +70,7 @@ fun List<GameSummary>.statistics(
         firstGame = ownStarted.minOfOrNull { it.info.created.toLocalDate() },
         activity = activity(wins),
         times = times(wins),
-        daily = daily(mapNotNull { it.info.dailyDate }.minOrNull(), wins, today),
+        daily = daily(own.mapNotNull { it.info.dailyDate }.minOrNull(), wins, today),
         byHour = List(HOURS_PER_DAY) { hour -> wins.count { it.updated.hour == hour } },
         byWeekday = DayOfWeek.entries.associateWith { day -> wins.count { it.updated.dayOfWeek == day } },
         efforts = Effort.entries.associateWith { effort(it, wins) },
@@ -125,7 +126,7 @@ private fun List<Int>.median(): Int {
     return listOf(sorted[(size - 1) / 2], sorted[size / 2]).average().roundToInt()
 }
 
-/** [first] is the day of the oldest stored daily, solved or not. */
+/** [first] is the day of the player's oldest stored daily, solved or not; a solved import is not the player's. */
 private fun daily(
     first: LocalDate?,
     wins: List<GameInfo>,
