@@ -26,6 +26,9 @@
 
     <declare-styleable name="BarChartView">
         <attr name="plotHeight" format="dimension" />
+        <attr name="valueTextSize" format="dimension" />
+        <attr name="labelTextSize" format="dimension" />
+        <attr name="mediumValues" format="boolean" />
     </declare-styleable>
 
     <declare-styleable name="RingView">

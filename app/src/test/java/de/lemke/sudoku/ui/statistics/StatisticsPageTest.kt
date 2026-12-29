@@ -47,6 +47,7 @@ import de.lemke.sudoku.ui.statistics.chart.BarChartView
 import de.lemke.sudoku.ui.statistics.chart.ChartView
 import de.lemke.sudoku.ui.statistics.chart.RingView
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
@@ -571,15 +572,34 @@ class StatisticsPageTest {
                 "Best month, November 2026: 41",
                 "Shortest solved game, 4×4 Very easy, February 8, 2026: 0:21",
                 "Longest solved game, 16×16 Expert, May 3, 2026: 1:52:08",
-                "Highest level, 4×4 · 9×9 · 16×16: 35 · 52 · 4",
+                "Highest level: 4×4: 35, 9×9: 52, 16×16: 4",
             )
     }
 
+    private fun StatisticsPageHost.levels(): BarChartView = card(RECORDS).findViewById(R.id.chart)
+
     @Test
-    fun `shows a dash for a size without a solved level and a sentence without records`() {
+    fun `shows the highest level of each size as a column with its number, the highest one stressed`() {
+        val host = host()
+        val bars = host.levels().chart!!.bars
+        val accent = host.activity.getColor(R.color.primary_color_themed)
+
+        bars.map { it.label } shouldBe listOf("4×4", "9×9", "16×16")
+        bars.map { it.value } shouldBe listOf("35", "52", "4")
+        bars.map { it.total } shouldBe listOf(35, 52, 4)
+        bars.map { bar -> bar.segments.single().color == accent } shouldBe listOf(false, true, false)
+        host.levels().isShown shouldBe true
+        host.levels().isFocusable shouldBe false
+        host.card(RECORDS).texts() shouldNotContain "No level solved yet"
+    }
+
+    @Test
+    fun `says that no level is solved instead of empty columns`() {
         val host = host(little = true)
 
-        host.card(RECORDS).texts() shouldContain "– · – · –"
+        host.levels().isShown shouldBe false
+        host.card(RECORDS).texts() shouldContain "No level solved yet"
+        host.card(RECORDS).descriptions() shouldContain "Highest level: No level solved yet"
         host.show(littleStatistics.copy(records = null))
         host.card(RECORDS).texts() shouldBe listOf("Records", "Solve a Sudoku to set your first records.")
     }

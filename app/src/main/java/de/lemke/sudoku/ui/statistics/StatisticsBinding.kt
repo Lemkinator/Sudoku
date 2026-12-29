@@ -54,6 +54,7 @@ import de.lemke.sudoku.databinding.StatisticsItemUsageBinding
 import de.lemke.sudoku.databinding.StatisticsItemWhenBinding
 import de.lemke.sudoku.databinding.StatisticsRowGroupBinding
 import de.lemke.sudoku.databinding.StatisticsRowLegendBinding
+import de.lemke.sudoku.databinding.StatisticsRowLevelsBinding
 import de.lemke.sudoku.databinding.StatisticsRowRecordBinding
 import de.lemke.sudoku.databinding.StatisticsRowStartedBinding
 import de.lemke.sudoku.databinding.StatisticsRowTimeBinding
@@ -87,7 +88,6 @@ private const val LEGEND_TOP_DP = 12
 private const val DOT_DP = 8
 private const val DOT_GAP_DP = 4
 private const val NO_VALUE = "–"
-private const val SEPARATOR = " · "
 
 /** What the switches and arrows of the page change. */
 interface StatisticsListener {
@@ -622,12 +622,19 @@ private fun StatisticsItemRecordsBinding.addRecords(records: Records) {
             formatGameTime(game.seconds),
         )
     }
-    add(
-        R.string.highest_level,
-        SudokuSize.entries.joinToString(SEPARATOR) { it.getLocalString(context.resources) },
-        SudokuSize.entries.joinToString(SEPARATOR) { size ->
-            val level = records.levels.getValue(size)
-            if (level > 0) formatCount(level) else NO_VALUE
-        },
-    )
+    addLevels(records.levels)
+}
+
+/** A column per size; TalkBack reads them as one entry. */
+private fun StatisticsItemRecordsBinding.addLevels(levels: Map<SudokuSize, Int>) {
+    val context = root.context
+    val row = StatisticsRowLevelsBinding.inflate(root.inflater, rows, true)
+    val solved = levels.values.any { it > 0 }
+    row.sentence.isVisible = !solved
+    row.chart.isVisible = solved
+    row.chart.isFocusable = false
+    val chart = context.levelChart(levels)
+    row.chart.chart = chart
+    val spoken = if (solved) chart.bars.joinToString { it.description } else context.getString(R.string.levels_empty)
+    row.root.contentDescription = context.getString(R.string.chart_entry, context.getString(R.string.highest_level), spoken)
 }
