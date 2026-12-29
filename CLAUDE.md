@@ -38,16 +38,25 @@ Two private GitHub Maven repos are used:
 - `https://maven.pkg.github.com/tribalfs/oneui-design`
 - `https://maven.pkg.github.com/lemkinator/common-utils`
 
-Provide credentials via **one** of these (checked in order):
+The access token needs the `read:packages` scope. Create it at https://github.com/settings/tokens/new. Provide the
+credentials via **one** of these (checked in order):
 
-1. `github.properties` in project root: `ghUsername=...` / `ghAccessToken=...`
-2. `~/.gradle/gradle.properties`: `ghUsername=...` / `ghAccessToken=...`
-3. Env vars: `GH_USERNAME` / `GH_ACCESS_TOKEN`
+1. `~/.gradle/gradle.properties`: `ghUsername=...` / `ghAccessToken=...`
+2. Env vars: `GH_USERNAME` / `GH_ACCESS_TOKEN`
+
+### Shared Build Configuration
+
+The shared build configuration is the common-utils build plugin (`io.github.lemkinator.android-root`, `android-app`,
+`android-benchmarks` and `code-quality`), at the `common-utils` version of the catalog. The module scripts hold what
+differs per app: identity, locales, test runner, the backup signing key, the lint baseline, extra source folders, the
+schema setup, the coverage floor and dependencies. They can override plugin values. `:engine` takes `code-quality` and holds its own
+Kotlin, test and coverage setup. The GMD device (`pixel9Api35`: Pixel 9 / API 35 / aosp / x86_64) comes from the plugin
+and is shared by `:app` instrumented tests and `:benchmarks` baseline profile generation.
 
 ### Baseline Profile & Benchmarks
 
 The baseline profile is generated automatically as part of every `assembleRelease` — no manual step
-and nothing committed to git (`app/build.gradle.kts`'s `baselineProfile { variants { create("release") { ... } } }`).
+and nothing committed to git (the `android-app` plugin turns on automatic generation for the `release` variant).
 PR CI passes `-Pandroidx.baselineprofile.skipgeneration` so a PR's `assembleRelease` never boots the
 GMD; the release workflow and a weekly smoke test (`baseline-profile.yml`) don't, so they always
 generate fresh. `./gradlew :app:generateBaselineProfile` still works standalone as a local diagnostic
@@ -231,9 +240,9 @@ Four tools run as part of `./gradlew build`, and dependency analysis runs separa
   `check`/CI. The hook does not replace `./gradlew detektMain detektTest`; run it before you push.
   The androidTest task skips `src/testShared`, which the unit-test task analyzes.
 - **Lint** — `app/lint.xml` lists the approved Overdraw files; `app/lint-baseline.xml` holds the other known findings.
-- **Kover** — coverage floor enforced via `minBound` in `app/build.gradle.kts`'s
-  `kover { reports { variant("debug") { verify { rule { ... } } } } }`, and in `engine/build.gradle.kts`'s
-  `kover { reports { total { ... } } }`.
+- **Kover** — the `android-app` plugin holds the excluded classes and verifies the `debug` variant;
+  `app/build.gradle.kts` sets the floor (`androidApp { coverageFloor = 99 }`). `engine/build.gradle.kts` holds its own
+  `kover { reports { total { ... } } }` rule.
   Verify: `./gradlew koverVerifyDebug :engine:koverVerify`. CI strips zero-instruction `<line>` entries from the
   Kover XML (`.github/scripts/strip-zero-instruction-lines.py`) before the Codecov upload.
 - **Konsist** — the rules come from the common-utils testFixtures; the app tests only call them:
@@ -262,9 +271,9 @@ Four tools run as part of `./gradlew build`, and dependency analysis runs separa
 - **Dependency analysis** — `./gradlew buildHealth` runs in the `check-formatting` CI job. It fails on unused
   dependencies, incorrect configurations and unused annotation processors; other advice warns, except "used transitive
   dependencies" (ignored: a version-less declaration of a transitive artifact protects nothing, so the catalog has none).
-  The `dependencyAnalysis {}` block in the root `build.gradle.kts` holds one bundle, `leakcanary`: it names the primary and
-  the two transitive internals the report lists, and it silences the "debugRuntimeOnly" advice for the `debugImplementation`
-  leakcanary line. Report: `build/reports/dependency-analysis/build-health-report.txt`.
+  The `android-root` plugin configures one bundle, `leakcanary`: it names the primary and the two transitive internals
+  the report lists, and it silences the "debugRuntimeOnly" advice for the `debugImplementation` leakcanary line.
+  Report: `build/reports/dependency-analysis/build-health-report.txt`.
 
 **ktlint rule overrides** — two rules disabled in `.editorconfig` to match
 community practice (NowInAndroid, Pokedex both use the inline form):
