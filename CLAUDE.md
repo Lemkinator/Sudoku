@@ -38,11 +38,11 @@ Two private GitHub Maven repos are used:
 - `https://maven.pkg.github.com/tribalfs/oneui-design`
 - `https://maven.pkg.github.com/lemkinator/common-utils`
 
-Provide credentials via **one** of these (checked in order):
+The access token needs the `read:packages` scope. Create it at https://github.com/settings/tokens/new. Provide the
+credentials via **one** of these (checked in order):
 
-1. `github.properties` in project root: `ghUsername=...` / `ghAccessToken=...`
-2. `~/.gradle/gradle.properties`: `ghUsername=...` / `ghAccessToken=...`
-3. Env vars: `GH_USERNAME` / `GH_ACCESS_TOKEN`
+1. `~/.gradle/gradle.properties`: `ghUsername=...` / `ghAccessToken=...`
+2. Env vars: `GH_USERNAME` / `GH_ACCESS_TOKEN`
 
 ### Baseline Profile & Benchmarks
 
