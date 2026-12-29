@@ -177,12 +177,8 @@ class RingViewTest {
     }
 
     @Test
-    fun `stays square and draws nothing without room for its stroke`() {
+    fun `draws nothing without room for its stroke`() {
         val view = RingView(context, attributes())
-        view.measure(MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        view.measuredHeight shouldBe SIDE
-        view.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        view.measuredWidth shouldBe 0
         view.layout(0, 0, STROKE, STROKE)
         val bitmap = Bitmap.createBitmap(STROKE, STROKE, Bitmap.Config.ARGB_8888)
 
@@ -192,15 +188,18 @@ class RingViewTest {
     }
 
     @Test
-    fun `takes the shorter side`() {
-        val view = RingView(context)
-        val short = MeasureSpec.makeMeasureSpec(STROKE, MeasureSpec.EXACTLY)
-        val long = MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY)
+    fun `centers the ring in a wider view`() {
+        val view = RingView(context, attributes())
+        view.slices = listOf(RingSlice(1, Color.RED))
+        view.whole = 1
+        view.layout(0, 0, SIDE, STROKE * 3)
+        val bitmap = Bitmap.createBitmap(SIDE, STROKE * 3, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
 
-        view.measure(long, short)
-        view.measuredWidth shouldBe STROKE
-        view.measure(short, long)
-        view.measuredHeight shouldBe STROKE
+        val opaque = (0 until SIDE).filter { bitmap.getPixel(it, STROKE * 3 / 2) == Color.RED }
+
+        opaque.first() shouldBe (SIDE - STROKE * 3) / 2 + 1
+        opaque.last() shouldBe (SIDE + STROKE * 3) / 2 - 2
     }
 
     @Test

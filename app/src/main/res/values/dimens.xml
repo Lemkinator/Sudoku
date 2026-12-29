@@ -18,5 +18,7 @@
 
     <dimen name="number_button_size">50dp</dimen>
     <dimen name="number_button_text_max">25sp</dimen>
+    <dimen name="statistics_list_padding">5dp</dimen>
+    <dimen name="statistics_card_margin">5dp</dimen>
 
 </resources>

@@ -16,33 +16,40 @@
 
 package de.lemke.sudoku.ui.fragments
 
+import android.view.View
+import android.view.View.MeasureSpec
+import android.widget.TextView
+import androidx.core.view.children
+import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.games.PlayGamesSdk
+import com.google.android.material.tabs.TabLayout
+import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
-import de.lemke.commonutils.awaitMainLooperUntil
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.returnFromLaunchedScreen
+import de.lemke.sudoku.R
 import de.lemke.sudoku.data.database.AppDatabase
+import de.lemke.sudoku.di.ClockModule
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.model.Difficulty
-import de.lemke.sudoku.domain.model.Sudoku
-import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.MainActivity
-import io.kotest.matchers.booleans.shouldBeFalse
-import io.kotest.matchers.booleans.shouldBeTrue
-import io.kotest.matchers.ints.shouldBeGreaterThan
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
-import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -50,15 +57,16 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@UninstallModules(ClockModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(application = HiltTestApplication::class, sdk = [36])
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "en-rUS-w412dp-h3000dp")
 class TabStatisticsFragmentTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
@@ -80,121 +88,181 @@ class TabStatisticsFragmentTest {
         PlayGamesSdk.initialize(ApplicationProvider.getApplicationContext())
     }
 
-    private fun completedSudoku(seconds: Int): Sudoku =
-        testSudoku(size = SudokuSize.FOUR, difficulty = Difficulty.VERY_EASY, completed = true).let {
-            it.copy(info = it.info.copy(seconds = seconds))
-        }
+    @BindValue
+    val clock: Clock = Clock.fixed(Instant.parse("2026-12-26T12:00:00Z"), ZoneOffset.UTC)
 
-    private fun startedSudoku(): Sudoku = testSudoku(size = SudokuSize.FOUR, difficulty = Difficulty.VERY_EASY)
+    private fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
 
-    private fun launch(block: (TabStatistics) -> Unit) {
+    private fun TabStatistics.resize(width: Int) {
+        val height = (3000 * resources.displayMetrics.density).toInt()
+        page.forceLayout()
+        page.measure(exactly(width), exactly(height))
+        page.layout(0, 0, width, height)
+    }
+
+    private fun saveWin(weeksAgo: Long = 0) {
+        val day = LocalDateTime.now(clock).minusWeeks(weeksAgo)
+        runBlocking { saveSudoku(testSudoku(created = day, completed = true)) }
+    }
+
+    private fun MainActivity.statistics(): TabStatistics = supportFragmentManager.fragments.filterIsInstance<TabStatistics>().first()
+
+    private fun onStatistics(block: (ActivityScenario<MainActivity>) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.onTabItemSelected(2) }
             idleMainLooper()
-            scenario.onActivity { activity ->
-                val fragment =
-                    activity.supportFragmentManager.fragments
-                        .filterIsInstance<TabStatistics>()
-                        .first()
-                block(fragment)
+            block(scenario)
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.onFragment(block: (TabStatistics) -> Unit) = onActivity { block(it.statistics()) }
+
+    private val TabStatistics.page: NestedScrollView get() = binding.statisticsPage.root
+
+    private fun TabStatistics.cardViews(): List<View> =
+        listOf(binding.statisticsPage.firstColumn, binding.statisticsPage.secondColumn).flatMap { it.children.toList() }
+
+    private fun TabStatistics.activityCard(): View = cardViews().single { it.findViewById<View>(R.id.comparison) != null }
+
+    private fun TabStatistics.period(): String = activityCard().findViewById<TextView>(R.id.label).text.toString()
+
+    private fun TabStatistics.selectPeriod(index: Int) = activityCard().findViewById<TabLayout>(R.id.tabs).getTabAt(index)!!.select()
+
+    @Test
+    fun `asks for a first game without one`() =
+        onStatistics { scenario ->
+            scenario.onFragment { fragment ->
+                fragment.binding.noEntryView.isVisible shouldBe true
+                fragment.binding.noEntryView.text shouldBe "Play your first Sudoku to see your statistics."
+                fragment.page.isVisible shouldBe false
+            }
+        }
+
+    @Test
+    fun `asks for a first game while no puzzle is opened`() {
+        runBlocking { saveSudoku(testSudoku()) }
+        onStatistics { scenario ->
+            scenario.onFragment { it.binding.noEntryView.isVisible shouldBe true }
+        }
+    }
+
+    @Test
+    fun `shows all cards after one own win`() {
+        saveWin()
+        onStatistics { scenario ->
+            scenario.onFragment { fragment ->
+                fragment.binding.noEntryView.isVisible shouldBe false
+                fragment.cardViews().size shouldBe 11
             }
         }
     }
 
     @Test
-    fun `an empty history renders every statistic as its placeholder`() =
-        launch { fragment ->
-            fragment.statisticsList.isNotEmpty().shouldBeTrue()
-            fragment.binding.statisticsListRecycler.adapter
-                ?.itemCount shouldBe fragment.statisticsList.size
-            val bestTime = fragment.statisticsList.first { it.first == fragment.getString(de.lemke.sudoku.R.string.best_time) }
-            bestTime.second.shouldContain("--:--")
-        }
+    fun `replaces the request for a first game with the cards once a game is saved`() =
+        onStatistics { scenario ->
+            saveWin()
+            idleMainLooper()
 
-    @Test
-    fun `an empty history shows a dash for the most started and most won difficulty and size`() =
-        launch { fragment ->
-            listOf(
-                de.lemke.sudoku.R.string.most_games_started,
-                de.lemke.sudoku.R.string.most_games_won,
-            ).forEach { label ->
-                fragment.statisticsList.filter { it.first == fragment.getString(label) }.map { it.second } shouldBe listOf("-", "-")
+            scenario.onFragment { fragment ->
+                fragment.binding.noEntryView.isVisible shouldBe false
+                fragment.cardViews().size shouldBe 11
             }
         }
 
     @Test
-    fun `a completed two-hour sudoku populates the best-time and total-time entries`() {
-        runBlocking { saveSudoku(completedSudoku(seconds = 7200)) }
-        launch { fragment ->
-            val bestTime = fragment.statisticsList.first { it.first == fragment.getString(de.lemke.sudoku.R.string.best_time) }
-            bestTime.second shouldBe "02:00:00 (4×4, Very easy)"
-            val winRate = fragment.statisticsList.first { it.first == fragment.getString(de.lemke.sudoku.R.string.win_rate) }
-            winRate.second shouldBe "100%"
-            val totalTime = fragment.statisticsList.first { it.first == fragment.getString(de.lemke.sudoku.R.string.total_time_played) }
-            totalTime.second.shouldContain("2h 0m")
-        }
-    }
+    fun `renders another period into the shown card`() {
+        saveWin()
+        onStatistics { scenario ->
+            var card: View? = null
+            scenario.onFragment { fragment ->
+                card = fragment.activityCard()
+                fragment.selectPeriod(1)
+            }
+            idleMainLooper()
 
-    @Test
-    fun `a completed game populates both the started and won difficulty and size stats`() {
-        runBlocking { saveSudoku(completedSudoku(seconds = 60)) }
-        launch { fragment ->
-            listOf(
-                de.lemke.sudoku.R.string.most_games_started,
-                de.lemke.sudoku.R.string.most_games_won,
-            ).forEach { label ->
-                fragment.statisticsList
-                    .filter { it.first == fragment.getString(label) }
-                    .forEach { it.second shouldNotBe "-" }
+            scenario.onFragment { fragment ->
+                fragment.activityCard() shouldBeSameInstanceAs card
+                fragment.period() shouldBe "Solved this month"
             }
         }
     }
 
     @Test
-    fun `the first statistics load inserts rows instead of changing them`() {
-        var insertedCount = -1
-        var changedCalled = false
-        val controller = Robolectric.buildActivity(MainActivity::class.java).create().start()
-        val fragment =
-            controller
-                .get()
-                .supportFragmentManager.fragments
-                .filterIsInstance<TabStatistics>()
-                .first()
-        fragment.binding.statisticsListRecycler.adapter
-            .shouldNotBeNull()
-            .registerAdapterDataObserver(
-                object : RecyclerView.AdapterDataObserver() {
-                    override fun onItemRangeInserted(
-                        positionStart: Int,
-                        itemCount: Int,
-                    ) {
-                        insertedCount = itemCount
-                    }
+    fun `calculates only while the tab shows`() =
+        onStatistics { scenario ->
+            scenario.onFragment { it.viewLifecycleOwner.lifecycle.currentState shouldBe Lifecycle.State.RESUMED }
+            scenario.onActivity { it.onTabItemSelected(1) }
+            idleMainLooper()
+            scenario.onFragment { it.viewLifecycleOwner.lifecycle.currentState shouldBe Lifecycle.State.STARTED }
 
-                    override fun onItemRangeChanged(
-                        positionStart: Int,
-                        itemCount: Int,
-                    ) {
-                        changedCalled = true
-                    }
-                },
-            )
+            saveWin()
+            idleMainLooper()
+            scenario.onFragment { it.binding.noEntryView.isVisible shouldBe true }
 
-        controller.resume()
-        awaitMainLooperUntil { insertedCount != -1 || changedCalled }
+            scenario.onActivity { it.onTabItemSelected(2) }
+            idleMainLooper()
+            scenario.onFragment { it.binding.noEntryView.isVisible shouldBe false }
+        }
 
-        insertedCount shouldBeGreaterThan 0
-        changedCalled.shouldBeFalse()
-        controller.pause().stop().destroy()
+    @Test
+    fun `does not resume the tab before it shows`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+
+            scenario.onFragment { it.viewLifecycleOwner.lifecycle.currentState shouldBe Lifecycle.State.STARTED }
+        }
+    }
+
+    @Test
+    fun `moves two periods for two taps in one frame`() {
+        saveWin(weeksAgo = 3)
+        onStatistics { scenario ->
+            scenario.onFragment { fragment ->
+                val earlier = fragment.activityCard().findViewById<View>(R.id.earlier)
+                earlier.performClick()
+                earlier.performClick()
+            }
+            idleMainLooper()
+
+            scenario.onFragment { fragment ->
+                ViewModelProvider(fragment)[TabStatisticsViewModel::class.java]
+                    .state.value.selection.activityDate shouldBe
+                    LocalDate.of(2026, 12, 12)
+            }
+        }
+    }
+
+    @Test
+    fun `arranges two columns after a rotation and keeps the chosen period`() {
+        saveWin()
+        onStatistics { scenario ->
+            scenario.onFragment { fragment ->
+                fragment.binding.statisticsPage.secondColumn.isVisible shouldBe false
+                fragment.selectPeriod(1)
+            }
+            idleMainLooper()
+
+            RuntimeEnvironment.setQualifiers("w915dp-h1500dp-land")
+            scenario.onActivity { it.onConfigurationChanged(it.resources.configuration) }
+            // The new qualifiers recreate the activity, which opens on the Sudoku tab.
+            scenario.onActivity { it.onTabItemSelected(2) }
+            // Robolectric keeps the window's size over a change of the qualifiers, so the page takes its new width here.
+            scenario.onFragment { it.resize((900 * it.resources.displayMetrics.density).toInt()) }
+            idleMainLooper()
+            scenario.onFragment { it.resize(it.page.width) }
+            idleMainLooper()
+
+            scenario.onFragment { fragment ->
+                fragment.binding.statisticsPage.secondColumn.isVisible shouldBe true
+                fragment.period() shouldBe "Solved this month"
+            }
+        }
     }
 
     @Test
     fun `a failing query shows the statistics load error once and marks it handled`() {
-        runBlocking { saveSudoku(startedSudoku()) }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(2) }
-            idleMainLooper()
+        saveWin()
+        onStatistics { scenario ->
             ShadowToast.showedToast("Failed to load statistics") shouldBe false
 
             // Room notifies its observers when a transaction ends, never after a raw write alone.
@@ -205,12 +273,7 @@ class TabStatisticsFragmentTest {
             idleMainLooper()
 
             ShadowToast.showedToast("Failed to load statistics") shouldBe true
-
-            scenario.onActivity { activity ->
-                val fragment =
-                    activity.supportFragmentManager.fragments
-                        .filterIsInstance<TabStatistics>()
-                        .first()
+            scenario.onFragment { fragment ->
                 ViewModelProvider(fragment)[TabStatisticsViewModel::class.java].loadFailed.value shouldBe false
             }
             val shownToasts = ShadowToast.shownToastCount()
@@ -219,19 +282,6 @@ class TabStatisticsFragmentTest {
             idleMainLooper()
 
             ShadowToast.shownToastCount() shouldBe shownToasts
-        }
-    }
-
-    @Test
-    fun `an unfinished game populates most-started stats but leaves most-won at the placeholder`() {
-        runBlocking { saveSudoku(startedSudoku()) }
-        launch { fragment ->
-            fragment.statisticsList
-                .filter { it.first == fragment.getString(de.lemke.sudoku.R.string.most_games_started) }
-                .forEach { it.second shouldNotBe "-" }
-            fragment.statisticsList
-                .filter { it.first == fragment.getString(de.lemke.sudoku.R.string.most_games_won) }
-                .forEach { it.second shouldBe "-" }
         }
     }
 }

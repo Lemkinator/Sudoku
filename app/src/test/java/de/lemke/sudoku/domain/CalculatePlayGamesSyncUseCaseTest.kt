@@ -301,9 +301,11 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
         should("drop a deleted game from the sync and from the statistics") {
             val repository = repositoryOver(fastFour, slowFourLevel, nineDaily, nineNormal, sixteenLevel)
             val sync = calculatePlayGamesSyncOver(repository)
-            val statistics = CalculateStatisticsUseCase(UnconfinedTestDispatcher())
             val delete = DeleteSudokusUseCase(repository, UnconfinedTestDispatcher())
-            statistics(repository.getCompletedSummaries()).gamesCompleted shouldBe 5
+            repository
+                .getCompletedSummaries()
+                .statistics(LocalDate.of(2026, 1, 1), errorLimit = 3)
+                .wins.part shouldBe 5
 
             delete(listOf(nineNormal.info.id))
 
@@ -353,9 +355,9 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
                             R.string.achievement_50_sudokus_expert to 1,
                         ),
                 )
-            val remaining = statistics(repository.getCompletedSummaries())
-            remaining.gamesCompleted shouldBe 4
-            remaining.totalSecondsPlayed shouldBe 745L
+            val remaining = repository.getCompletedSummaries().statistics(LocalDate.of(2026, 1, 1), errorLimit = 3)
+            remaining.wins.part shouldBe 4
+            remaining.secondsPlayed shouldBe 745L
         }
 
         should("unlock the no-hints and eraser achievements but not the notes and checklist ones for a plain win") {

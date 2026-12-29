@@ -1,0 +1,310 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui.statistics
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.View.MeasureSpec
+import android.view.ViewGroup
+import android.view.ViewGroup.MarginLayoutParams
+import androidx.core.view.ViewCompat
+import androidx.core.view.allViews
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
+import de.lemke.sudoku.R
+import de.lemke.sudoku.databinding.StatisticsItemActivityBinding
+import de.lemke.sudoku.databinding.StatisticsItemDailyBinding
+import de.lemke.sudoku.databinding.StatisticsItemDifficultyBinding
+import de.lemke.sudoku.databinding.StatisticsItemEffortBinding
+import de.lemke.sudoku.databinding.StatisticsItemPerfectStreakBinding
+import de.lemke.sudoku.databinding.StatisticsItemRecordsBinding
+import de.lemke.sudoku.databinding.StatisticsItemStartedBinding
+import de.lemke.sudoku.databinding.StatisticsItemTimeWinBinding
+import de.lemke.sudoku.databinding.StatisticsItemTimesBinding
+import de.lemke.sudoku.databinding.StatisticsItemUsageBinding
+import de.lemke.sudoku.databinding.StatisticsItemWhenBinding
+import de.lemke.sudoku.databinding.StatisticsPageBinding
+import de.lemke.sudoku.ui.statistics.chart.ChartView
+import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
+
+private const val TWO_COLUMNS_FROM_DP = 580
+private const val COMPACT_BELOW_DP = 340
+
+/** A card at the top edge and how far the page is scrolled past its top. */
+private class Place(
+    val card: View,
+    val offset: Int,
+)
+
+/** The cards of the statistics page in one column, or in two if the page is wide enough; a card animates when it first shows. */
+internal class StatisticsPage(
+    private val binding: StatisticsPageBinding,
+    private val listener: StatisticsListener,
+    private val animationsEnabled: () -> Boolean,
+) {
+    private val page = binding.root
+    private val columns = listOf(binding.firstColumn, binding.secondColumn)
+    private val inflater = LayoutInflater.from(page.context)
+
+    /** The height of the cards in each column. */
+    private val heights = IntArray(columns.size)
+    private val shown = mutableSetOf<Int>()
+
+    /** 0 until the page has its first width. */
+    private var columnCount = 0
+    private var arrangedWidth = 0
+
+    /** The place of the page as it last showed at [arrangedWidth]. */
+    private var place: Place? = null
+
+    private val nextCard = Runnable(::addNextCard)
+
+    /** True in a column too narrow for the parts of a card to stand side by side. */
+    var compact = false
+        private set
+
+    /** The views of the cards built so far, in card order. */
+    var cardViews: List<View> = emptyList()
+        private set
+
+    var cards: List<StatisticsCard> = emptyList()
+        set(value) {
+            val previous = field
+            field = value
+            when {
+                columnCount == 0 -> {
+                    Unit
+                }
+
+                previous.size != value.size -> {
+                    build()
+                }
+
+                else -> {
+                    val kept = edgePlace()
+                    cardViews.indices.filter { previous[it] != value[it] }.forEach(::render)
+                    showAt(kept)
+                }
+            }
+        }
+
+    init {
+        page.seslSetGoToTopEnabled(true)
+        page.setOnScrollChangeListener(
+            NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
+                // A new width lays the old columns out first, which moves the cards and can clamp the scroll position.
+                if (page.width == arrangedWidth) {
+                    place = edgePlace()
+                    if (cardViews.size < cards.size) addLaterCard()
+                    growShown()
+                }
+            },
+        )
+        // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
+        // rotation keeps the view.
+        page.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            when {
+                // A layout request during a layout pass gets lost.
+                right - left != oldRight - oldLeft -> page.post { onWidth(right - left) }
+
+                // A new arrangement is laid out before showAt() restores its scroll position, at an unchanged height.
+                bottom - top != oldBottom - oldTop -> growShown()
+            }
+        }
+    }
+
+    private fun onWidth(width: Int) {
+        val kept = place
+        arrangedWidth = width
+        val resources = page.resources
+        val density = resources.displayMetrics.density
+        val count = if (width >= TWO_COLUMNS_FROM_DP * density) 2 else 1
+        val content = width - page.paddingLeft - page.paddingRight
+        val column = content / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
+        val narrow = column / density / resources.configuration.fontScale < COMPACT_BELOW_DP
+        if (count == columnCount && narrow == compact) {
+            // Posted after the layout pass at this width, and no further frame may follow that a pre-draw listener could wait for.
+            restore(kept)
+            return
+        }
+        columnCount = count
+        compact = narrow
+        if (cardViews.isEmpty()) {
+            build()
+        } else {
+            cardViews.indices.forEach(::render)
+            deal()
+            // The card at the edge can only keep its place among all the cards.
+            while (cardViews.size < cards.size) addCard()
+            showAt(kept)
+        }
+    }
+
+    /** Fills the visible part at once and the rest later, as all cards together would hold the first frame back. */
+    private fun build() {
+        page.removeCallbacks(nextCard)
+        cardViews = emptyList()
+        deal()
+        while (cardViews.size < cards.size && heights.take(columnCount).min() < page.height) addCard()
+        showAt(null)
+        // Building a card takes longer than a frame on a weak phone, which would stop the growth of the first charts.
+        if (cardViews.size < cards.size) page.doOnPreDraw { scheduleNextCard(if (animationsEnabled()) GROW_MILLIS else 0) }
+    }
+
+    private fun scheduleNextCard(delay: Long = 0) {
+        page.removeCallbacks(nextCard)
+        page.postDelayed(nextCard, delay)
+    }
+
+    private fun addNextCard() {
+        if (cardViews.size < cards.size) {
+            addLaterCard()
+            scheduleNextCard()
+        }
+    }
+
+    /** A card added to an arrangement that already shows; [showAt] grows the cards of a new one. */
+    private fun addLaterCard() {
+        addCard()
+        page.doOnPreDraw { growShown() }
+    }
+
+    private fun addCard() {
+        val position = cardViews.size
+        val view = inflater.inflate(cards[position].layout, binding.firstColumn, false)
+        view.allViews.filter { it.id == R.id.title }.forEach { ViewCompat.setAccessibilityHeading(it, true) }
+        cardViews += view
+        render(position)
+        place(view)
+    }
+
+    private fun deal() {
+        columns.forEach { it.removeAllViews() }
+        binding.secondColumn.isVisible = columnCount == 2
+        heights.fill(0)
+        cardViews.forEach(::place)
+    }
+
+    /** Gives the card to the column that is shorter so far; the first one wins a tie. */
+    private fun place(view: View) {
+        val width = MeasureSpec.makeMeasureSpec((page.width - page.paddingLeft - page.paddingRight) / columnCount, MeasureSpec.EXACTLY)
+        val height = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        val shortest = (0 until columnCount).minBy { heights[it] }
+        val params = view.layoutParams as MarginLayoutParams
+        // Measuring the card alone: a column that no layout pass has placed yet would measure all of its cards again.
+        view.measure(ViewGroup.getChildMeasureSpec(width, params.marginStart + params.marginEnd, params.width), height)
+        columns[shortest].addView(view)
+        heights[shortest] += view.measuredHeight + params.topMargin + params.bottomMargin
+    }
+
+    /** The first card in card order that reaches below the top edge; a page at its top has no place to keep. */
+    private fun edgePlace(): Place? =
+        cardViews
+            .firstOrNull { it.bottom > page.scrollY }
+            ?.takeIf { page.scrollY > 0 }
+            ?.let { Place(it, page.scrollY - it.top) }
+
+    /** Restores [kept] in the next frame, which has the new arrangement laid out. */
+    private fun showAt(kept: Place?) {
+        // A change that needs no layout would leave a layout listener waiting until a later, unrelated layout.
+        page.doOnPreDraw { restore(kept) }
+    }
+
+    /** Scrolls the laid out cards to [kept] and lets those in view grow. */
+    private fun restore(kept: Place?) {
+        kept?.run { page.scrollTo(0, card.top + offset) }
+        place = edgePlace()
+        growShown()
+    }
+
+    private fun growShown() {
+        val bottom = page.scrollY + page.height
+        cardViews.forEachIndexed { position, view ->
+            // A card without a layout has its top at 0 and would count as in view.
+            val inView = view.isLaidOut && view.top < bottom
+            if (inView && shown.add(position) && animationsEnabled()) {
+                view.allViews.filterIsInstance<ChartView>().forEach { it.grow() }
+            }
+        }
+    }
+
+    private fun render(position: Int) {
+        val view = cardViews[position]
+        when (val card = cards[position]) {
+            is StatisticsCard.Difficulties -> {
+                StatisticsItemDifficultyBinding.bind(view).render(card, compact)
+            }
+
+            is StatisticsCard.TimeAndWinRate -> {
+                StatisticsItemTimeWinBinding.bind(view).render(card, compact)
+            }
+
+            is StatisticsCard.Activity -> {
+                StatisticsItemActivityBinding.bind(view).render(card, listener, compact)
+            }
+
+            is StatisticsCard.Times -> {
+                StatisticsItemTimesBinding.bind(view).render(card, listener, compact)
+            }
+
+            is StatisticsCard.Daily -> {
+                StatisticsItemDailyBinding.bind(view).render(card, listener, compact)
+            }
+
+            is StatisticsCard.PlayTimes -> {
+                StatisticsItemWhenBinding.bind(view).render(card, listener)
+            }
+
+            is StatisticsCard.Efforts -> {
+                StatisticsItemEffortBinding.bind(view).render(card, listener, compact)
+            }
+
+            is StatisticsCard.PerfectAndStreak -> {
+                StatisticsItemPerfectStreakBinding.bind(view).render(card, compact)
+            }
+
+            is StatisticsCard.Assists -> {
+                StatisticsItemUsageBinding.bind(view).render(card, compact)
+            }
+
+            is StatisticsCard.Started -> {
+                StatisticsItemStartedBinding.bind(view).render(card)
+            }
+
+            is StatisticsCard.BestOnes -> {
+                StatisticsItemRecordsBinding.bind(view).render(card)
+            }
+        }
+    }
+}
+
+private val StatisticsCard.layout: Int
+    get() =
+        when (this) {
+            is StatisticsCard.Difficulties -> R.layout.statistics_item_difficulty
+            is StatisticsCard.TimeAndWinRate -> R.layout.statistics_item_time_win
+            is StatisticsCard.Activity -> R.layout.statistics_item_activity
+            is StatisticsCard.Times -> R.layout.statistics_item_times
+            is StatisticsCard.Daily -> R.layout.statistics_item_daily
+            is StatisticsCard.PlayTimes -> R.layout.statistics_item_when
+            is StatisticsCard.Efforts -> R.layout.statistics_item_effort
+            is StatisticsCard.PerfectAndStreak -> R.layout.statistics_item_perfect_streak
+            is StatisticsCard.Assists -> R.layout.statistics_item_usage
+            is StatisticsCard.Started -> R.layout.statistics_item_started
+            is StatisticsCard.BestOnes -> R.layout.statistics_item_records
+        }

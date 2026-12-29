@@ -14,7 +14,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="primary_color_default">#E58A63</color>
 
     <color name="board_given">#F0A583</color>
@@ -27,4 +27,11 @@
     <color name="board_error_digit">#010102</color>
 
     <color name="statistics_track">#1AFFFFFF</color>
+
+    <color name="difficulty_very_easy">#0B9150</color>
+    <color name="difficulty_easy">#D28E05</color>
+    <color name="difficulty_hard">#E2559A</color>
+    <color name="difficulty_expert">#6F58E0</color>
+
+    <color name="oui_des_rounded_tab_layout_background_color" tools:ignore="UnusedResources">#2C2C30</color>
 </resources>

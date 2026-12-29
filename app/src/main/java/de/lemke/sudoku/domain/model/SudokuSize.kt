@@ -24,12 +24,11 @@ enum class SudokuSize(
     val value: Int,
     val blockSize: Int,
     val hintLimit: Int,
-    val filterFlag: Int,
     @param:StringRes private val labelRes: Int,
 ) {
-    FOUR(value = 4, blockSize = 2, hintLimit = 1, filterFlag = 1 shl 21, labelRes = R.string.size4),
-    NINE(value = 9, blockSize = 3, hintLimit = 3, filterFlag = 1 shl 22, labelRes = R.string.size9),
-    SIXTEEN(value = 16, blockSize = 4, hintLimit = 8, filterFlag = 1 shl 23, labelRes = R.string.size16),
+    FOUR(value = 4, blockSize = 2, hintLimit = 1, labelRes = R.string.size4),
+    NINE(value = 9, blockSize = 3, hintLimit = 3, labelRes = R.string.size9),
+    SIXTEEN(value = 16, blockSize = 4, hintLimit = 8, labelRes = R.string.size16),
     ;
 
     val cellCount: Int get() = value * value

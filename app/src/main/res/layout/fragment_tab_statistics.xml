@@ -15,15 +15,18 @@
     limitations under the License.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/statisticsListRecycler"
+    <include
+        android:id="@+id/statisticsPage"
+        layout="@layout/statistics_page" />
+
+    <de.lemke.commonutils.ui.widget.NoEntryView
+        android:id="@+id/noEntryView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="?android:colorBackground"
-        android:paddingHorizontal="10dp"
-        android:scrollbarStyle="outsideOverlay" />
+        app:noEntryText="@string/statistics_empty" />
 
 </FrameLayout>

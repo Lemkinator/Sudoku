@@ -14,22 +14,24 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pair"
+    style="@style/Statistics.Item"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
 
-    <group
-        android:id="@+id/menu_group_filter"
-        android:visible="false">
+    <include
+        android:id="@+id/first"
+        layout="@layout/statistics_item_small"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1" />
 
-        <item
-            android:id="@+id/menu_item_filter"
-            android:icon="@drawable/ic_oui_list_filter"
-            android:title="@string/filter"
-            app:iconTint="?actionMenuTextColor"
-            app:showAsAction="always"
-            tools:ignore="AppCompatResource" />
+    <include
+        android:id="@+id/second"
+        layout="@layout/statistics_item_small"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1" />
 
-    </group>
-
-</menu>
+</LinearLayout>

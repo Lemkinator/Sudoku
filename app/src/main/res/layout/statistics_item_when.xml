@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2022-2026 Leonard Lemke
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<dev.oneuiproject.oneui.widget.RoundedLinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Statistics.Card.Item">
+
+    <TextView
+        android:id="@+id/title"
+        style="@style/Statistics.Title"
+        android:text="@string/when_you_play" />
+
+    <dev.oneuiproject.oneui.widget.RoundedTabLayout
+        android:id="@+id/tabs"
+        style="@style/Statistics.Tabs">
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/time_of_day" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/weekday" />
+
+    </dev.oneuiproject.oneui.widget.RoundedTabLayout>
+    <TextView
+        android:id="@+id/sentence"
+        style="@style/Statistics.Sentence" />
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/label"
+                style="@style/Statistics.Label" />
+
+            <TextView
+                android:id="@+id/value"
+                style="@style/Statistics.Number.Small" />
+
+        </LinearLayout>
+
+        <de.lemke.sudoku.ui.statistics.chart.BarChartView
+            android:id="@+id/chart"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:plotHeight="90dp" />
+
+    </LinearLayout>
+
+</dev.oneuiproject.oneui.widget.RoundedLinearLayout>

@@ -147,9 +147,10 @@ class BarChartViewTest {
     fun `follows a change of the chart it shows`() {
         val view = view(week())
 
-        view.chart = view.chart?.copy(showAxis = false)
+        view.chart = week(showAxis = false)
 
         view.drawnTexts() shouldBe emptyList()
+        view.redPixels() shouldBeGreaterThan 0
     }
 
     @Test

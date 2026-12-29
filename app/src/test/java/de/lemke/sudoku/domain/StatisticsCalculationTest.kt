@@ -103,6 +103,7 @@ class StatisticsCalculationTest : ShouldSpec(
             statistics.wins shouldBe Share(0, 0)
             statistics.wins.percent shouldBe 0
             statistics.records shouldBe null
+            statistics.averageSeconds shouldBe null
             statistics.firstGame shouldBe null
             statistics.secondsPlayed shouldBe 0L
             statistics.streak.current shouldBe 0
@@ -155,6 +156,8 @@ class StatisticsCalculationTest : ShouldSpec(
             statistics.firstGame shouldBe december(1)
             statistics.times.getValue(NINE).keys shouldBe setOf(EASY)
             statistics.records?.longest?.seconds shouldBe 90
+            statistics.records?.shortest?.seconds shouldBe 90
+            statistics.averageSeconds shouldBe 90
             statistics.activity shouldBe mapOf(december(1) to mapOf(EASY to 1))
             statistics.streak.current shouldBe 1
         }
@@ -166,6 +169,14 @@ class StatisticsCalculationTest : ShouldSpec(
             times.best shouldBe 100
             times.average shouldBe 200
             times.trend shouldBe emptyList()
+        }
+
+        should("average the time over all own wins and keep the shortest and the longest") {
+            val statistics = listOf(won(100), won(200), won(301)).statistics()
+
+            statistics.averageSeconds shouldBe 200
+            statistics.records?.shortest?.seconds shouldBe 100
+            statistics.records?.longest?.seconds shouldBe 301
         }
 
         should("draw one trend point per win for five wins") {
@@ -271,6 +282,15 @@ class StatisticsCalculationTest : ShouldSpec(
             val daily = listOf(november, daily(1)).statistics().daily
 
             daily.thisMonth shouldBe Share(1, 26)
+        }
+
+        should("leave the first daily day to the player's own dailies, not to a solved import") {
+            val own = daily(20)
+            val imported = daily(1).let { it.copy(info = it.info.copy(source = GameSource.IMPORTED)) }
+
+            listOf(own).statistics().daily.thisMonth shouldBe Share(1, 7)
+            listOf(own, imported).statistics().daily.thisMonth shouldBe Share(1, 7)
+            listOf(own, imported, daily(10, completed = false)).statistics().daily.thisMonth shouldBe Share(1, 17)
         }
 
         should("count no day of this month when the only daily lies ahead") {

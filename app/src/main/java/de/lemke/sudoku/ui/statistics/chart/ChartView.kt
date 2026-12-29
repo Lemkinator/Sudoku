@@ -22,7 +22,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 
-private const val GROW_MILLIS = 600L
+internal const val GROW_MILLIS = 600L
 
 /** A chart that can grow into its values. */
 sealed class ChartView(

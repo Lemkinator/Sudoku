@@ -32,4 +32,14 @@
     <color name="board_error_digit">#FFFFFF</color>
 
     <color name="statistics_track">#0F000000</color>
+
+    <color name="difficulty_very_easy">#0F9A57</color>
+    <color name="difficulty_easy">#F2A600</color>
+    <color name="difficulty_medium">#42A0FE</color>
+    <color name="difficulty_hard">#EE6FAE</color>
+    <color name="difficulty_expert">#5A48D0</color>
+    <color name="statistics_more">@color/difficulty_very_easy</color>
+
+    <color name="oui_des_rounded_tab_selected_text_color" tools:ignore="UnusedResources">@color/commonutils_primary_text_icon_color</color>
+    <color name="oui_des_rounded_tab_layout_background_color" tools:ignore="UnusedResources">#E4E4E8</color>
 </resources>

@@ -19,21 +19,21 @@ package de.lemke.sudoku.domain
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.SudokusRepository
-import de.lemke.sudoku.domain.model.GameSummary
-import de.lemke.sudoku.domain.model.matchesSudokuFilterFlags
+import de.lemke.sudoku.domain.model.Statistics
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 
-class ObserveSudokusAndStatisticsFilterFlagsUseCase @Inject constructor(
+class ObserveStatisticsUseCase @Inject constructor(
     private val sudokusRepository: SudokusRepository,
     private val userSettings: UserSettings,
+    private val gameTime: GameTime,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
-    operator fun invoke(): Flow<List<GameSummary>> =
-        combine(userSettings.filterFlagsFlow, sudokusRepository.observeAllSummaries()) { flags, sudokus ->
-            sudokus.filter { flags.matchesSudokuFilterFlags(it.info) }
+    operator fun invoke(): Flow<Statistics> =
+        combine(sudokusRepository.observeAllSummaries(), userSettings.errorLimitFlow) { games, errorLimit ->
+            games.statistics(gameTime.today(), errorLimit)
         }.flowOn(defaultDispatcher)
 }
