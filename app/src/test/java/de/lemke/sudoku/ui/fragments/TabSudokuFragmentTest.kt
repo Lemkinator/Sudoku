@@ -329,7 +329,7 @@ class TabSudokuFragmentTest {
             userSettings.difficultySliderValue = 0
             seekBar.progress = 0
 
-            seekBar.dragToEnd()
+            seekBar.dragTo(seekBar.max)
             idleMainLooper()
 
             seekBar.progress shouldBe seekBar.max
@@ -343,17 +343,18 @@ class TabSudokuFragmentTest {
             userSettings.sizeSliderValue = 0
             seekBar.progress = 0
 
-            seekBar.dragToEnd()
+            seekBar.dragTo(seekBar.max)
             idleMainLooper()
 
             seekBar.progress shouldBe 2
             userSettings.sizeSliderValue shouldBe 2
         }
 
-    private fun SeslSeekBar.dragToEnd() {
+    private fun SeslSeekBar.dragTo(target: Int) {
         val y = height / 2f
-        val start = paddingLeft.toFloat()
-        val end = (width - paddingRight).toFloat()
+        val trackWidth = width - paddingLeft - paddingRight
+        val start = paddingLeft + trackWidth * progress / max.toFloat()
+        val end = paddingLeft + trackWidth * target / max.toFloat()
         val downTime = SystemClock.uptimeMillis()
         val steps = 10
         dispatchTouchEvent(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, start, y, 0))
@@ -383,6 +384,11 @@ class TabSudokuFragmentTest {
     fun `the seekbars and the stored slider values survive a recreation`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(0)
+                activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).dragTo(3)
+            }
+            idleMainLooper()
 
             scenario.recreate()
             idleMainLooper()
@@ -390,9 +396,9 @@ class TabSudokuFragmentTest {
             scenario.onActivity { activity ->
                 val size = activity.findViewById<SeslSeekBar>(R.id.size_seekbar).progress
                 val difficulty = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).progress
-                listOf(size, difficulty) shouldBe listOf(1, 2)
+                listOf(size, difficulty) shouldBe listOf(0, 3)
             }
-            listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(1, 2)
+            listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(0, 3)
         }
     }
 
