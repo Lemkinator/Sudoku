@@ -864,6 +864,29 @@ class StatisticsPageTest {
     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     @Test
+    fun `keeps the card at the edge in place when a new width in the same columns moves it`() {
+        RuntimeEnvironment.setQualifiers("w960dp-h600dp-xhdpi")
+        RuntimeEnvironment.setFontScale(2f)
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val host = StatisticsPageHost(pageWidth = (560 * density).toInt())
+        host.show(mockupStatistics)
+        host.pageHeight = 400
+        host.scrollTo(host.card(PLAY_TIMES).top + 40)
+        val top = host.card(PLAY_TIMES).top
+
+        host.root.updateLayoutParams { width = (360 * density).toInt() }
+        idle()
+
+        host.page.compact shouldBe true
+        host.secondColumnShown shouldBe false
+        host.card(PLAY_TIMES).top shouldBeLessThan top
+        host.root.scrollY - host.card(PLAY_TIMES).top shouldBe 40
+    }
+
+    @Test
     fun `removes the cards when no game is left`() {
         val host = host()
 
@@ -1108,6 +1131,34 @@ class StatisticsPageTest {
 
         host.columns() shouldBe TABLET_COLUMNS
         host.root.scrollY - host.card(TIME_AND_WIN_RATE).top shouldBe 40
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h800dp-xhdpi")
+    fun `grows a card below the screen later, although the old scroll position reached it`() {
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val host = emptyPage(animationsEnabled = true, pageWidth = (412 * density).toInt())
+        host.fill()
+        frames(2)
+        host.root.scrollTo(0, PAST_THE_END)
+        frames(1)
+        val oldPosition = host.root.scrollY
+        host.page.cardViews.size shouldBeLessThan 11
+
+        host.root.updateLayoutParams { width = MATCH_PARENT }
+        finishAnimations()
+
+        host.secondColumnShown shouldBe true
+        val top = host.card(ASSISTS).top
+        top shouldBeGreaterThan host.root.scrollY + FILLING_PAGE_HEIGHT
+        top shouldBeLessThan oldPosition + FILLING_PAGE_HEIGHT
+        host.root.scrollTo(0, top)
+        host.chartPixels(ASSISTS) shouldBe 0
+        finishAnimations()
+        host.chartPixels(ASSISTS) shouldBeGreaterThan 0
     }
 
     @Test

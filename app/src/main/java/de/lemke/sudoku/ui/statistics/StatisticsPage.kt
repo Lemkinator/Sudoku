@@ -110,9 +110,9 @@ internal class StatisticsPage(
                 // A new width lays the old columns out first, which moves the cards and can clamp the scroll position.
                 if (page.width == arrangedWidth) {
                     place = edgePlace()
-                    if (cardViews.size < cards.size) addCard()
+                    if (cardViews.size < cards.size) addLaterCard()
+                    growShown()
                 }
-                growShown()
             },
         )
         // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
@@ -138,8 +138,8 @@ internal class StatisticsPage(
         val column = content / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
         val narrow = column / density / resources.configuration.fontScale < COMPACT_BELOW_DP
         if (count == columnCount && narrow == compact) {
-            place = edgePlace()
-            growShown()
+            // Posted after the layout pass at this width, and no further frame may follow that a pre-draw listener could wait for.
+            restore(kept)
             return
         }
         columnCount = count
@@ -173,9 +173,15 @@ internal class StatisticsPage(
 
     private fun addNextCard() {
         if (cardViews.size < cards.size) {
-            addCard()
+            addLaterCard()
             scheduleNextCard()
         }
+    }
+
+    /** A card added to an arrangement that already shows; [showAt] grows the cards of a new one. */
+    private fun addLaterCard() {
+        addCard()
+        page.doOnPreDraw { growShown() }
     }
 
     private fun addCard() {
@@ -185,7 +191,6 @@ internal class StatisticsPage(
         cardViews += view
         render(position)
         place(view)
-        page.doOnPreDraw { growShown() }
     }
 
     private fun deal() {
@@ -214,14 +219,17 @@ internal class StatisticsPage(
             ?.takeIf { page.scrollY > 0 }
             ?.let { Place(it, page.scrollY - it.top) }
 
-    /** Scrolls the next frame to [kept] and lets the cards in view grow. */
+    /** Restores [kept] in the next frame, which has the new arrangement laid out. */
     private fun showAt(kept: Place?) {
         // A change that needs no layout would leave a layout listener waiting until a later, unrelated layout.
-        page.doOnPreDraw {
-            kept?.run { page.scrollTo(0, card.top + offset) }
-            place = edgePlace()
-            growShown()
-        }
+        page.doOnPreDraw { restore(kept) }
+    }
+
+    /** Scrolls the laid out cards to [kept] and lets those in view grow. */
+    private fun restore(kept: Place?) {
+        kept?.run { page.scrollTo(0, card.top + offset) }
+        place = edgePlace()
+        growShown()
     }
 
     private fun growShown() {
