@@ -72,6 +72,19 @@ class ShareBarViewTest {
     }
 
     @Test
+    fun `asks for no more than its minimum width where the parent leaves the width open`() {
+        val view = ShareBarView(context)
+        view.minimumWidth = WIDTH
+
+        view.measure(
+            MeasureSpec.makeMeasureSpec(3 * WIDTH, MeasureSpec.AT_MOST),
+            MeasureSpec.makeMeasureSpec(HEIGHT, MeasureSpec.EXACTLY),
+        )
+
+        view.measuredWidth shouldBe WIDTH
+    }
+
+    @Test
     fun `fills from the right edge of a right-to-left layout`() {
         val view = bar(ShareFill(part = 25, max = 100))
         view.layoutDirection = View.LAYOUT_DIRECTION_RTL

@@ -56,6 +56,13 @@ class ShareBarView @JvmOverloads constructor(
         }
     }
 
+    override fun onMeasure(
+        widthMeasureSpec: Int,
+        heightMeasureSpec: Int,
+    ) {
+        setMeasuredDimension(resolveSize(suggestedMinimumWidth, widthMeasureSpec), resolveSize(suggestedMinimumHeight, heightMeasureSpec))
+    }
+
     override fun onDraw(canvas: Canvas) {
         val mirrored = if (layoutDirection == LAYOUT_DIRECTION_RTL) -1f else 1f
         canvas.withScale(x = mirrored, pivotX = width / 2f) {
