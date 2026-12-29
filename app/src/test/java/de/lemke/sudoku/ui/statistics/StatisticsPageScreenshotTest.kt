@@ -32,6 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 private const val PHONE = "w412dp-h3000dp-xhdpi"
 private const val TABLET = "w960dp-h2400dp-xhdpi"
 private const val NARROW_PAGE_DP = 600f
+private const val SNUG_PAGE_DP = 772f
 
 @RunWith(RobolectricTestRunner::class)
 // sdk = [36]: Robolectric's SDK 37 shadows lack InputManager.getInstance().
@@ -69,16 +70,20 @@ class StatisticsPageScreenshotTest {
     @Config(qualifiers = "w960dp-h2400dp-night-xhdpi")
     fun pageTabletDark() = capture("statistics_page_tablet_dark.png")
 
+    private fun hostOfWidth(dp: Float): StatisticsPageHost {
+        val metrics = RuntimeEnvironment.getApplication().resources.displayMetrics
+        return StatisticsPageHost(pageWidth = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, metrics).toInt())
+    }
+
     @Test
     @Config(qualifiers = TABLET)
-    fun pageNarrowColumns() {
-        val width =
-            TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                NARROW_PAGE_DP,
-                RuntimeEnvironment.getApplication().resources.displayMetrics,
-            )
-        capture("statistics_page_narrow.png", host = StatisticsPageHost(pageWidth = width.toInt()))
+    fun pageNarrowColumns() = capture("statistics_page_narrow.png", host = hostOfWidth(NARROW_PAGE_DP))
+
+    @Test
+    @Config(qualifiers = "w960dp-h2400dp-night-xhdpi")
+    fun pageSnugColumns() {
+        RuntimeEnvironment.setFontScale(1.1f)
+        capture("statistics_page_snug.png", host = hostOfWidth(SNUG_PAGE_DP))
     }
 
     @Test

@@ -23,43 +23,25 @@
         style="@style/Statistics.Title"
         android:text="@string/daily_sudoku" />
 
-    <LinearLayout
+    <de.lemke.sudoku.ui.statistics.FigureRow
         android:id="@+id/figures"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:layout_marginTop="8dp">
 
         <include
             android:id="@+id/streak"
             layout="@layout/statistics_figure" />
 
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
         <include
             android:id="@+id/best"
-            layout="@layout/statistics_figure"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" />
-
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
+            layout="@layout/statistics_figure" />
 
         <include
             android:id="@+id/thisMonth"
-            layout="@layout/statistics_figure"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" />
+            layout="@layout/statistics_figure" />
 
-    </LinearLayout>
+    </de.lemke.sudoku.ui.statistics.FigureRow>
 
     <LinearLayout
         android:layout_width="match_parent"

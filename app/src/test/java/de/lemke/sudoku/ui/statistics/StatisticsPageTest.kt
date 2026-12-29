@@ -35,6 +35,7 @@ import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.tabs.TabLayout
@@ -51,6 +52,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.DayOfWeek
 import java.time.Duration
@@ -307,7 +309,7 @@ class StatisticsPageTest {
 
         card.descriptions() shouldContain "Hard: 0 solved"
         card.descriptions() shouldContain "Easy: 1 solved, Best 5:00, Average 5:00"
-        card.texts() shouldContain "–"
+        card.texts() shouldNotContain "–"
     }
 
     @Test
@@ -447,7 +449,7 @@ class StatisticsPageTest {
     }
 
     @Test
-    fun `shows no line under twenty wins and no dots without an outcome`() {
+    fun `shows zero percent with an empty bar before the first win and no line under twenty wins`() {
         val statistics =
             littleStatistics.copy(
                 perfect =
@@ -465,7 +467,10 @@ class StatisticsPageTest {
         host.show(statistics)
 
         val card = host.card(PERFECT_AND_STREAK)
-        card.texts() shouldBe listOf("Perfect games", "0 without errors or hints", "–", "Win streak", "Best: 0 games", "0")
+        card.texts() shouldBe listOf("Perfect games", "0 without errors or hints", "0%", "Win streak", "Best: 0 games", "0")
+        val bar = card.findViewById<View>(R.id.first).findViewById<ProgressBar>(R.id.bar)
+        bar.isShown shouldBe true
+        bar.progress shouldBe 0
         card.findViewById<View>(R.id.first).findViewById<View>(R.id.line).isVisible shouldBe false
         card.findViewById<View>(R.id.second).findViewById<View>(R.id.dots).isVisible shouldBe false
     }
@@ -506,7 +511,7 @@ class StatisticsPageTest {
         }
         idle()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         (host.view(ACTIVITY, R.id.header) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
     }
 
@@ -534,16 +539,68 @@ class StatisticsPageTest {
         } shouldBe SudokuSize.entries.map { it.getLocalString(host.activity.resources) }
     }
 
+    private fun StatisticsPageHost.figures(position: Int): FigureRow = view(position, R.id.figures) as FigureRow
+
+    /** The left and top edge of each figure of the card at [position]. */
+    private fun StatisticsPageHost.figureCorners(position: Int): List<Pair<Int, Int>> =
+        figures(position).children.map { it.left to it.top }.toList()
+
     @Test
-    fun `stacks the figures of a narrow column`() {
-        val wide = host()
-        val narrow = StatisticsPageHost(pageWidth = (300 * wide.activity.resources.displayMetrics.density).toInt())
-        narrow.show(mockupStatistics)
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `keeps the figures side by side and the trend in a column just too narrow for the other parts`() {
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        RuntimeEnvironment.setFontScale(1.1f)
+        val host = StatisticsPageHost(pageWidth = (772 * density).toInt())
+
+        host.show(mockupStatistics)
+
+        host.page.columnWidth shouldBe ColumnWidth.NARROW
+        listOf(DAILY, EFFORTS).forEach { position ->
+            host.figures(position).stacked shouldBe false
+            val corners = host.figureCorners(position)
+            corners.map { it.second } shouldBe listOf(0, 0, 0)
+            corners.first().first shouldBe 0
+            host
+                .figures(position)
+                .children
+                .last()
+                .right shouldBe host.figures(position).width
+        }
+        (host.view(TIMES, R.id.table) as TableLayout).isColumnCollapsed(2) shouldBe false
+        (host.view(PERFECT_AND_STREAK, R.id.pair) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
+    }
+
+    @Test
+    fun `stacks the figures that do not fit side by side`() {
+        RuntimeEnvironment.setFontScale(2f)
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val host = StatisticsPageHost(pageWidth = (300 * density).toInt())
+
+        host.show(mockupStatistics)
 
         listOf(DAILY, EFFORTS).forEach { position ->
-            (wide.view(position, R.id.figures) as LinearLayout).orientation shouldBe LinearLayout.HORIZONTAL
-            (narrow.view(position, R.id.figures) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
+            host.figures(position).stacked shouldBe true
+            val corners = host.figureCorners(position)
+            corners.map { it.first } shouldBe listOf(0, 0, 0)
+            corners.map { it.second }.distinct().size shouldBe 3
         }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rXB-ldrtl-w412dp-h4000dp")
+    fun `starts the figures at the right edge of a right-to-left layout`() {
+        val host = host()
+        val figures = host.figures(EFFORTS)
+
+        figures.layoutDirection shouldBe View.LAYOUT_DIRECTION_RTL
+        figures.children.first().right shouldBe figures.width
+        figures.children.last().left shouldBe 0
     }
 
     @Test
@@ -687,7 +744,7 @@ class StatisticsPageTest {
 
         host.columns() shouldBe TABLET_COLUMNS
         host.secondColumnShown shouldBe true
-        host.page.compact shouldBe false
+        host.page.columnWidth shouldBe ColumnWidth.WIDE
     }
 
     @Test
@@ -701,8 +758,11 @@ class StatisticsPageTest {
 
         host.show(mockupStatistics)
 
-        host.columns() shouldBe listOf(listOf(0, 3, 5, 6, 9), listOf(1, 2, 4, 7, 8, 10))
-        host.page.compact shouldBe true
+        // Each card goes below the shorter column, so no card starts above the one before it.
+        val tops = (DIFFICULTIES..RECORDS).map { host.card(it).top }
+        tops shouldBe tops.sorted()
+        host.columns().map { it.first() } shouldBe listOf(DIFFICULTIES, TIME_AND_WIN_RATE)
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
     }
 
     @Test
@@ -710,7 +770,7 @@ class StatisticsPageTest {
     fun `takes a larger font for a narrow column`() {
         RuntimeEnvironment.setFontScale(2f)
 
-        host().page.compact shouldBe true
+        host().page.columnWidth shouldBe ColumnWidth.TIGHT
     }
 
     @Test
@@ -900,9 +960,9 @@ class StatisticsPageTest {
         host.root.updateLayoutParams { width = (360 * density).toInt() }
         idle()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         host.secondColumnShown shouldBe false
-        host.card(PLAY_TIMES).top shouldBeLessThan top
+        host.card(PLAY_TIMES).top shouldNotBe top
         host.root.scrollY - host.card(PLAY_TIMES).top shouldBe 40
     }
 
@@ -1029,7 +1089,7 @@ class StatisticsPageTest {
     fun `stacks the parts of the cards in a narrow column`() {
         val host = host()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         (host.view(DIFFICULTIES, R.id.content) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
         (host.view(TIME_AND_WIN_RATE, R.id.pair) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
         (host.view(ACTIVITY, R.id.header) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL

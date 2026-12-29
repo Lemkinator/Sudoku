@@ -53,42 +53,24 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
+        <de.lemke.sudoku.ui.statistics.FigureRow
             android:id="@+id/figures"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
+            android:layout_height="wrap_content">
 
             <include
                 android:id="@+id/without"
                 layout="@layout/statistics_figure" />
 
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
             <include
                 android:id="@+id/average"
-                layout="@layout/statistics_figure"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp" />
-
-            <Space
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
+                layout="@layout/statistics_figure" />
 
             <include
                 android:id="@+id/most"
-                layout="@layout/statistics_figure"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp" />
+                layout="@layout/statistics_figure" />
 
-        </LinearLayout>
+        </de.lemke.sudoku.ui.statistics.FigureRow>
 
         <TextView
             android:id="@+id/chartTitle"

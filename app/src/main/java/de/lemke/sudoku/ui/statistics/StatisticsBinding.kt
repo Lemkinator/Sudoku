@@ -82,12 +82,10 @@ private const val TREND_COLUMN = 2
 private const val RINGS_PER_ROW = 4
 private const val COMPACT_RINGS_PER_ROW = 2
 private const val ROW_GAP_DP = 10
-private const val FIGURE_GAP_DP = 8
 private const val LEGEND_GAP_DP = 20
 private const val LEGEND_TOP_DP = 12
 private const val DOT_DP = 8
 private const val DOT_GAP_DP = 4
-private const val NO_VALUE = "–"
 
 /** What the switches and arrows of the page change. */
 interface StatisticsListener {
@@ -157,14 +155,6 @@ private fun StatisticsFigureBinding.render(
     value.text = number
     suffix.text = of
     suffix.isVisible = of != null
-}
-
-/** Puts the figures of a card side by side, or below each other in a narrow column. */
-private fun LinearLayout.arrangeFigures(compact: Boolean) {
-    orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-    children.filterNot { it is Space }.drop(1).forEach {
-        it.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = if (compact) 0 else dp(FIGURE_GAP_DP) }
-    }
 }
 
 internal fun StatisticsItemDifficultyBinding.render(
@@ -334,7 +324,7 @@ private fun Context.comparisonText(
 internal fun StatisticsItemTimesBinding.render(
     card: StatisticsCard.Times,
     listener: StatisticsListener,
-    compact: Boolean,
+    showsTrend: Boolean,
 ) {
     val context = root.context
     tabs.bindSwitch(SudokuSize.entries, card.size, listener::onSizeSelected)
@@ -342,7 +332,7 @@ internal fun StatisticsItemTimesBinding.render(
     sentence.text = context.getString(R.string.times_empty, card.size.getLocalString(context.resources))
     table.isVisible = card.times.isNotEmpty()
     table.removeViews(1, table.childCount - 1)
-    table.setColumnCollapsed(TREND_COLUMN, compact)
+    table.setColumnCollapsed(TREND_COLUMN, !showsTrend)
     Difficulty.entries.forEach { difficulty ->
         val row = StatisticsRowTimeBinding.inflate(root.inflater, table, false)
         table.addView(row.root)
@@ -366,8 +356,8 @@ private fun StatisticsRowTimeBinding.render(
     count.text = solved
     trend.lineColor = color
     trend.values = values
-    best.text = bestTime ?: NO_VALUE
-    average.text = averageTime ?: NO_VALUE
+    best.text = bestTime.orEmpty()
+    average.text = averageTime.orEmpty()
     val spoken =
         listOfNotNull(
             solved,
@@ -383,11 +373,9 @@ private fun StatisticsRowTimeBinding.render(
 internal fun StatisticsItemDailyBinding.render(
     card: StatisticsCard.Daily,
     listener: StatisticsListener,
-    compact: Boolean,
 ) {
     val context = root.context
     val daily = card.daily
-    figures.arrangeFigures(compact)
     listOf(streak, best, thisMonth).forEach { TextViewCompat.setTextAppearance(it.value, R.style.Statistics_Number_Large) }
     streak.render(R.string.days_in_a_row, formatCount(daily.streak))
     best.render(R.string.best_streak, formatCount(daily.bestStreak))
@@ -434,7 +422,6 @@ internal fun StatisticsItemWhenBinding.render(
 internal fun StatisticsItemEffortBinding.render(
     card: StatisticsCard.Efforts,
     listener: StatisticsListener,
-    compact: Boolean,
 ) {
     val values = card.values
     tabs.bindSwitch(Effort.entries, card.effort, listener::onEffortSelected)
@@ -443,7 +430,6 @@ internal fun StatisticsItemEffortBinding.render(
     content.isVisible = card.wins > 0
     val counted = values.games > 0
     figures.isVisible = counted
-    figures.arrangeFigures(compact)
     chartTitle.isVisible = counted
     chart.isVisible = counted
     normalOnly.isVisible = card.effort == Effort.HINTS
@@ -469,7 +455,9 @@ internal fun StatisticsItemPerfectStreakBinding.render(
     pair.arrangePair(first.root, second.root, compact)
     first.title.setText(R.string.perfect_games)
     first.sub.text = context.formatPlural(R.plurals.perfect_games_count, share.part)
-    first.number.text = if (share.whole == 0) NO_VALUE else context.resources.formatPercent(share)
+    first.number.text = context.resources.formatPercent(share)
+    first.bar.isVisible = true
+    first.bar.progress = share.percent
     first.line.isVisible = card.perfect.trend.isNotEmpty()
     first.line.values = card.perfect.trend
     second.title.setText(R.string.win_streak)

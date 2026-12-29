@@ -43,7 +43,20 @@ import de.lemke.sudoku.ui.statistics.chart.ChartView
 import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
 
 private const val TWO_COLUMNS_FROM_DP = 580
-private const val COMPACT_BELOW_DP = 340
+private const val TREND_FROM_DP = 320
+private const val WIDE_FROM_DP = 340
+
+/** The room a column gives the parts of its cards. */
+internal enum class ColumnWidth {
+    /** The parts of a card stand below each other, and the times show no trend. */
+    TIGHT,
+
+    /** The parts of a card stand below each other. */
+    NARROW,
+
+    /** The parts of a card stand side by side. */
+    WIDE,
+}
 
 /** A card at the top edge and how far the page is scrolled past its top. */
 private class Place(
@@ -74,8 +87,7 @@ internal class StatisticsPage(
 
     private val nextCard = Runnable(::addNextCard)
 
-    /** True in a column too narrow for the parts of a card to stand side by side. */
-    var compact = false
+    var columnWidth = ColumnWidth.WIDE
         private set
 
     /** The views of the cards built so far, in card order. */
@@ -136,14 +148,20 @@ internal class StatisticsPage(
         val count = if (width >= TWO_COLUMNS_FROM_DP * density) 2 else 1
         val content = width - page.paddingLeft - page.paddingRight
         val column = content / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
-        val narrow = column / density / resources.configuration.fontScale < COMPACT_BELOW_DP
-        if (count == columnCount && narrow == compact) {
+        val scaled = column / density / resources.configuration.fontScale
+        val room =
+            when {
+                scaled < TREND_FROM_DP -> ColumnWidth.TIGHT
+                scaled < WIDE_FROM_DP -> ColumnWidth.NARROW
+                else -> ColumnWidth.WIDE
+            }
+        if (count == columnCount && room == columnWidth) {
             // Posted after the layout pass at this width, and no further frame may follow that a pre-draw listener could wait for.
             restore(kept)
             return
         }
         columnCount = count
-        compact = narrow
+        columnWidth = room
         if (cardViews.isEmpty()) {
             build()
         } else {
@@ -245,6 +263,7 @@ internal class StatisticsPage(
 
     private fun render(position: Int) {
         val view = cardViews[position]
+        val compact = columnWidth != ColumnWidth.WIDE
         when (val card = cards[position]) {
             is StatisticsCard.Difficulties -> {
                 StatisticsItemDifficultyBinding.bind(view).render(card, compact)
@@ -259,11 +278,11 @@ internal class StatisticsPage(
             }
 
             is StatisticsCard.Times -> {
-                StatisticsItemTimesBinding.bind(view).render(card, listener, compact)
+                StatisticsItemTimesBinding.bind(view).render(card, listener, showsTrend = columnWidth != ColumnWidth.TIGHT)
             }
 
             is StatisticsCard.Daily -> {
-                StatisticsItemDailyBinding.bind(view).render(card, listener, compact)
+                StatisticsItemDailyBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.PlayTimes -> {
@@ -271,7 +290,7 @@ internal class StatisticsPage(
             }
 
             is StatisticsCard.Efforts -> {
-                StatisticsItemEffortBinding.bind(view).render(card, listener, compact)
+                StatisticsItemEffortBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.PerfectAndStreak -> {
