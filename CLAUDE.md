@@ -205,6 +205,9 @@ absolute, so applying it twice changes nothing. A game that a `.sudoku` file bro
 in-app review with it; `MainViewModel.onScreenReady` offers it once per ViewModel. `PlayGamesSyncer` applies it only after the silent
 sign-in check succeeds.
 
+**Shared games:** a tapped `.sudoku` file goes through `ImportSudokuUseCase`. A game that is already in the app opens as stored and nothing
+is saved, so its progress stays; only a stored game with an unreadable board gets replaced by the file.
+
 **Backup:** `di/BackupModule` binds `SudokuBackupSection` (the `sudokus` section, `.sudokubackup` files; `.sudoku` names a shared single game, a protobuf-wire message written by `SudokuFileCodec`) into common-utils' backup. The section is version 2 and reads no older one: an entry holds the Base64 of the stored board blob, which
 export copies and import validates by decoding. A
 restore runs inside `QueueSudokuSaveUseCase.exclusive`, so no queued game save interleaves with it. Backups are signed

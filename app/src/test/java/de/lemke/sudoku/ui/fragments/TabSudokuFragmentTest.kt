@@ -329,7 +329,7 @@ class TabSudokuFragmentTest {
             userSettings.difficultySliderValue = 0
             seekBar.progress = 0
 
-            seekBar.dragToEnd()
+            seekBar.dragTo(seekBar.max)
             idleMainLooper()
 
             seekBar.progress shouldBe seekBar.max
@@ -343,17 +343,18 @@ class TabSudokuFragmentTest {
             userSettings.sizeSliderValue = 0
             seekBar.progress = 0
 
-            seekBar.dragToEnd()
+            seekBar.dragTo(seekBar.max)
             idleMainLooper()
 
             seekBar.progress shouldBe 2
             userSettings.sizeSliderValue shouldBe 2
         }
 
-    private fun SeslSeekBar.dragToEnd() {
+    private fun SeslSeekBar.dragTo(target: Int) {
         val y = height / 2f
-        val start = paddingLeft.toFloat()
-        val end = (width - paddingRight).toFloat()
+        val trackWidth = width - paddingLeft - paddingRight
+        val start = paddingLeft + trackWidth * progress / max.toFloat()
+        val end = paddingLeft + trackWidth * target / max.toFloat()
         val downTime = SystemClock.uptimeMillis()
         val steps = 10
         dispatchTouchEvent(MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, start, y, 0))
@@ -378,6 +379,37 @@ class TabSudokuFragmentTest {
             idleMainLooper()
             userSettings.sizeSliderValue shouldBe 2
         }
+
+    @Test
+    fun `the seekbars and the stored slider values survive a recreation`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+
+            scenario.chooseAndRecreate(size = 0, difficulty = 3)
+            scenario.chooseAndRecreate(size = 1, difficulty = 1)
+        }
+    }
+
+    private fun ActivityScenario<MainActivity>.chooseAndRecreate(
+        size: Int,
+        difficulty: Int,
+    ) {
+        onActivity { activity ->
+            activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(size)
+            activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).dragTo(difficulty)
+        }
+        idleMainLooper()
+
+        recreate()
+        idleMainLooper()
+
+        onActivity { activity ->
+            val sizeSeekBar = activity.findViewById<SeslSeekBar>(R.id.size_seekbar)
+            val difficultySeekBar = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar)
+            listOf(sizeSeekBar.progress, difficultySeekBar.progress) shouldBe listOf(size, difficulty)
+        }
+        listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(size, difficulty)
+    }
 
     @Test
     fun `the continue button shows when a continuable sudoku exists`() {

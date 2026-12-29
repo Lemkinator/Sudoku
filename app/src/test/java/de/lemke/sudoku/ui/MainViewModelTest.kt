@@ -30,6 +30,7 @@ import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GetSudokuSummaryUseCase
+import de.lemke.sudoku.domain.GetSudokuUseCase
 import de.lemke.sudoku.domain.ImportSudokuUseCase
 import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SaveSudokuUseCase
@@ -79,6 +80,7 @@ class MainViewModelTest {
         MainViewModel(
             ImportSudokuUseCase(
                 sudokuDocuments,
+                GetSudokuUseCase(sudokusRepository, dispatcher),
                 GetSudokuSummaryUseCase(sudokusRepository, dispatcher),
                 SaveSudokuUseCase(sudokusRepository, dispatcher),
                 clock,
@@ -121,6 +123,16 @@ class MainViewModelTest {
         imported.complete(Unit)
         idleMainLooper()
         viewModel.importedSudoku.value shouldBe ImportedSudoku.Imported(SudokuId("imported"))
+    }
+
+    @Test
+    fun `onFileOpened opens a game that is already in the app without saving it`() {
+        sudokusRepository.store(testSudoku(sudokuId = SudokuId("imported")))
+        addImportFile()
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        viewModel.importedSudoku.value shouldBe ImportedSudoku.Imported(SudokuId("imported"))
+        savedIds shouldBe emptyList()
     }
 
     @Test
