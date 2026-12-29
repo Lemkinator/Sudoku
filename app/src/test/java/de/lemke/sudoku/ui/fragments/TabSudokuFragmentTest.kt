@@ -380,6 +380,23 @@ class TabSudokuFragmentTest {
         }
 
     @Test
+    fun `the seekbars and the stored slider values survive a recreation`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                val size = activity.findViewById<SeslSeekBar>(R.id.size_seekbar).progress
+                val difficulty = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).progress
+                listOf(size, difficulty) shouldBe listOf(1, 2)
+            }
+            listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(1, 2)
+        }
+    }
+
+    @Test
     fun `the continue button shows when a continuable sudoku exists`() {
         runBlocking { saveSudoku(formulaicSudoku()) }
         launch { fragment ->

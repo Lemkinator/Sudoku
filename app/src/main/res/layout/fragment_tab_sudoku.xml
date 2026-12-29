@@ -78,6 +78,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
             android:min="0"
+            android:saveEnabled="false"
             app:seamless="true"
             app:seslSeekBarMode="level_bar" />
 
@@ -118,6 +119,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
+            android:saveEnabled="false"
             app:seamless="true"
             app:seslSeekBarMode="level_bar" />
 
