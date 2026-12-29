@@ -44,7 +44,6 @@ import de.lemke.sudoku.R
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Effort
 import de.lemke.sudoku.domain.model.SudokuSize
-import de.lemke.sudoku.domain.model.WinStreak
 import de.lemke.sudoku.ui.statistics.chart.BarChartView
 import de.lemke.sudoku.ui.statistics.chart.ChartView
 import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
@@ -451,7 +450,6 @@ class StatisticsPageTest {
 
         card.texts() shouldBe
             listOf("Perfect games", "151 without errors or hints", "61%", "Win streak", "Best: 43 games", "17")
-        card.findViewById<ViewGroup>(R.id.second).findViewById<ViewGroup>(R.id.dots).childCount shouldBe 10
     }
 
     @Test
@@ -466,7 +464,7 @@ class StatisticsPageTest {
                     ),
                 streak =
                     de.lemke.sudoku.domain.model
-                        .WinStreak(0, 0, emptyList()),
+                        .WinStreak(0, 0),
             )
         val host = StatisticsPageHost()
 
@@ -478,7 +476,6 @@ class StatisticsPageTest {
         bar.isShown shouldBe true
         bar.fill shouldBe ShareFill(part = 0, max = 100)
         card.findViewById<View>(R.id.first).findViewById<View>(R.id.line).isVisible shouldBe false
-        card.findViewById<View>(R.id.second).findViewById<View>(R.id.dots).isVisible shouldBe false
     }
 
     @Test
@@ -489,21 +486,6 @@ class StatisticsPageTest {
 
         host.card(TIME_AND_WIN_RATE).texts() shouldBe
             listOf("Time played", "2 d 3 h", "Average 11:07", "Win rate", "248 of 270 started", "92%")
-    }
-
-    @Test
-    fun `colors a lost game like the empty track`() {
-        val host = StatisticsPageHost()
-
-        host.show(mockupStatistics.copy(streak = WinStreak(current = 1, best = 1, recent = listOf(false, true))))
-
-        val dots =
-            host
-                .card(PERFECT_AND_STREAK)
-                .findViewById<View>(R.id.second)
-                .findViewById<ViewGroup>(R.id.dots)
-        (0 until dots.childCount).map { dots.getChildAt(it).backgroundTintList!!.defaultColor } shouldBe
-            listOf(host.activity.getColor(R.color.statistics_track), host.activity.getColor(R.color.primary_color_themed))
     }
 
     @Test

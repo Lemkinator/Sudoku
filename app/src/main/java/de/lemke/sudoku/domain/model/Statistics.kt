@@ -62,7 +62,7 @@ data class DailyStatistics(
 
 data class EffortStatistics(val games: Int, val without: Int, val average: Double, val most: Int, val buckets: List<Int>)
 
-data class WinStreak(val current: Int, val best: Int, val recent: List<Boolean>)
+data class WinStreak(val current: Int, val best: Int)
 
 /** [trend] is the percent of perfect wins in each run of wins, oldest first. */
 data class PerfectGames(val share: Share, val trend: List<Int>)

@@ -127,7 +127,7 @@ internal val mockupStatistics =
                 Effort.NOTES to EffortStatistics(248, 50, 17.3, 120, listOf(50, 90, 60, 30, 12, 6)),
             ),
         perfect = PerfectGames(Share(151, 248), listOf(42, 45, 44, 50, 55, 53, 58, 64)),
-        streak = WinStreak(current = 17, best = 43, recent = List(10) { true }),
+        streak = WinStreak(current = 17, best = 43),
         assists =
             mapOf(
                 Assist.HINTS to percentOf(38),
@@ -183,7 +183,7 @@ internal val littleStatistics: Statistics
             efforts =
                 Effort.entries.associateWith { EffortStatistics(1, 1, 0.0, 0, listOf(1, 0, 0, 0, 0, 0)) },
             perfect = PerfectGames(Share(1, 1), emptyList()),
-            streak = WinStreak(current = 1, best = 1, recent = listOf(true)),
+            streak = WinStreak(current = 1, best = 1),
             assists = Assist.entries.associateWith { Share(0, 1) },
             byDifficulty = DIFFICULTIES_WITHOUT_WIN + (EASY to Share(1, 1)) + (HARD to Share(1, 1)),
             bySize = mapOf(SudokuSize.FOUR to Share(0, 0), SudokuSize.NINE to Share(2, 2), SudokuSize.SIXTEEN to Share(0, 0)),

@@ -108,7 +108,6 @@ class StatisticsCalculationTest : ShouldSpec(
             statistics.secondsPlayed shouldBe 0L
             statistics.streak.current shouldBe 0
             statistics.streak.best shouldBe 0
-            statistics.streak.recent shouldBe emptyList()
             statistics.activity shouldBe emptyMap()
             statistics.times shouldBe mapOf(FOUR to emptyMap(), NINE to emptyMap(), SIXTEEN to emptyMap())
             statistics.efforts.getValue(Effort.ERRORS).average shouldBe 0.0
@@ -214,7 +213,6 @@ class StatisticsCalculationTest : ShouldSpec(
 
             streak.current shouldBe 2
             streak.best shouldBe 2
-            streak.recent shouldBe listOf(true, true, false, true, true)
         }
 
         should("keep the streak of seventeen wins behind a paused game") {
@@ -224,24 +222,23 @@ class StatisticsCalculationTest : ShouldSpec(
 
             streak.current shouldBe 17
             streak.best shouldBe 17
-            streak.recent shouldBe List(10) { true }
         }
 
         should("lose a normal game at the error limit, but never without one") {
-            val games = listOf(paused { copy(errorsMade = 3) })
+            val games = inOrder(win(), paused { copy(errorsMade = 3) })
 
-            games.statistics(TODAY, errorLimit = 3).streak.recent shouldBe listOf(false)
-            games.statistics(TODAY, errorLimit = 0).streak.recent shouldBe emptyList()
+            games.statistics(TODAY, errorLimit = 3).streak.current shouldBe 0
+            games.statistics(TODAY, errorLimit = 0).streak.current shouldBe 1
         }
 
         should("lose a level or daily game at three errors, whatever the error limit") {
-            val games =
-                inOrder(
+            val lost =
+                listOf(
                     paused { copy(mode = GameMode.Level(1), errorsMade = 3) },
                     paused { copy(mode = GameMode.Daily(december(1)), errorsMade = 3) },
                 )
 
-            games.statistics(TODAY, errorLimit = 0).streak.recent shouldBe listOf(false, false)
+            lost.map { inOrder(win(), it).statistics(TODAY, errorLimit = 0).streak.current } shouldBe listOf(0, 0)
         }
 
         should("count the days in a row from yesterday while today is open") {

@@ -67,11 +67,11 @@ class ObserveStatisticsUseCaseTest : ShouldSpec(
             repository.store(solved(), pausedWithTwoErrors())
 
             observeStatistics().test {
-                awaitItem().streak shouldBe WinStreak(current = 1, best = 1, recent = listOf(true))
+                awaitItem().streak shouldBe WinStreak(current = 1, best = 1)
 
                 userSettings.errorLimit = 2
 
-                awaitItem().streak shouldBe WinStreak(current = 0, best = 1, recent = listOf(true, false))
+                awaitItem().streak shouldBe WinStreak(current = 0, best = 1)
                 cancelAndIgnoreRemainingEvents()
             }
         }

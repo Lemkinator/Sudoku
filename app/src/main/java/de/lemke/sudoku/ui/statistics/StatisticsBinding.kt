@@ -86,8 +86,6 @@ private const val COMPACT_RINGS_PER_ROW = 2
 private const val ROW_GAP_DP = 10
 private const val LEGEND_GAP_DP = 20
 private const val LEGEND_TOP_DP = 12
-private const val DOT_DP = 8
-private const val DOT_GAP_DP = 4
 
 /** What the switches and arrows of the page change. */
 interface StatisticsListener {
@@ -465,20 +463,6 @@ internal fun StatisticsItemPerfectStreakBinding.render(
     second.title.setText(R.string.win_streak)
     second.sub.text = context.formatPlural(R.plurals.best_win_streak_games, card.streak.best)
     second.number.text = formatCount(card.streak.current)
-    second.dots.isVisible = card.streak.recent.isNotEmpty()
-    second.dots.showOutcomes(card.streak.recent)
-}
-
-/** One dot per game, the oldest first. */
-private fun LinearLayout.showOutcomes(outcomes: List<Boolean>) {
-    removeAllViews()
-    outcomes.forEach { won ->
-        val dot = View(context)
-        dot.setBackgroundResource(R.drawable.statistics_dot)
-        dot.backgroundTintList =
-            ColorStateList.valueOf(context.getColor(if (won) R.color.primary_color_themed else R.color.statistics_track))
-        addView(dot, LinearLayout.LayoutParams(dp(DOT_DP), dp(DOT_DP)).apply { marginEnd = dp(DOT_GAP_DP) })
-    }
 }
 
 internal fun StatisticsItemUsageBinding.render(

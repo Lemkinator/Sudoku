@@ -64,12 +64,4 @@
         android:layout_marginTop="7dp"
         android:visibility="gone" />
 
-    <LinearLayout
-        android:id="@+id/dots"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal"
-        android:visibility="gone" />
-
 </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
