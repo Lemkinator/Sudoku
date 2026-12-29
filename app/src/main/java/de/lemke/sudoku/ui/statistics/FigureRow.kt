@@ -27,9 +27,9 @@ import kotlin.math.roundToInt
 private const val GAP_DP = 8
 
 /** The figures of a card side by side, spread over the width, or below each other where they do not fit. */
-class FigureRow @JvmOverloads constructor(
+class FigureRow(
     context: Context,
-    attrs: AttributeSet? = null,
+    attrs: AttributeSet?,
 ) : ViewGroup(context, attrs) {
     private val gap = (GAP_DP * resources.displayMetrics.density).roundToInt()
 
@@ -48,7 +48,8 @@ class FigureRow @JvmOverloads constructor(
         val width = MeasureSpec.getSize(widthMeasureSpec)
         stacked = figures.sumOf { it.measuredWidth } + gap * (figures.size - 1) > width
         if (stacked) figures.forEach { measureChild(it, widthMeasureSpec, heightMeasureSpec) }
-        val height = if (stacked) figures.sumOf { it.measuredHeight } else figures.maxOf { it.measuredHeight }
+        val heights = figures.map { it.measuredHeight }
+        val height = if (stacked) heights.sum() else heights.max()
         setMeasuredDimension(width, resolveSize(height, heightMeasureSpec))
     }
 
