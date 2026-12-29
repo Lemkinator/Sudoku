@@ -14,16 +14,13 @@
  * limitations under the License.
  */
 
-import dev.detekt.gradle.Detekt
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
-    alias(libs.plugins.detekt)
-    alias(libs.plugins.spotless)
-    alias(libs.plugins.dependency.analysis)
+    alias(libs.plugins.common.utils.code.quality)
     alias(libs.plugins.kover)
 }
 
@@ -49,38 +46,6 @@ tasks.test {
         providers.gradleProperty(name).orNull?.let { systemProperty(name, it) }
     }
     providers.gradleProperty("engine.puzzleFile").orNull?.let { inputs.file(it).withPropertyName("puzzleFile") }
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        licenseHeaderFile(rootProject.file("config/spotless/apache-2.0.kt"))
-        ktlint(libs.versions.ktlint.get())
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-}
-
-detekt {
-    toolVersion = libs.versions.detekt.get()
-    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    source.setFrom(layout.projectDirectory.dir("src"))
-    buildUponDefaultConfig = true
-    parallel = true
-    autoCorrect = false
-}
-
-tasks.named("check") {
-    setDependsOn(dependsOn.filterNot { it is TaskProvider<*> && it.name == "detekt" })
-    dependsOn("detektMain", "detektTest")
-}
-
-tasks.withType<Detekt>().configureEach {
-    jvmTarget = libs.versions.jvmTarget.get()
-    reports {
-        html.required.set(true)
-        sarif.required.set(true)
-    }
 }
 
 kover {

@@ -14,134 +14,41 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalRoborazziApi::class)
-
-import com.android.build.api.variant.AndroidTest
-import com.android.build.api.variant.Component
-import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
-import dev.detekt.gradle.Detekt
-import java.io.File
 import java.util.Base64
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.hilt.android)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.common.utils.android.app)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.aboutlibraries)
-    alias(libs.plugins.detekt)
-    alias(libs.plugins.spotless)
-    alias(libs.plugins.dependency.analysis)
-    alias(libs.plugins.kover)
-    alias(libs.plugins.android.junit)
-    alias(libs.plugins.roborazzi)
-    alias(libs.plugins.baselineprofile)
 }
-
-fun String.toEnvVarStyle(): String = replace(Regex("([a-z])([A-Z])"), "$1_$2").uppercase()
-
-fun getProperty(key: String): String? = rootProject.findProperty(key)?.toString() ?: System.getenv(key.toEnvVarStyle())
 
 // Public on purpose: builds without the release key (CI test runs, forks) sign with it, so their backups only
 // protect against hand edits.
 val localBackupSigningKey = "bG9jYWwtYmFja3VwLWtleS1ub3QtYS1zZWNyZXQtMDE="
 val releaseBackupSigningKey =
-    getProperty("backupSigningKey")?.trim()?.takeIf { it.isNotEmpty() }?.also { key ->
-        val keySize = runCatching { Base64.getDecoder().decode(key).size }.getOrNull()
-        check(keySize == 32) { "backupSigningKey must be the Base64 of exactly 32 bytes" }
-    }
+    providers
+        .gradleProperty("backupSigningKey")
+        .orElse(providers.environmentVariable("BACKUP_SIGNING_KEY"))
+        .orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.also { key ->
+            val keySize = runCatching { Base64.getDecoder().decode(key).size }.getOrNull()
+            check(keySize == 32) { "backupSigningKey must be the Base64 of exactly 32 bytes" }
+        }
 
 android {
     namespace = "de.lemke.sudoku"
-    compileSdk {
-        version =
-            release(
-                libs.versions.compileSdk
-                    .get()
-                    .toInt(),
-            ) {
-                minorApiLevel =
-                    libs.versions.compileSdkMinor
-                        .get()
-                        .toInt()
-            }
-    }
     defaultConfig {
         applicationId = "de.lemke.sudoku"
-        minSdk = 26
-        targetSdk =
-            libs.versions.targetSdk
-                .get()
-                .toInt()
         versionCode = 62
         versionName = "3.5.6"
         testInstrumentationRunner = "de.lemke.sudoku.HiltTestRunner"
-        buildConfigField("boolean", "FIRST_RUN_SKIPPABLE", "false")
         buildConfigField("String", "BACKUP_SIGNING_KEY", "\"${releaseBackupSigningKey ?: localBackupSigningKey}\"")
         buildConfigField("String", "BACKUP_KEY_ID", "\"${if (releaseBackupSigningKey == null) "local" else "release"}\"")
     }
-    // Hosts the fake Hilt modules shared by testDebugUnitTest and connectedDebugAndroidTest.
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
     @Suppress("UnstableApiUsage")
     androidResources.localeFilters += listOf("en", "de", "es", "es-rES")
-    signingConfigs {
-        create("release") {
-            getProperty("releaseStoreFile").apply {
-                if (isNullOrEmpty()) {
-                    logger.warn("Release signing configuration not found. Using debug signing config.")
-                } else {
-                    logger.lifecycle("Using release signing configuration from: $this")
-                    storeFile = rootProject.file(this)
-                    storePassword = getProperty("releaseStorePassword")
-                    keyAlias = getProperty("releaseKeyAlias")
-                    keyPassword = getProperty("releaseKeyPassword")
-                }
-            }
-        }
-    }
-
-    buildTypes {
-        all { signingConfig = signingConfigs.getByName(if (getProperty("releaseStoreFile").isNullOrEmpty()) "debug" else "release") }
-        release {
-            isDebuggable = false
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            ndk { debugSymbolLevel = "FULL" }
-        }
-        debug {
-            isDebuggable = true
-            isMinifyEnabled = false
-            //noinspection NotShrinkingResources
-            isShrinkResources = false
-            applicationIdSuffix = ".debug"
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-        }
-    }
-    buildFeatures {
-        viewBinding = true
-        buildConfig = true
-    }
-    packaging {
-        resources {
-            excludes += "META-INF/AL2.0"
-            excludes += "META-INF/LGPL2.1"
-            excludes += "META-INF/LICENSE*"
-            excludes += "META-INF/licenses/**"
-        }
-    }
-    lint {
-        warningsAsErrors = true
-        checkDependencies = true
-        // Explicit: pins intent against future AGP default changes.
-        checkReleaseBuilds = true
-        abortOnError = true
-        baseline = file("lint-baseline.xml")
-    }
+    lint.baseline = file("lint-baseline.xml")
     // Plain Kotlin test-data builders shared between Robolectric (src/test) and instrumented (src/androidTest)
     // tests.
     sourceSets {
@@ -153,60 +60,10 @@ android {
         getByName("debug").assets.directories += "$projectDir/schemas"
         getByName("androidTest").assets.directories += "$projectDir/schemas"
     }
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-
-            all { test ->
-                test.useJUnitPlatform()
-                test.maxHeapSize = "4096m"
-                test.jvmArgs(
-                    "-XX:+EnableDynamicAgentLoading",
-                    "--add-opens=java.base/java.lang=ALL-UNNAMED",
-                    "--add-opens=java.base/java.util=ALL-UNNAMED",
-                    "--add-opens=java.base/java.io=ALL-UNNAMED",
-                    "--add-opens=java.base/java.net=ALL-UNNAMED",
-                    "--add-opens=java.base/java.security=ALL-UNNAMED",
-                    "--add-opens=java.base/java.text=ALL-UNNAMED",
-                    "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
-                    "--add-opens=java.desktop/java.awt.font=ALL-UNNAMED",
-                )
-                test.testLogging.exceptionFormat = TestExceptionFormat.FULL
-                test.systemProperty("robolectric.graphicsMode", "NATIVE")
-                test.systemProperty("roborazzi.test.record", project.findProperty("roborazzi.record") ?: "false")
-                test.systemProperty("roborazzi.test.verify", project.findProperty("roborazzi.verify") ?: "true")
-            }
-        }
-        animationsDisabled = true
-    }
 }
 
-androidComponents {
-    // Both benchmark build types must skip OOBE
-    listOf("nonMinifiedRelease", "benchmarkRelease").forEach { buildType ->
-        onVariants(selector().withBuildType(buildType)) { variant ->
-            variant.buildConfigFields!!.put(
-                "FIRST_RUN_SKIPPABLE",
-                com.android.build.api.variant.BuildConfigField(
-                    "boolean",
-                    "true",
-                    "Allow benchmarks to skip the first-run chain",
-                ),
-            )
-        }
-    }
-}
-
-baselineProfile {
-    // Generation is wired to the release variant only, so a debug or PR assemble never boots the GMD.
-    automaticGenerationDuringBuild = false
-    dexLayoutOptimization = true
-    saveInSrc = false
-    variants {
-        create("release") {
-            automaticGenerationDuringBuild = true
-        }
-    }
+androidApp {
+    coverageFloor = 99
 }
 
 dependencies {
@@ -266,109 +123,4 @@ dependencies {
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
     arg("room.generateKotlin", "true")
-}
-
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        licenseHeaderFile(rootProject.file("config/spotless/apache-2.0.kt"))
-        ktlint(libs.versions.ktlint.get())
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-    format("xml") {
-        target("src/**/*.xml")
-        licenseHeaderFile(rootProject.file("config/spotless/apache-2.0.xml"), "(<[^!?])")
-        trimTrailingWhitespace()
-        endWithNewline()
-    }
-}
-
-detekt {
-    toolVersion = libs.versions.detekt.get()
-    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
-    source.setFrom(layout.projectDirectory.dir("src"))
-    buildUponDefaultConfig = true
-    parallel = true
-    autoCorrect = false
-    ignoredBuildTypes = listOf("nonMinifiedRelease", "benchmarkRelease")
-}
-
-tasks.named("check") {
-    setDependsOn(dependsOn.filterNot { it is TaskProvider<*> && it.name == "detekt" })
-    dependsOn("detektMain", "detektTest")
-}
-
-tasks.withType<Detekt>().configureEach {
-    jvmTarget = libs.versions.jvmTarget.get()
-    reports {
-        html.required.set(true)
-        sarif.required.set(true)
-    }
-}
-
-androidComponents {
-    val referenceBuildType = "debug"
-    val referenceSourceDirs = objects.listProperty<File>()
-    // src/testShared is in the unit-test and the androidTest source sets; the unit-test task analyzes it.
-    val sharedTestDir = layout.projectDirectory.dir("src/testShared").asFile
-    onVariants { variant ->
-        val components = listOf(variant) + variant.nestedComponents
-        if (variant.buildType == referenceBuildType) components.forEach { referenceSourceDirs.addAll(it.sourceDirs()) }
-        components.forEach { component ->
-            tasks
-                .withType<Detekt>()
-                .named { it == "detekt${component.name.replaceFirstChar(Char::uppercase)}" }
-                .configureEach {
-                    if (variant.buildType != referenceBuildType) {
-                        exclude { element -> referenceSourceDirs.get().any { element.file.startsWith(it) } }
-                    }
-                    if (component is AndroidTest) {
-                        exclude { element -> element.file.startsWith(sharedTestDir) }
-                    }
-                }
-        }
-    }
-}
-
-fun Component.sourceDirs(): Provider<Set<File>> =
-    listOfNotNull(sources.java, sources.kotlin)
-        .map { it.static.map { dirs -> dirs.map(Directory::getAsFile).toSet() } }
-        .reduce { acc, dirs -> acc.zip(dirs) { a, b -> a + b } }
-
-roborazzi {
-    outputDir.set(layout.projectDirectory.dir("src/test/screenshots"))
-    compare {
-        outputDir.set(layout.buildDirectory.dir("reports/roborazzi"))
-    }
-}
-
-kover {
-    reports {
-        filters {
-            excludes {
-                classes(
-                    "*.databinding.*",
-                    "*.BuildConfig",
-                    "*Hilt_*",
-                    "*_HiltModules*",
-                    "*_Factory",
-                    "*_Provide*",
-                    "*_MembersInjector",
-                    "dagger.hilt.*",
-                    "hilt_aggregated_deps.*",
-                    "*_Impl",
-                    "*_Impl\$*",
-                )
-            }
-        }
-        variant("debug") {
-            verify {
-                rule {
-                    minBound(99, coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.INSTRUCTION)
-                    minBound(99, coverageUnits = kotlinx.kover.gradle.plugin.dsl.CoverageUnit.BRANCH)
-                }
-            }
-        }
-    }
 }
