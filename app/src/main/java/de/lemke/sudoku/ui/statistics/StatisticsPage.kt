@@ -41,6 +41,7 @@ import de.lemke.sudoku.databinding.StatisticsItemWhenBinding
 import de.lemke.sudoku.databinding.StatisticsPageBinding
 import de.lemke.sudoku.ui.statistics.chart.ChartView
 import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
+import java.io.Serializable
 
 private const val TWO_COLUMNS_FROM_DP = 580
 private const val TREND_FROM_DP = 320
@@ -58,16 +59,30 @@ internal enum class ColumnWidth {
     WIDE,
 }
 
+/** The chart at [index] among those of the card at [card]. */
+data class ChartId(
+    val card: Int,
+    val index: Int,
+) : Serializable {
+    private companion object {
+        private const val serialVersionUID: Long = 1
+    }
+}
+
 /** A card at the top edge and how far the page is scrolled past its top. */
 private class Place(
     val card: View,
     val offset: Int,
 )
 
-/** The cards of the statistics page in one column, or in two if the page is wide enough; a card animates when it first shows. */
+/**
+ * The cards of the statistics page in one column, or in two if the page is wide enough. A chart grows when it first shows, unless it is in
+ * [grownCharts], which takes each one as it starts.
+ */
 internal class StatisticsPage(
     private val binding: StatisticsPageBinding,
     private val listener: StatisticsListener,
+    private val grownCharts: MutableSet<ChartId>,
     private val animationsEnabled: () -> Boolean,
 ) {
     private val page = binding.root
@@ -76,7 +91,6 @@ internal class StatisticsPage(
 
     /** The height of the cards in each column. */
     private val heights = IntArray(columns.size)
-    private val shown = mutableSetOf<Int>()
 
     /** 0 until the page has its first width. */
     private var columnCount = 0
@@ -122,21 +136,15 @@ internal class StatisticsPage(
                 // A new width lays the old columns out first, which moves the cards and can clamp the scroll position.
                 if (page.width == arrangedWidth) {
                     place = edgePlace()
-                    if (cardViews.size < cards.size) addLaterCard()
-                    growShown()
+                    if (cardViews.size < cards.size) addCard()
                 }
             },
         )
         // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
         // rotation keeps the view.
-        page.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-            when {
-                // A layout request during a layout pass gets lost.
-                right - left != oldRight - oldLeft -> page.post { onWidth(right - left) }
-
-                // A new arrangement is laid out before showAt() restores its scroll position, at an unchanged height.
-                bottom - top != oldBottom - oldTop -> growShown()
-            }
+        page.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            // A layout request during a layout pass gets lost.
+            if (right - left != oldRight - oldLeft) page.post { onWidth(right - left) }
         }
     }
 
@@ -191,15 +199,9 @@ internal class StatisticsPage(
 
     private fun addNextCard() {
         if (cardViews.size < cards.size) {
-            addLaterCard()
+            addCard()
             scheduleNextCard()
         }
-    }
-
-    /** A card added to an arrangement that already shows; [showAt] grows the cards of a new one. */
-    private fun addLaterCard() {
-        addCard()
-        page.doOnPreDraw { growShown() }
     }
 
     private fun addCard() {
@@ -243,21 +245,17 @@ internal class StatisticsPage(
         page.doOnPreDraw { restore(kept) }
     }
 
-    /** Scrolls the laid out cards to [kept] and lets those in view grow. */
+    /** Scrolls the laid out cards to [kept]. */
     private fun restore(kept: Place?) {
         kept?.run { page.scrollTo(0, card.top + offset) }
         place = edgePlace()
-        growShown()
     }
 
-    private fun growShown() {
-        val bottom = page.scrollY + page.height
-        cardViews.forEachIndexed { position, view ->
-            // A card without a layout has its top at 0 and would count as in view.
-            val inView = view.isLaidOut && view.top < bottom
-            if (inView && shown.add(position) && animationsEnabled()) {
-                view.allViews.filterIsInstance<ChartView>().forEach { it.grow() }
-            }
+    private fun growWhenShown(position: Int) {
+        if (!animationsEnabled()) return
+        cardViews[position].allViews.filterIsInstance<ChartView>().forEachIndexed { index, chart ->
+            val id = ChartId(position, index)
+            if (id !in grownCharts) chart.growWhenShown { grownCharts += id }
         }
     }
 
@@ -309,6 +307,7 @@ internal class StatisticsPage(
                 StatisticsItemRecordsBinding.bind(view).render(card)
             }
         }
+        growWhenShown(position)
     }
 }
 

@@ -24,7 +24,6 @@ import android.text.format.DateFormat
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
-import android.view.View
 import androidx.core.view.ViewCompat
 import de.lemke.sudoku.R
 import de.lemke.sudoku.ui.board.Box
@@ -76,7 +75,7 @@ internal enum class DayState { SOLVED, OPEN, AHEAD }
 class MonthCalendarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : View(context, attrs) {
+) : ChartView(context, attrs) {
     private class Day(
         val number: String,
         val state: DayState,
@@ -153,10 +152,8 @@ class MonthCalendarView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         val column = width.toFloat() / DAYS_PER_WEEK
-        weekdays.forEachIndexed { index, letter ->
-            canvas.drawText(letter, (index + HALF) * column, -weekdayPaint.ascent(), weekdayPaint)
-        }
-        days.forEach { drawDay(canvas, it) }
+        for (index in weekdays.indices) canvas.drawText(weekdays[index], (index + HALF) * column, -weekdayPaint.ascent(), weekdayPaint)
+        for (index in days.indices) drawDay(canvas, days[index])
     }
 
     private fun sp(size: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
@@ -213,7 +210,8 @@ class MonthCalendarView @JvmOverloads constructor(
         when (day.state) {
             DayState.SOLVED -> {
                 // Today's disc gives up the gap, so its ring stays inside the cell.
-                canvas.drawCircle(x, y, disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f, discPaint)
+                val radius = disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f
+                canvas.drawCircle(x, y, radius * progress, discPaint)
                 digitPaint.color = onAccent
                 digitPaint.typeface = Typeface.DEFAULT_BOLD
             }

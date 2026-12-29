@@ -70,12 +70,14 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.domain.model.monthAndYear
 import de.lemke.sudoku.ui.statistics.chart.CalendarMonth
 import de.lemke.sudoku.ui.statistics.chart.RingSlice
+import de.lemke.sudoku.ui.statistics.chart.ShareFill
 import dev.oneuiproject.oneui.widget.RoundedTabLayout
 import java.time.format.TextStyle
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 
+private const val ALL_PERCENT = 100
 private const val DISABLED_ALPHA = 0.4f
 private const val MIN_WINS_FOR_PLAY_TIMES = 5
 private const val TREND_COLUMN = 2
@@ -226,7 +228,7 @@ internal fun StatisticsItemTimeWinBinding.render(
     second.sub.text = context.getString(R.string.solved_of_started, formatCount(card.wins.part), formatCount(card.wins.whole))
     second.number.text = context.resources.formatPercent(card.wins)
     second.bar.isVisible = true
-    second.bar.progress = card.wins.percent
+    second.bar.fill = ShareFill(card.wins.percent, ALL_PERCENT)
 }
 
 internal fun StatisticsItemActivityBinding.render(
@@ -457,7 +459,7 @@ internal fun StatisticsItemPerfectStreakBinding.render(
     first.sub.text = context.formatPlural(R.plurals.perfect_games_count, share.part)
     first.number.text = context.resources.formatPercent(share)
     first.bar.isVisible = true
-    first.bar.progress = share.percent
+    first.bar.fill = ShareFill(share.percent, ALL_PERCENT)
     first.line.isVisible = card.perfect.trend.isNotEmpty()
     first.line.values = card.perfect.trend
     second.title.setText(R.string.win_streak)
@@ -551,9 +553,7 @@ private fun StatisticsItemStartedBinding.addGroup(
         val solved = formatCount(share.part)
         val started = formatCount(share.whole)
         row.name.text = name
-        row.bar.max = highest
-        row.bar.progress = share.part
-        row.bar.secondaryProgress = share.whole
+        row.bar.fill = ShareFill(share.part, highest, behind = share.whole)
         row.value.text =
             buildSpannedString {
                 bold { append(solved) }

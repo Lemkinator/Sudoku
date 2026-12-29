@@ -26,6 +26,7 @@ import de.lemke.sudoku.domain.model.Effort
 import de.lemke.sudoku.domain.model.Statistics
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.statistics.ActivityPeriod
+import de.lemke.sudoku.ui.statistics.ChartId
 import de.lemke.sudoku.ui.statistics.PlayTime
 import de.lemke.sudoku.ui.statistics.StatisticsListener
 import de.lemke.sudoku.ui.statistics.StatisticsSelection
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 
 private const val KEY_SELECTION = "selection"
+private const val KEY_GROWN_CHARTS = "grownCharts"
 
 data class TabStatisticsUiState(
     val statistics: Statistics? = null,
@@ -56,6 +58,10 @@ class TabStatisticsViewModel @Inject constructor(
 ) : ViewModel(),
     StatisticsListener {
     private val selection = savedStateHandle.getMutableStateFlow(KEY_SELECTION, StatisticsSelection())
+
+    /** The charts that have grown since the page opened. */
+    val grownCharts: MutableSet<ChartId> =
+        savedStateHandle.get<HashSet<ChartId>>(KEY_GROWN_CHARTS) ?: HashSet<ChartId>().also { savedStateHandle[KEY_GROWN_CHARTS] = it }
 
     /** True after a load failed until the screen reports the error shown. */
     val loadFailed: StateFlow<Boolean>

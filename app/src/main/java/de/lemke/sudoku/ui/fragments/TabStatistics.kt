@@ -55,7 +55,7 @@ class TabStatistics : Fragment() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        val page = StatisticsPage(binding.statisticsPage, viewModel) { userSettings.animationsEnabled }
+        val page = StatisticsPage(binding.statisticsPage, viewModel, viewModel.grownCharts) { userSettings.animationsEnabled }
         collectState(viewModel.state, minActiveState = RESUMED) { state ->
             val statistics = state.statistics ?: return@collectState
             val started = statistics.wins.whole > 0

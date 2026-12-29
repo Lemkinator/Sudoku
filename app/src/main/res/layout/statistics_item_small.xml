@@ -58,12 +58,10 @@
         style="@style/Statistics.Label"
         android:visibility="gone" />
 
-    <ProgressBar
+    <de.lemke.sudoku.ui.statistics.chart.ShareBarView
         android:id="@+id/bar"
-        style="@style/Statistics.Progress"
-        android:layout_width="match_parent"
+        style="@style/Statistics.ShareBar"
         android:layout_marginTop="7dp"
-        android:importantForAccessibility="no"
         android:visibility="gone" />
 
     <LinearLayout

@@ -48,7 +48,7 @@ class FigureRow @JvmOverloads constructor(
         val width = MeasureSpec.getSize(widthMeasureSpec)
         stacked = figures.sumOf { it.measuredWidth } + gap * (figures.size - 1) > width
         if (stacked) figures.forEach { measureChild(it, widthMeasureSpec, heightMeasureSpec) }
-        val height = if (stacked) figures.sumOf { it.measuredHeight } else figures.maxOfOrNull { it.measuredHeight } ?: 0
+        val height = if (stacked) figures.sumOf { it.measuredHeight } else figures.maxOf { it.measuredHeight }
         setMeasuredDimension(width, resolveSize(height, heightMeasureSpec))
     }
 

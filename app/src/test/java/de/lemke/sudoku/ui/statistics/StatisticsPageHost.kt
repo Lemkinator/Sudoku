@@ -82,6 +82,7 @@ internal fun NestedScrollView.finishSmoothScroll() =
 internal class StatisticsPageHost(
     animationsEnabled: Boolean = false,
     pageWidth: Int = MATCH_PARENT,
+    val grownCharts: MutableSet<ChartId> = mutableSetOf(),
 ) {
     val activity: AppCompatActivity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
     val listener = RecordingListener()
@@ -89,7 +90,7 @@ internal class StatisticsPageHost(
     private val frame = FrameLayout(activity)
     private val binding = StatisticsPageBinding.inflate(activity.layoutInflater, frame, false)
     val root = binding.root
-    val page = StatisticsPage(binding, listener) { animations }
+    val page = StatisticsPage(binding, listener, grownCharts) { animations }
 
     /** The height of the page in pixels, or null for a page as tall as its cards, up to the height of the window. */
     var pageHeight: Int? = null

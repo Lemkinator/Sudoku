@@ -221,11 +221,10 @@
         <item name="android:tint">@color/commonutils_secondary_text_icon_color</item>
     </style>
 
-    <style name="Statistics.Progress" parent="Widget.AppCompat.ProgressBar.Horizontal">
-        <item name="android:layout_width">wrap_content</item>
+    <style name="Statistics.ShareBar" parent="">
+        <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">8dp</item>
-        <item name="android:indeterminate">false</item>
-        <item name="android:progressDrawable">@drawable/statistics_progress</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 
     <style name="Statistics.Dot" parent="">

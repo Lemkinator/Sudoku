@@ -37,6 +37,10 @@
         <attr name="ringRoundEnds" format="boolean" />
     </declare-styleable>
 
+    <declare-styleable name="ShareBarView">
+        <attr name="trackInset" format="dimension" />
+    </declare-styleable>
+
     <declare-styleable name="SparklineView">
         <attr name="filled" format="boolean" />
     </declare-styleable>
