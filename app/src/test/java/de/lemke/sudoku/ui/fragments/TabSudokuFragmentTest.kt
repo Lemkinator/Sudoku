@@ -384,22 +384,31 @@ class TabSudokuFragmentTest {
     fun `the seekbars and the stored slider values survive a recreation`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
-            scenario.onActivity { activity ->
-                activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(0)
-                activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).dragTo(3)
-            }
-            idleMainLooper()
 
-            scenario.recreate()
-            idleMainLooper()
-
-            scenario.onActivity { activity ->
-                val size = activity.findViewById<SeslSeekBar>(R.id.size_seekbar).progress
-                val difficulty = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).progress
-                listOf(size, difficulty) shouldBe listOf(0, 3)
-            }
-            listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(0, 3)
+            scenario.chooseAndRecreate(size = 0, difficulty = 3)
+            scenario.chooseAndRecreate(size = 1, difficulty = 1)
         }
+    }
+
+    private fun ActivityScenario<MainActivity>.chooseAndRecreate(
+        size: Int,
+        difficulty: Int,
+    ) {
+        onActivity { activity ->
+            activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(size)
+            activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).dragTo(difficulty)
+        }
+        idleMainLooper()
+
+        recreate()
+        idleMainLooper()
+
+        onActivity { activity ->
+            val sizeSeekBar = activity.findViewById<SeslSeekBar>(R.id.size_seekbar)
+            val difficultySeekBar = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar)
+            listOf(sizeSeekBar.progress, difficultySeekBar.progress) shouldBe listOf(size, difficulty)
+        }
+        listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(size, difficulty)
     }
 
     @Test
