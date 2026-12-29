@@ -34,6 +34,7 @@ private const val TAG = "ImportSudokuUseCase"
 
 class ImportSudokuUseCase @Inject constructor(
     private val sudokuDocuments: SudokuDocuments,
+    private val getSudoku: GetSudokuUseCase,
     private val getSummary: GetSudokuSummaryUseCase,
     private val saveSudoku: SaveSudokuUseCase,
     private val clock: Clock,
@@ -44,9 +45,9 @@ class ImportSudokuUseCase @Inject constructor(
             if (uri == null) return@withContext null
             @Suppress("TooGenericExceptionCaught")
             try {
-                val sudoku = SudokuFileCodec.decode(sudokuDocuments.readBytes(uri), clock.zone)?.markedImported()
-                if (sudoku == null) Log.e(TAG, "Invalid sudoku file") else saveSudoku(sudoku)
-                sudoku
+                val shared = SudokuFileCodec.decode(sudokuDocuments.readBytes(uri), clock.zone)
+                if (shared == null) Log.e(TAG, "Invalid sudoku file")
+                shared?.let { getSudoku(it.info.id) ?: it.markedImported().also { imported -> saveSudoku(imported) } }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e(TAG, "Error when reading file:", e)
@@ -54,7 +55,7 @@ class ImportSudokuUseCase @Inject constructor(
             }
         }
 
-    /** A game that arrives solved is nobody's played win here, unless it replaces the player's own win. */
+    /** A game that arrives solved is nobody's played win here, unless it replaces the player's own win whose board cannot be read. */
     private suspend fun Sudoku.markedImported(): Sudoku =
         if (!completed || getSummary(info.id)?.isOwnWin == true) this else copy(info = info.copy(source = GameSource.IMPORTED))
 }

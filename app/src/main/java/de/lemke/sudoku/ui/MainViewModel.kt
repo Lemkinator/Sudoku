@@ -61,7 +61,7 @@ class MainViewModel @Inject constructor(
 
     /**
      * Imports the file at [uri] once, also when a recreated or restored activity hands the same [uri] again.
-     * A process death during the import imports the file again, which replaces the sudoku stored under the file's id.
+     * A process death during the import imports the file again, which opens the sudoku already stored under the file's id.
      */
     fun onFileOpened(uri: Uri) {
         val uriString = uri.toString()

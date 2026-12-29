@@ -64,6 +64,7 @@ class ImportSudokuUseCaseTest {
     private val useCase =
         ImportSudokuUseCase(
             DefaultSudokuDocuments(context),
+            GetSudokuUseCase(sudokusRepository, dispatcher),
             GetSudokuSummaryUseCase(sudokusRepository, dispatcher),
             SaveSudokuUseCase(sudokusRepository, dispatcher),
             clock,
@@ -97,6 +98,21 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
+    fun `a file of a game already in the app opens the stored game with its progress`() =
+        runTest {
+            val id = SudokuId("stored-game")
+            val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
+            val shared = testSudoku(sudokuId = id, created = created)
+            val stored = shared.copy(info = shared.info.copy(seconds = 95))
+            sudokusRepository.store(stored)
+            val uri = uriFor(fileOf(shared))
+
+            useCase(uri) shouldBe stored
+
+            sudokusRepository.saves.shouldBeEmpty()
+        }
+
+    @Test
     fun `saves a solved file as an imported game`() =
         runTest {
             val solved = testSudoku(created = LocalDateTime.of(2026, 11, 3, 12, 0, 5), completed = true)
@@ -108,16 +124,17 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
-    fun `a solved file replacing the player's own win keeps the game own`() =
+    fun `a solved file of the player's own win opens the stored game`() =
         runTest {
-            val replacedId = SudokuId("stored-game")
+            val storedId = SudokuId("stored-game")
             val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
-            sudokusRepository.store(testSudoku(sudokuId = replacedId, created = created, completed = true))
-            val uri = uriFor(fileOf(testSudoku(sudokuId = replacedId, created = created, completed = true)))
+            val stored = testSudoku(sudokuId = storedId, created = created, completed = true)
+            sudokusRepository.store(stored)
+            val uri = uriFor(fileOf(testSudoku(sudokuId = storedId, created = created, completed = true)))
 
-            useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.OWN
+            useCase(uri) shouldBe stored
 
-            sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.OWN)
+            sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
@@ -134,11 +151,11 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
-    fun `a solved file replacing an unfinished own game becomes an imported game`() =
+    fun `a solved file replacing an unfinished game with an unreadable board becomes an imported game`() =
         runTest {
             val replacedId = SudokuId("stored-game")
             val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
-            sudokusRepository.store(testSudoku(sudokuId = replacedId, created = created))
+            sudokusRepository.storeUnreadable(testSudoku(sudokuId = replacedId, created = created))
             val uri = uriFor(fileOf(testSudoku(sudokuId = replacedId, created = created, completed = true)))
 
             useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.IMPORTED
@@ -147,17 +164,32 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
-    fun `a solved file replacing an imported win stays imported`() =
+    fun `a solved file of an unfinished own game opens the stored unfinished game`() =
         runTest {
-            val replacedId = SudokuId("stored-game")
+            val storedId = SudokuId("stored-game")
             val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
-            val stored = testSudoku(sudokuId = replacedId, created = created, completed = true)
-            sudokusRepository.store(stored.copy(info = stored.info.copy(source = GameSource.IMPORTED)))
-            val uri = uriFor(fileOf(testSudoku(sudokuId = replacedId, created = created, completed = true)))
+            val stored = testSudoku(sudokuId = storedId, created = created)
+            sudokusRepository.store(stored)
+            val uri = uriFor(fileOf(testSudoku(sudokuId = storedId, created = created, completed = true)))
 
-            useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.IMPORTED
+            useCase(uri) shouldBe stored
 
-            sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.IMPORTED)
+            sudokusRepository.saves.shouldBeEmpty()
+        }
+
+    @Test
+    fun `a solved file of an imported win opens the stored imported game`() =
+        runTest {
+            val storedId = SudokuId("stored-game")
+            val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
+            val won = testSudoku(sudokuId = storedId, created = created, completed = true)
+            val stored = won.copy(info = won.info.copy(source = GameSource.IMPORTED))
+            sudokusRepository.store(stored)
+            val uri = uriFor(fileOf(won))
+
+            useCase(uri) shouldBe stored
+
+            sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
