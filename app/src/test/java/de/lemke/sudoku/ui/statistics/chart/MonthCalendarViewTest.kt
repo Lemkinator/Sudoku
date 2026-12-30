@@ -19,7 +19,9 @@ package de.lemke.sudoku.ui.statistics.chart
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Looper
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
@@ -28,8 +30,10 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.R
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Test
@@ -38,9 +42,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 private const val COLUMN = 100
 private const val WIDTH = 7 * COLUMN
+private const val FRAME_MILLIS = 16L
+private const val FRAMES_TO_A_SMALL_DISC = 4
 
 private val DECEMBER = YearMonth.of(2026, 12)
 
@@ -173,6 +181,74 @@ class MonthCalendarViewTest {
         view.draw(Canvas(bitmap))
 
         bitmap.sameAs(Bitmap.createBitmap(WIDTH, WIDTH, Bitmap.Config.ARGB_8888)) shouldBe true
+    }
+
+    private fun MonthCalendarView.pixelsOfDay(
+        day: Int,
+        color: Int,
+    ): Int {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bitmap))
+        val cell = bounds(day)
+        return (cell.left until cell.right).sumOf { x -> (cell.top until cell.bottom).count { bitmap.getPixel(x, it) == color } }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-night-xhdpi")
+    fun `draws the digit of a solved day like a normal one until its disc covers it`() {
+        val normal = context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
+        val onAccent = context.getColor(R.color.on_primary_color)
+        val grown = view(month())
+        val waiting = view(month())
+
+        waiting.growWhenShown({ true }) {}
+
+        waiting.pixelsOfDay(6, normal) shouldBeGreaterThan 0
+        waiting.pixelsOfDay(6, onAccent) shouldBe 0
+        grown.pixelsOfDay(6, onAccent) shouldBeGreaterThan 0
+        grown.pixelsOfDay(6, normal) shouldBe 0
+    }
+
+    private fun MonthCalendarView.numbersDrawn(): List<String> {
+        val numbers = mutableListOf<String>()
+        val canvas =
+            object : Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)) {
+                override fun drawText(
+                    text: String,
+                    x: Float,
+                    y: Float,
+                    paint: Paint,
+                ) {
+                    numbers += text
+                }
+            }
+        draw(canvas)
+        return numbers
+    }
+
+    @Test
+    fun `draws the number of a solved day once while its disc is absent or full`() {
+        val grown = view(month())
+        val waiting = view(month())
+
+        waiting.growWhenShown({ true }) {}
+
+        grown.numbersDrawn().count { it == "6" } shouldBe 1
+        waiting.numbersDrawn().count { it == "6" } shouldBe 1
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-night-xhdpi")
+    fun `shows both colors of the number while the disc of a solved day grows`() {
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME_MILLIS))
+        val view = view(month())
+
+        view.grow()
+        repeat(FRAMES_TO_A_SMALL_DISC) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MILLIS)) }
+
+        view.pixelsOfDay(6, context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)) shouldBeGreaterThan 0
+        view.pixelsOfDay(6, context.getColor(R.color.on_primary_color)) shouldBeGreaterThan 0
     }
 
     @Test

@@ -78,6 +78,7 @@ sealed interface StatisticsCard {
         val byHour: List<Int>,
         val byWeekday: Map<DayOfWeek, Int>,
         val firstDayOfWeek: DayOfWeek,
+        val is24Hour: Boolean,
     ) : StatisticsCard
 
     /** [wins] counts all own wins, [values] only those that count for [effort]. */
@@ -105,6 +106,7 @@ data class ActivityBar(val start: LocalDate, val wins: Map<Difficulty, Int>, val
 fun Statistics.cards(
     selection: StatisticsSelection,
     firstDayOfWeek: DayOfWeek,
+    is24Hour: Boolean,
 ): List<StatisticsCard> {
     val size = selection.size ?: mostWonSize()
     return listOf(
@@ -113,7 +115,7 @@ fun Statistics.cards(
         activityCard(selection, firstDayOfWeek),
         StatisticsCard.Times(size, times.getValue(size)),
         StatisticsCard.Daily(daily, selection.month ?: YearMonth.from(today), today, firstDayOfWeek),
-        StatisticsCard.PlayTimes(selection.playTime, byHour, byWeekday, firstDayOfWeek),
+        StatisticsCard.PlayTimes(selection.playTime, byHour, byWeekday, firstDayOfWeek, is24Hour),
         StatisticsCard.Efforts(selection.effort, efforts.getValue(selection.effort), efforts.getValue(Effort.ERRORS).games),
         StatisticsCard.PerfectAndStreak(perfect, streak),
         StatisticsCard.Assists(assists),

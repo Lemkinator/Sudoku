@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -41,9 +42,33 @@ import de.lemke.sudoku.databinding.StatisticsItemWhenBinding
 import de.lemke.sudoku.databinding.StatisticsPageBinding
 import de.lemke.sudoku.ui.statistics.chart.ChartView
 import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
+import java.io.Serializable
 
 private const val TWO_COLUMNS_FROM_DP = 580
-private const val COMPACT_BELOW_DP = 340
+private const val TREND_FROM_DP = 320
+private const val WIDE_FROM_DP = 340
+
+/** The room a column gives the parts of its cards. */
+internal enum class ColumnWidth {
+    /** The parts of a card stand below each other, and the times show no trend. */
+    TIGHT,
+
+    /** The parts of a card stand below each other. */
+    NARROW,
+
+    /** The parts of a card stand side by side. */
+    WIDE,
+}
+
+/** The chart at [index] among those of the card at [card]. */
+data class ChartId(
+    val card: Int,
+    val index: Int,
+) : Serializable {
+    private companion object {
+        private const val serialVersionUID: Long = 1
+    }
+}
 
 /** A card at the top edge and how far the page is scrolled past its top. */
 private class Place(
@@ -51,10 +76,14 @@ private class Place(
     val offset: Int,
 )
 
-/** The cards of the statistics page in one column, or in two if the page is wide enough; a card animates when it first shows. */
+/**
+ * The cards of the statistics page in one column, or in two if the page is wide enough. A chart grows when it first shows, unless it is in
+ * [grownCharts], which takes each one as it first shows.
+ */
 internal class StatisticsPage(
     private val binding: StatisticsPageBinding,
     private val listener: StatisticsListener,
+    private val grownCharts: MutableSet<ChartId>,
     private val animationsEnabled: () -> Boolean,
 ) {
     private val page = binding.root
@@ -63,19 +92,25 @@ internal class StatisticsPage(
 
     /** The height of the cards in each column. */
     private val heights = IntArray(columns.size)
-    private val shown = mutableSetOf<Int>()
 
     /** 0 until the page has its first width. */
     private var columnCount = 0
-    private var arrangedWidth = 0
 
-    /** The place of the page as it last showed at [arrangedWidth]. */
+    /** The width of the columns, without the padding of the page. */
+    private var columnsWidth = 0
+
+    /** The place of the page as it last showed. */
     private var place: Place? = null
 
     private val nextCard = Runnable(::addNextCard)
 
-    /** True in a column too narrow for the parts of a card to stand side by side. */
-    var compact = false
+    private val firstCards =
+        Runnable {
+            arrange()
+            build()
+        }
+
+    var columnWidth = ColumnWidth.WIDE
         private set
 
     /** The views of the cards built so far, in card order. */
@@ -107,52 +142,58 @@ internal class StatisticsPage(
         page.seslSetGoToTopEnabled(true)
         page.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
-                // A new width lays the old columns out first, which moves the cards and can clamp the scroll position.
-                if (page.width == arrangedWidth) {
-                    place = edgePlace()
-                    if (cardViews.size < cards.size) addLaterCard()
-                    growShown()
-                }
+                place = edgePlace()
+                // A layout request during a layout pass gets lost.
+                if (!page.isInLayout && cardViews.size < cards.size) addCard()
             },
         )
-        // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
+        // The width of the columns decides, not the window: the toolbar layout insets the page on wide screens. An activity that handles
         // rotation keeps the view.
-        page.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-            when {
-                // A layout request during a layout pass gets lost.
-                right - left != oldRight - oldLeft -> page.post { onWidth(right - left) }
-
-                // A new arrangement is laid out before showAt() restores its scroll position, at an unchanged height.
-                bottom - top != oldBottom - oldTop -> growShown()
-            }
-        }
+        binding.columns.onNewWidth = ::onColumnsWidth
     }
 
-    private fun onWidth(width: Int) {
-        val kept = place
-        arrangedWidth = width
-        val resources = page.resources
-        val density = resources.displayMetrics.density
-        val count = if (width >= TWO_COLUMNS_FROM_DP * density) 2 else 1
-        val content = width - page.paddingLeft - page.paddingRight
-        val column = content / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
-        val narrow = column / density / resources.configuration.fontScale < COMPACT_BELOW_DP
-        if (count == columnCount && narrow == compact) {
-            // Posted after the layout pass at this width, and no further frame may follow that a pre-draw listener could wait for.
-            restore(kept)
+    private fun onColumnsWidth(width: Int) {
+        columnsWidth = width
+        if (columnCount == 0) {
+            // The first cards fill the height of the page, which it has only after this pass.
+            page.removeCallbacks(firstCards)
+            page.post(firstCards)
             return
         }
-        columnCount = count
-        compact = narrow
-        if (cardViews.isEmpty()) {
-            build()
-        } else {
-            cardViews.indices.forEach(::render)
+        val kept = place
+        // Moving a card takes the focus from its views.
+        val focused = page.findFocus()
+        val previousWidth = columnWidth
+        if (arrange()) {
+            if (columnWidth != previousWidth) cardViews.indices.forEach(::fit)
             deal()
             // The card at the edge can only keep its place among all the cards.
             while (cardViews.size < cards.size) addCard()
-            showAt(kept)
         }
+        // Restored before the frame, so a chart that waits to show sees the place where it will stand.
+        page.doOnNextLayout {
+            restore(kept)
+            focused?.requestFocus()
+        }
+    }
+
+    /** Takes the column count and width that fit [columnsWidth] and returns whether they differ from the ones before. */
+    private fun arrange(): Boolean {
+        val resources = page.resources
+        val density = resources.displayMetrics.density
+        val count = if (columnsWidth + page.paddingLeft + page.paddingRight >= TWO_COLUMNS_FROM_DP * density) 2 else 1
+        val column = columnsWidth / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
+        val scaled = column / density / resources.configuration.fontScale
+        val room =
+            when {
+                scaled < TREND_FROM_DP -> ColumnWidth.TIGHT
+                scaled < WIDE_FROM_DP -> ColumnWidth.NARROW
+                else -> ColumnWidth.WIDE
+            }
+        if (count == columnCount && room == columnWidth) return false
+        columnCount = count
+        columnWidth = room
+        return true
     }
 
     /** Fills the visible part at once and the rest later, as all cards together would hold the first frame back. */
@@ -173,15 +214,9 @@ internal class StatisticsPage(
 
     private fun addNextCard() {
         if (cardViews.size < cards.size) {
-            addLaterCard()
+            addCard()
             scheduleNextCard()
         }
-    }
-
-    /** A card added to an arrangement that already shows; [showAt] grows the cards of a new one. */
-    private fun addLaterCard() {
-        addCard()
-        page.doOnPreDraw { growShown() }
     }
 
     private fun addCard() {
@@ -190,6 +225,7 @@ internal class StatisticsPage(
         view.allViews.filter { it.id == R.id.title }.forEach { ViewCompat.setAccessibilityHeading(it, true) }
         cardViews += view
         render(position)
+        fit(position)
         place(view)
     }
 
@@ -202,7 +238,7 @@ internal class StatisticsPage(
 
     /** Gives the card to the column that is shorter so far; the first one wins a tie. */
     private fun place(view: View) {
-        val width = MeasureSpec.makeMeasureSpec((page.width - page.paddingLeft - page.paddingRight) / columnCount, MeasureSpec.EXACTLY)
+        val width = MeasureSpec.makeMeasureSpec(columnsWidth / columnCount, MeasureSpec.EXACTLY)
         val height = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         val shortest = (0 until columnCount).minBy { heights[it] }
         val params = view.layoutParams as MarginLayoutParams
@@ -225,45 +261,68 @@ internal class StatisticsPage(
         page.doOnPreDraw { restore(kept) }
     }
 
-    /** Scrolls the laid out cards to [kept] and lets those in view grow. */
+    /** Scrolls the laid out cards to [kept]. */
     private fun restore(kept: Place?) {
         kept?.run { page.scrollTo(0, card.top + offset) }
         place = edgePlace()
-        growShown()
     }
 
-    private fun growShown() {
-        val bottom = page.scrollY + page.height
-        cardViews.forEachIndexed { position, view ->
-            // A card without a layout has its top at 0 and would count as in view.
-            val inView = view.isLaidOut && view.top < bottom
-            if (inView && shown.add(position) && animationsEnabled()) {
-                view.allViews.filterIsInstance<ChartView>().forEach { it.grow() }
-            }
+    private fun growWhenShown(position: Int) {
+        if (!animationsEnabled()) return
+        cardViews[position].allViews.filterIsInstance<ChartView>().forEachIndexed { index, chart ->
+            val id = ChartId(position, index)
+            if (id !in grownCharts) chart.growWhenShown(animationsEnabled) { grownCharts += id }
         }
     }
 
+    /** Arranges the parts of the card at [position] for [columnWidth]. */
+    private fun fit(position: Int) {
+        val view = cardViews[position]
+        val compact = columnWidth != ColumnWidth.WIDE
+        when (cards[position]) {
+            is StatisticsCard.Difficulties -> StatisticsItemDifficultyBinding.bind(view).fit(compact)
+
+            is StatisticsCard.TimeAndWinRate -> StatisticsItemTimeWinBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Activity -> StatisticsItemActivityBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Times -> StatisticsItemTimesBinding.bind(view).fit(showsTrend = columnWidth != ColumnWidth.TIGHT)
+
+            is StatisticsCard.PerfectAndStreak -> StatisticsItemPerfectStreakBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Assists -> StatisticsItemUsageBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Daily,
+            is StatisticsCard.PlayTimes,
+            is StatisticsCard.Efforts,
+            is StatisticsCard.Started,
+            is StatisticsCard.BestOnes,
+            -> Unit
+        }
+    }
+
+    /** Shows the values of the card at [position]. */
     private fun render(position: Int) {
         val view = cardViews[position]
         when (val card = cards[position]) {
             is StatisticsCard.Difficulties -> {
-                StatisticsItemDifficultyBinding.bind(view).render(card, compact)
+                StatisticsItemDifficultyBinding.bind(view).render(card)
             }
 
             is StatisticsCard.TimeAndWinRate -> {
-                StatisticsItemTimeWinBinding.bind(view).render(card, compact)
+                StatisticsItemTimeWinBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Activity -> {
-                StatisticsItemActivityBinding.bind(view).render(card, listener, compact)
+                StatisticsItemActivityBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.Times -> {
-                StatisticsItemTimesBinding.bind(view).render(card, listener, compact)
+                StatisticsItemTimesBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.Daily -> {
-                StatisticsItemDailyBinding.bind(view).render(card, listener, compact)
+                StatisticsItemDailyBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.PlayTimes -> {
@@ -271,15 +330,15 @@ internal class StatisticsPage(
             }
 
             is StatisticsCard.Efforts -> {
-                StatisticsItemEffortBinding.bind(view).render(card, listener, compact)
+                StatisticsItemEffortBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.PerfectAndStreak -> {
-                StatisticsItemPerfectStreakBinding.bind(view).render(card, compact)
+                StatisticsItemPerfectStreakBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Assists -> {
-                StatisticsItemUsageBinding.bind(view).render(card, compact)
+                StatisticsItemUsageBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Started -> {
@@ -290,6 +349,7 @@ internal class StatisticsPage(
                 StatisticsItemRecordsBinding.bind(view).render(card)
             }
         }
+        growWhenShown(position)
     }
 }
 

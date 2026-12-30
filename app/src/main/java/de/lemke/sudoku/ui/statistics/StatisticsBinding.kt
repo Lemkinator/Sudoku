@@ -54,6 +54,7 @@ import de.lemke.sudoku.databinding.StatisticsItemUsageBinding
 import de.lemke.sudoku.databinding.StatisticsItemWhenBinding
 import de.lemke.sudoku.databinding.StatisticsRowGroupBinding
 import de.lemke.sudoku.databinding.StatisticsRowLegendBinding
+import de.lemke.sudoku.databinding.StatisticsRowLevelsBinding
 import de.lemke.sudoku.databinding.StatisticsRowRecordBinding
 import de.lemke.sudoku.databinding.StatisticsRowStartedBinding
 import de.lemke.sudoku.databinding.StatisticsRowTimeBinding
@@ -69,25 +70,22 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.domain.model.monthAndYear
 import de.lemke.sudoku.ui.statistics.chart.CalendarMonth
 import de.lemke.sudoku.ui.statistics.chart.RingSlice
+import de.lemke.sudoku.ui.statistics.chart.ShareFill
 import dev.oneuiproject.oneui.widget.RoundedTabLayout
 import java.time.format.TextStyle
 import java.util.Locale
 import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 
+private const val ALL_PERCENT = 100
 private const val DISABLED_ALPHA = 0.4f
 private const val MIN_WINS_FOR_PLAY_TIMES = 5
 private const val TREND_COLUMN = 2
 private const val RINGS_PER_ROW = 4
 private const val COMPACT_RINGS_PER_ROW = 2
 private const val ROW_GAP_DP = 10
-private const val FIGURE_GAP_DP = 8
 private const val LEGEND_GAP_DP = 20
 private const val LEGEND_TOP_DP = 12
-private const val DOT_DP = 8
-private const val DOT_GAP_DP = 4
-private const val NO_VALUE = "–"
-private const val SEPARATOR = " · "
 
 /** What the switches and arrows of the page change. */
 interface StatisticsListener {
@@ -159,20 +157,7 @@ private fun StatisticsFigureBinding.render(
     suffix.isVisible = of != null
 }
 
-/** Puts the figures of a card side by side, or below each other in a narrow column. */
-private fun LinearLayout.arrangeFigures(compact: Boolean) {
-    orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-    children.filterNot { it is Space }.drop(1).forEach {
-        it.updateLayoutParams<LinearLayout.LayoutParams> { marginStart = if (compact) 0 else dp(FIGURE_GAP_DP) }
-    }
-}
-
-internal fun StatisticsItemDifficultyBinding.render(
-    card: StatisticsCard.Difficulties,
-    compact: Boolean,
-) {
-    val context = root.context
-    val solved = card.solved.values.sumOf { it.part }
+internal fun StatisticsItemDifficultyBinding.fit(compact: Boolean) {
     content.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     legend.updateLayoutParams<LinearLayout.LayoutParams> {
         width = if (compact) MATCH_PARENT else 0
@@ -180,6 +165,11 @@ internal fun StatisticsItemDifficultyBinding.render(
         marginStart = if (compact) 0 else root.dp(LEGEND_GAP_DP)
         topMargin = if (compact) root.dp(LEGEND_TOP_DP) else 0
     }
+}
+
+internal fun StatisticsItemDifficultyBinding.render(card: StatisticsCard.Difficulties) {
+    val context = root.context
+    val solved = card.solved.values.sumOf { it.part }
     ring.slices = Difficulty.entries.map { RingSlice(card.solved.getValue(it).part, context.getColor(it.colorRes)) }
     ring.whole = solved
     total.text = formatCount(solved)
@@ -220,12 +210,10 @@ private fun LinearLayout.arrangePair(
     }
 }
 
-internal fun StatisticsItemTimeWinBinding.render(
-    card: StatisticsCard.TimeAndWinRate,
-    compact: Boolean,
-) {
+internal fun StatisticsItemTimeWinBinding.fit(compact: Boolean) = pair.arrangePair(first.root, second.root, compact)
+
+internal fun StatisticsItemTimeWinBinding.render(card: StatisticsCard.TimeAndWinRate) {
     val context = root.context
-    pair.arrangePair(first.root, second.root, compact)
     first.title.setText(R.string.time_played)
     first.sub.isVisible = card.firstGame != null
     first.sub.text = card.firstGame?.let { context.getString(R.string.since_month, it.monthAndYear) }
@@ -236,22 +224,24 @@ internal fun StatisticsItemTimeWinBinding.render(
     second.sub.text = context.getString(R.string.solved_of_started, formatCount(card.wins.part), formatCount(card.wins.whole))
     second.number.text = context.resources.formatPercent(card.wins)
     second.bar.isVisible = true
-    second.bar.progress = card.wins.percent
+    second.bar.fill = ShareFill(card.wins.percent, ALL_PERCENT)
 }
 
-internal fun StatisticsItemActivityBinding.render(
-    card: StatisticsCard.Activity,
-    listener: StatisticsListener,
-    compact: Boolean,
-) {
-    val context = root.context
-    tabs.bindSwitch(ActivityPeriod.entries, card.period, listener::onPeriodSelected)
+internal fun StatisticsItemActivityBinding.fit(compact: Boolean) {
     header.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     header.gravity = if (compact) Gravity.END else Gravity.CENTER_VERTICAL
     totals.updateLayoutParams<LinearLayout.LayoutParams> {
         width = if (compact) MATCH_PARENT else 0
         weight = if (compact) 0f else 1f
     }
+}
+
+internal fun StatisticsItemActivityBinding.render(
+    card: StatisticsCard.Activity,
+    listener: StatisticsListener,
+) {
+    val context = root.context
+    tabs.bindSwitch(ActivityPeriod.entries, card.period, listener::onPeriodSelected)
     label.setText(
         when {
             !card.isCurrent -> R.string.solved_title
@@ -331,10 +321,11 @@ private fun Context.comparisonText(
     }
 }
 
+internal fun StatisticsItemTimesBinding.fit(showsTrend: Boolean) = table.setColumnCollapsed(TREND_COLUMN, !showsTrend)
+
 internal fun StatisticsItemTimesBinding.render(
     card: StatisticsCard.Times,
     listener: StatisticsListener,
-    compact: Boolean,
 ) {
     val context = root.context
     tabs.bindSwitch(SudokuSize.entries, card.size, listener::onSizeSelected)
@@ -342,7 +333,6 @@ internal fun StatisticsItemTimesBinding.render(
     sentence.text = context.getString(R.string.times_empty, card.size.getLocalString(context.resources))
     table.isVisible = card.times.isNotEmpty()
     table.removeViews(1, table.childCount - 1)
-    table.setColumnCollapsed(TREND_COLUMN, compact)
     Difficulty.entries.forEach { difficulty ->
         val row = StatisticsRowTimeBinding.inflate(root.inflater, table, false)
         table.addView(row.root)
@@ -366,8 +356,8 @@ private fun StatisticsRowTimeBinding.render(
     count.text = solved
     trend.lineColor = color
     trend.values = values
-    best.text = bestTime ?: NO_VALUE
-    average.text = averageTime ?: NO_VALUE
+    best.text = bestTime.orEmpty()
+    average.text = averageTime.orEmpty()
     val spoken =
         listOfNotNull(
             solved,
@@ -383,11 +373,9 @@ private fun StatisticsRowTimeBinding.render(
 internal fun StatisticsItemDailyBinding.render(
     card: StatisticsCard.Daily,
     listener: StatisticsListener,
-    compact: Boolean,
 ) {
     val context = root.context
     val daily = card.daily
-    figures.arrangeFigures(compact)
     listOf(streak, best, thisMonth).forEach { TextViewCompat.setTextAppearance(it.value, R.style.Statistics_Number_Large) }
     streak.render(R.string.days_in_a_row, formatCount(daily.streak))
     best.render(R.string.best_streak, formatCount(daily.bestStreak))
@@ -417,9 +405,10 @@ internal fun StatisticsItemWhenBinding.render(
     when (card.playTime) {
         PlayTime.HOUR -> {
             val hour = card.byHour.indexOf(card.byHour.max())
+            val hours = formatHours(card.is24Hour)
             label.setText(R.string.most_solved_between)
-            value.text = context.getString(R.string.hour_range, context.formatHour(hour), context.formatHour(hour + 1))
-            chart.chart = context.hourChart(card.byHour)
+            value.text = context.getString(R.string.hour_range, hours[hour], hours[hour + 1])
+            chart.chart = context.hourChart(card.byHour, hours)
         }
 
         PlayTime.WEEKDAY -> {
@@ -434,7 +423,6 @@ internal fun StatisticsItemWhenBinding.render(
 internal fun StatisticsItemEffortBinding.render(
     card: StatisticsCard.Efforts,
     listener: StatisticsListener,
-    compact: Boolean,
 ) {
     val values = card.values
     tabs.bindSwitch(Effort.entries, card.effort, listener::onEffortSelected)
@@ -443,7 +431,6 @@ internal fun StatisticsItemEffortBinding.render(
     content.isVisible = card.wins > 0
     val counted = values.games > 0
     figures.isVisible = counted
-    figures.arrangeFigures(compact)
     chartTitle.isVisible = counted
     chart.isVisible = counted
     normalOnly.isVisible = card.effort == Effort.HINTS
@@ -460,41 +447,34 @@ internal fun StatisticsItemEffortBinding.render(
     chart.chart = root.context.effortChart(card.effort, values)
 }
 
-internal fun StatisticsItemPerfectStreakBinding.render(
-    card: StatisticsCard.PerfectAndStreak,
-    compact: Boolean,
-) {
+internal fun StatisticsItemPerfectStreakBinding.fit(compact: Boolean) = pair.arrangePair(first.root, second.root, compact)
+
+internal fun StatisticsItemPerfectStreakBinding.render(card: StatisticsCard.PerfectAndStreak) {
     val context = root.context
     val share = card.perfect.share
-    pair.arrangePair(first.root, second.root, compact)
     first.title.setText(R.string.perfect_games)
     first.sub.text = context.formatPlural(R.plurals.perfect_games_count, share.part)
-    first.number.text = if (share.whole == 0) NO_VALUE else context.resources.formatPercent(share)
+    first.number.text = context.resources.formatPercent(share)
+    first.bar.isVisible = true
+    first.bar.fill = ShareFill(share.percent, ALL_PERCENT)
     first.line.isVisible = card.perfect.trend.isNotEmpty()
     first.line.values = card.perfect.trend
     second.title.setText(R.string.win_streak)
     second.sub.text = context.formatPlural(R.plurals.best_win_streak_games, card.streak.best)
     second.number.text = formatCount(card.streak.current)
-    second.dots.isVisible = card.streak.recent.isNotEmpty()
-    second.dots.showOutcomes(card.streak.recent)
 }
 
-/** One dot per game, the oldest first. */
-private fun LinearLayout.showOutcomes(outcomes: List<Boolean>) {
-    removeAllViews()
-    outcomes.forEach { won ->
-        val dot = View(context)
-        dot.setBackgroundResource(R.drawable.statistics_dot)
-        dot.backgroundTintList =
-            ColorStateList.valueOf(context.getColor(if (won) R.color.primary_color_themed else R.color.statistics_track))
-        addView(dot, LinearLayout.LayoutParams(dp(DOT_DP), dp(DOT_DP)).apply { marginEnd = dp(DOT_GAP_DP) })
+private fun StatisticsItemUsageBinding.ringOf(assist: Assist): StatisticsUsageRingBinding =
+    when (assist) {
+        Assist.HINTS -> hints
+        Assist.NOTES -> notes
+        Assist.ERASER -> eraser
+        Assist.HIGHLIGHTING -> highlighting
     }
-}
 
-internal fun StatisticsItemUsageBinding.render(
-    card: StatisticsCard.Assists,
-    compact: Boolean,
-) {
+/** Puts the rings into one row, or into two in a narrow column. */
+internal fun StatisticsItemUsageBinding.fit(compact: Boolean) {
+    Assist.entries.map { ringOf(it).root }.forEach { (it.parent as ViewGroup).removeView(it) }
     rings.removeAllViews()
     Assist.entries.chunked(if (compact) COMPACT_RINGS_PER_ROW else RINGS_PER_ROW).forEachIndexed { rowIndex, assists ->
         val row = LinearLayout(root.context)
@@ -503,12 +483,13 @@ internal fun StatisticsItemUsageBinding.render(
         rings.addView(row, params)
         assists.forEachIndexed { index, assist ->
             if (index > 0) row.addView(Space(root.context), LinearLayout.LayoutParams(0, 0, 1f))
-            val ring = StatisticsUsageRingBinding.inflate(root.inflater, row, false)
-            row.addView(ring.root)
-            ring.render(assist, card.shares.getValue(assist))
+            row.addView(ringOf(assist).root)
         }
     }
 }
+
+internal fun StatisticsItemUsageBinding.render(card: StatisticsCard.Assists) =
+    Assist.entries.forEach { ringOf(it).render(it, card.shares.getValue(it)) }
 
 private fun StatisticsUsageRingBinding.render(
     assist: Assist,
@@ -563,9 +544,7 @@ private fun StatisticsItemStartedBinding.addGroup(
         val solved = formatCount(share.part)
         val started = formatCount(share.whole)
         row.name.text = name
-        row.bar.max = highest
-        row.bar.progress = share.part
-        row.bar.secondaryProgress = share.whole
+        row.bar.fill = ShareFill(share.part, highest, behind = share.whole)
         row.value.text =
             buildSpannedString {
                 bold { append(solved) }
@@ -622,12 +601,19 @@ private fun StatisticsItemRecordsBinding.addRecords(records: Records) {
             formatGameTime(game.seconds),
         )
     }
-    add(
-        R.string.highest_level,
-        SudokuSize.entries.joinToString(SEPARATOR) { it.getLocalString(context.resources) },
-        SudokuSize.entries.joinToString(SEPARATOR) { size ->
-            val level = records.levels.getValue(size)
-            if (level > 0) formatCount(level) else NO_VALUE
-        },
-    )
+    addLevels(records.levels)
+}
+
+/** A column per size; TalkBack reads them as one entry. */
+private fun StatisticsItemRecordsBinding.addLevels(levels: Map<SudokuSize, Int>) {
+    val context = root.context
+    val row = StatisticsRowLevelsBinding.inflate(root.inflater, rows, true)
+    val solved = levels.values.any { it > 0 }
+    row.sentence.isVisible = !solved
+    row.chart.isVisible = solved
+    row.chart.isFocusable = false
+    val chart = context.levelChart(levels)
+    row.chart.chart = chart
+    val spoken = if (solved) chart.bars.joinToString { it.description } else context.getString(R.string.levels_empty)
+    row.root.contentDescription = context.getString(R.string.chart_entry, context.getString(R.string.highest_level), spoken)
 }

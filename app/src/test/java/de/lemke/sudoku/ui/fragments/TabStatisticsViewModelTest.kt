@@ -30,6 +30,7 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.statistics.ActivityPeriod
+import de.lemke.sudoku.ui.statistics.ChartId
 import de.lemke.sudoku.ui.statistics.PlayTime
 import de.lemke.sudoku.ui.statistics.StatisticsSelection
 import io.kotest.core.spec.style.ShouldSpec
@@ -264,6 +265,12 @@ class TabStatisticsViewModelTest : ShouldSpec(
             val second = newViewModel()
 
             second.selection() shouldBe StatisticsSelection(period = ActivityPeriod.YEAR, effort = Effort.HINTS)
+        }
+
+        should("keep the grown charts for the view model of a recreated screen") {
+            newViewModel().grownCharts += ChartId(card = 2, index = 0)
+
+            newViewModel().grownCharts shouldBe setOf(ChartId(card = 2, index = 0))
         }
     },
 )

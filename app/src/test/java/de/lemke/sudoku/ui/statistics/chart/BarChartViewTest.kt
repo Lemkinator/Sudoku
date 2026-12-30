@@ -31,6 +31,8 @@ import android.view.View.MeasureSpec
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.widget.NestedScrollView
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.R
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -50,6 +52,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val WIDTH = 800
+private const val VIEWPORT = 200
+private const val SLIVER = 50
 
 private class DrawnText(val text: String, val left: Float, val right: Float, val baseline: Float)
 
@@ -291,6 +295,49 @@ class BarChartViewTest {
         view.redPixels() shouldBe 0
         idle(1000)
 
+        view.redPixels() shouldBe full
+        full shouldBeGreaterThan 0
+    }
+
+    @Test
+    fun `grows a chart taller than three viewports once it fills the viewport`() {
+        val activity = activity()
+        val attrs = Robolectric.buildAttributeSet().addAttribute(R.attr.plotHeight, "900px").build()
+        val view = BarChartView(activity, attrs)
+        view.chart = week(showAxis = false)
+        val column = LinearLayout(activity)
+        column.orientation = LinearLayout.VERTICAL
+        column.addView(View(activity), WIDTH, VIEWPORT)
+        column.addView(view)
+        column.addView(View(activity), WIDTH, VIEWPORT)
+        val page = NestedScrollView(activity)
+        page.addView(column)
+        activity.setContentView(page, FrameLayout.LayoutParams(WIDTH, VIEWPORT))
+        idle(0)
+        view.height shouldBeGreaterThan 3 * VIEWPORT
+        val full = view.redPixels()
+        var shown = false
+
+        fun scrollAndDraw(y: Int) {
+            page.scrollTo(0, y)
+            page.requestLayout()
+            idle(1000)
+        }
+
+        view.growWhenShown({ true }) { shown = true }
+        scrollAndDraw(SLIVER)
+
+        shown.shouldBeFalse()
+        view.redPixels() shouldBe 0
+
+        scrollAndDraw(view.bottom - SLIVER)
+
+        shown.shouldBeFalse()
+        view.redPixels() shouldBe 0
+
+        scrollAndDraw(view.top + SLIVER)
+
+        shown.shouldBeTrue()
         view.redPixels() shouldBe full
         full shouldBeGreaterThan 0
     }

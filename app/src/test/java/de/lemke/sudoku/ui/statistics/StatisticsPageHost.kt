@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.statistics
 
 import android.os.Looper
+import android.text.format.DateFormat.is24HourFormat
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -82,6 +83,7 @@ internal fun NestedScrollView.finishSmoothScroll() =
 internal class StatisticsPageHost(
     animationsEnabled: Boolean = false,
     pageWidth: Int = MATCH_PARENT,
+    val grownCharts: MutableSet<ChartId> = mutableSetOf(),
 ) {
     val activity: AppCompatActivity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
     val listener = RecordingListener()
@@ -89,7 +91,7 @@ internal class StatisticsPageHost(
     private val frame = FrameLayout(activity)
     private val binding = StatisticsPageBinding.inflate(activity.layoutInflater, frame, false)
     val root = binding.root
-    val page = StatisticsPage(binding, listener) { animations }
+    val page = StatisticsPage(binding, listener, grownCharts) { animations }
 
     /** The height of the page in pixels, or null for a page as tall as its cards, up to the height of the window. */
     var pageHeight: Int? = null
@@ -109,8 +111,9 @@ internal class StatisticsPageHost(
     fun show(
         statistics: Statistics,
         selection: StatisticsSelection = StatisticsSelection(),
+        is24Hour: Boolean = is24HourFormat(activity),
     ) {
-        page.cards = statistics.cards(selection, DayOfWeek.MONDAY)
+        page.cards = statistics.cards(selection, DayOfWeek.MONDAY, is24Hour)
         layOut()
     }
 

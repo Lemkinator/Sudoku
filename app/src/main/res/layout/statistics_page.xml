@@ -22,7 +22,7 @@
     android:paddingHorizontal="@dimen/statistics_list_padding"
     android:scrollbars="none">
 
-    <LinearLayout
+    <de.lemke.sudoku.ui.statistics.StatisticsColumns
         android:id="@+id/columns"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -43,6 +43,6 @@
             android:layout_weight="1"
             android:orientation="vertical" />
 
-    </LinearLayout>
+    </de.lemke.sudoku.ui.statistics.StatisticsColumns>
 
 </androidx.core.widget.NestedScrollView>

@@ -211,6 +211,7 @@
     <string name="shortest_solved_game">Kürzestes gelöstes Spiel</string>
     <string name="longest_solved_game">Längstes gelöstes Spiel</string>
     <string name="highest_level">Höchstes Level</string>
+    <string name="levels_empty">Noch kein Level gelöst</string>
     <string name="game_detail">%1$s %2$s, %3$s</string>
     <string name="records_empty">Löse ein Sudoku für deine ersten Rekorde.</string>
     <string name="chart_entry">%1$s: %2$s</string>

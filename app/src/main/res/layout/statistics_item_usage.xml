@@ -28,6 +28,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
-        android:orientation="vertical" />
+        android:orientation="vertical">
+
+        <include
+            android:id="@+id/hints"
+            layout="@layout/statistics_usage_ring" />
+
+        <include
+            android:id="@+id/notes"
+            layout="@layout/statistics_usage_ring" />
+
+        <include
+            android:id="@+id/eraser"
+            layout="@layout/statistics_usage_ring" />
+
+        <include
+            android:id="@+id/highlighting"
+            layout="@layout/statistics_usage_ring" />
+
+    </LinearLayout>
 
 </dev.oneuiproject.oneui.widget.RoundedLinearLayout>

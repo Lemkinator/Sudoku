@@ -42,7 +42,6 @@ import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 
 private const val HOURS_PER_DAY = 24
-private const val RECENT_OUTCOMES = 10
 private const val TREND_RUNS = 8
 private const val MIN_TIME_TREND_WINS = 5
 private const val WINS_PER_PERFECT_RUN = 5
@@ -214,7 +213,6 @@ private fun winStreak(
     return WinStreak(
         current = outcomes.takeLastWhile { it }.size,
         best = outcomes.runningFold(0) { run, won -> if (won) run + 1 else 0 }.max(),
-        recent = outcomes.takeLast(RECENT_OUTCOMES),
     )
 }
 

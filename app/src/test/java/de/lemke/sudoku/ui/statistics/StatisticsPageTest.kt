@@ -22,6 +22,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
@@ -29,27 +30,35 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TableLayout
 import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.tabs.TabLayout
 import de.lemke.sudoku.R
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Effort
 import de.lemke.sudoku.domain.model.SudokuSize
-import de.lemke.sudoku.domain.model.WinStreak
 import de.lemke.sudoku.ui.statistics.chart.BarChartView
 import de.lemke.sudoku.ui.statistics.chart.ChartView
+import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
 import de.lemke.sudoku.ui.statistics.chart.RingView
+import de.lemke.sudoku.ui.statistics.chart.ShareBarView
+import de.lemke.sudoku.ui.statistics.chart.ShareFill
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.DayOfWeek
 import java.time.Duration
@@ -82,6 +91,9 @@ private const val FRAMES_TO_SHOW = 10
 private const val FRAMES_TO_GROW = 60
 private const val FRAMES_ON_EMPTY_PAGE = 20
 private const val FILLING_PAGE_HEIGHT = 1600
+
+/** Low enough for the old scroll position to end below the ring of the assists card at the new width. */
+private const val REACHING_PAGE_HEIGHT = 1450
 private val FRAME = Duration.ofMillis(16)
 private val TABLET_COLUMNS = listOf(listOf(0, 3, 5, 7, 8, 10), listOf(1, 2, 4, 6, 9))
 private val ONE_COLUMN = listOf((DIFFICULTIES..RECORDS).toList(), emptyList())
@@ -174,9 +186,9 @@ class StatisticsPageTest {
 
         card.texts() shouldBe listOf("Time played", "Since March 2024", "2 d 3 h", "Average 11:07", "Win rate", "248 of 270 started", "92%")
         card.allViews
-            .filterIsInstance<ProgressBar>()
+            .filterIsInstance<ShareBarView>()
             .single { it.isShown }
-            .progress shouldBe 92
+            .fill shouldBe ShareFill(part = 92, max = 100)
     }
 
     @Test
@@ -306,7 +318,7 @@ class StatisticsPageTest {
 
         card.descriptions() shouldContain "Hard: 0 solved"
         card.descriptions() shouldContain "Easy: 1 solved, Best 5:00, Average 5:00"
-        card.texts() shouldContain "–"
+        card.texts() shouldNotContain "–"
     }
 
     @Test
@@ -349,6 +361,18 @@ class StatisticsPageTest {
             .replace(' ', ' ') shouldBe "8:00 PM and 9:00 PM"
         chart.bars[20].description.replace(' ', ' ') shouldBe "8:00 PM to 9:00 PM: 31 solved"
         chart.bars.count { it.label != null } shouldBe 4
+    }
+
+    @Test
+    fun `names the hours again when the time format changes`() {
+        val host = host()
+
+        host.show(mockupStatistics, is24Hour = true)
+
+        val bars = (host.view(PLAY_TIMES, R.id.chart) as BarChartView).chart!!.bars
+        host.text(PLAY_TIMES, R.id.value) shouldBe "20:00 and 21:00"
+        bars[23].description shouldBe "23:00 to 00:00: 9 solved"
+        bars.mapNotNull { it.label } shouldBe listOf("00:00", "06:00", "12:00", "18:00")
     }
 
     @Test
@@ -442,11 +466,10 @@ class StatisticsPageTest {
 
         card.texts() shouldBe
             listOf("Perfect games", "151 without errors or hints", "61%", "Win streak", "Best: 43 games", "17")
-        card.findViewById<ViewGroup>(R.id.second).findViewById<ViewGroup>(R.id.dots).childCount shouldBe 10
     }
 
     @Test
-    fun `shows no line under twenty wins and no dots without an outcome`() {
+    fun `shows zero percent with an empty bar before the first win and no line under twenty wins`() {
         val statistics =
             littleStatistics.copy(
                 perfect =
@@ -457,16 +480,18 @@ class StatisticsPageTest {
                     ),
                 streak =
                     de.lemke.sudoku.domain.model
-                        .WinStreak(0, 0, emptyList()),
+                        .WinStreak(0, 0),
             )
         val host = StatisticsPageHost()
 
         host.show(statistics)
 
         val card = host.card(PERFECT_AND_STREAK)
-        card.texts() shouldBe listOf("Perfect games", "0 without errors or hints", "–", "Win streak", "Best: 0 games", "0")
+        card.texts() shouldBe listOf("Perfect games", "0 without errors or hints", "0%", "Win streak", "Best: 0 games", "0")
+        val bar = card.findViewById<View>(R.id.first).findViewById<ShareBarView>(R.id.bar)
+        bar.isShown shouldBe true
+        bar.fill shouldBe ShareFill(part = 0, max = 100)
         card.findViewById<View>(R.id.first).findViewById<View>(R.id.line).isVisible shouldBe false
-        card.findViewById<View>(R.id.second).findViewById<View>(R.id.dots).isVisible shouldBe false
     }
 
     @Test
@@ -480,21 +505,6 @@ class StatisticsPageTest {
     }
 
     @Test
-    fun `colors a lost game like the empty track`() {
-        val host = StatisticsPageHost()
-
-        host.show(mockupStatistics.copy(streak = WinStreak(current = 1, best = 1, recent = listOf(false, true))))
-
-        val dots =
-            host
-                .card(PERFECT_AND_STREAK)
-                .findViewById<View>(R.id.second)
-                .findViewById<ViewGroup>(R.id.dots)
-        (0 until dots.childCount).map { dots.getChildAt(it).backgroundTintList!!.defaultColor } shouldBe
-            listOf(host.activity.getColor(R.color.statistics_track), host.activity.getColor(R.color.primary_color_themed))
-    }
-
-    @Test
     fun `stacks the parts once the page gets narrow`() {
         val host = host()
 
@@ -505,7 +515,7 @@ class StatisticsPageTest {
         }
         idle()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         (host.view(ACTIVITY, R.id.header) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
     }
 
@@ -533,16 +543,68 @@ class StatisticsPageTest {
         } shouldBe SudokuSize.entries.map { it.getLocalString(host.activity.resources) }
     }
 
+    private fun StatisticsPageHost.figures(position: Int): FigureRow = view(position, R.id.figures) as FigureRow
+
+    /** The left and top edge of each figure of the card at [position]. */
+    private fun StatisticsPageHost.figureCorners(position: Int): List<Pair<Int, Int>> =
+        figures(position).children.map { it.left to it.top }.toList()
+
     @Test
-    fun `stacks the figures of a narrow column`() {
-        val wide = host()
-        val narrow = StatisticsPageHost(pageWidth = (300 * wide.activity.resources.displayMetrics.density).toInt())
-        narrow.show(mockupStatistics)
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `keeps the figures side by side and the trend in a column just too narrow for the other parts`() {
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        RuntimeEnvironment.setFontScale(1.1f)
+        val host = StatisticsPageHost(pageWidth = (772 * density).toInt())
+
+        host.show(mockupStatistics)
+
+        host.page.columnWidth shouldBe ColumnWidth.NARROW
+        listOf(DAILY, EFFORTS).forEach { position ->
+            host.figures(position).stacked shouldBe false
+            val corners = host.figureCorners(position)
+            corners.map { it.second } shouldBe listOf(0, 0, 0)
+            corners.first().first shouldBe 0
+            host
+                .figures(position)
+                .children
+                .last()
+                .right shouldBe host.figures(position).width
+        }
+        (host.view(TIMES, R.id.table) as TableLayout).isColumnCollapsed(2) shouldBe false
+        (host.view(PERFECT_AND_STREAK, R.id.pair) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
+    }
+
+    @Test
+    fun `stacks the figures that do not fit side by side`() {
+        RuntimeEnvironment.setFontScale(2f)
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val host = StatisticsPageHost(pageWidth = (300 * density).toInt())
+
+        host.show(mockupStatistics)
 
         listOf(DAILY, EFFORTS).forEach { position ->
-            (wide.view(position, R.id.figures) as LinearLayout).orientation shouldBe LinearLayout.HORIZONTAL
-            (narrow.view(position, R.id.figures) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
+            host.figures(position).stacked shouldBe true
+            val corners = host.figureCorners(position)
+            corners.map { it.first } shouldBe listOf(0, 0, 0)
+            corners.map { it.second }.distinct().size shouldBe 3
         }
+    }
+
+    @Test
+    @Config(qualifiers = "ar-rXB-ldrtl-w412dp-h4000dp")
+    fun `starts the figures at the right edge of a right-to-left layout`() {
+        val host = host()
+        val figures = host.figures(EFFORTS)
+
+        figures.layoutDirection shouldBe View.LAYOUT_DIRECTION_RTL
+        figures.children.first().right shouldBe figures.width
+        figures.children.last().left shouldBe 0
     }
 
     @Test
@@ -553,14 +615,15 @@ class StatisticsPageTest {
     @Test
     fun `shows started and solved games in three groups on one scale`() {
         val card = host().card(STARTED)
-        val bars = card.allViews.filterIsInstance<ProgressBar>().toList()
+        val bars = card.allViews.filterIsInstance<ShareBarView>().toList()
 
         card.texts().filter { it in setOf("Difficulty", "Board size", "Game type") } shouldBe
             listOf("Difficulty", "Board size", "Game type")
         card.texts() shouldContain "35 of 39"
         card.descriptions() shouldContain "Hard: 35 of 39 started"
-        bars.map { it.max }.distinct() shouldBe listOf(168)
+        bars.map { it.fill.max }.distinct() shouldBe listOf(168)
         bars.size shouldBe 11
+        bars.first().fill shouldBe ShareFill(part = 40, max = 168, behind = 42)
     }
 
     @Test
@@ -571,15 +634,34 @@ class StatisticsPageTest {
                 "Best month, November 2026: 41",
                 "Shortest solved game, 4×4 Very easy, February 8, 2026: 0:21",
                 "Longest solved game, 16×16 Expert, May 3, 2026: 1:52:08",
-                "Highest level, 4×4 · 9×9 · 16×16: 35 · 52 · 4",
+                "Highest level: 4×4: 35, 9×9: 52, 16×16: 4",
             )
     }
 
+    private fun StatisticsPageHost.levels(): BarChartView = card(RECORDS).findViewById(R.id.chart)
+
     @Test
-    fun `shows a dash for a size without a solved level and a sentence without records`() {
+    fun `shows the highest level of each size as a column with its number, the highest one stressed`() {
+        val host = host()
+        val bars = host.levels().chart!!.bars
+        val accent = host.activity.getColor(R.color.primary_color_themed)
+
+        bars.map { it.label } shouldBe listOf("4×4", "9×9", "16×16")
+        bars.map { it.value } shouldBe listOf("35", "52", "4")
+        bars.map { it.total } shouldBe listOf(35, 52, 4)
+        bars.map { bar -> bar.segments.single().color == accent } shouldBe listOf(false, true, false)
+        host.levels().isShown shouldBe true
+        host.levels().isFocusable shouldBe false
+        host.card(RECORDS).texts() shouldNotContain "No level solved yet"
+    }
+
+    @Test
+    fun `says that no level is solved instead of empty columns`() {
         val host = host(little = true)
 
-        host.card(RECORDS).texts() shouldContain "– · – · –"
+        host.levels().isShown shouldBe false
+        host.card(RECORDS).texts() shouldContain "No level solved yet"
+        host.card(RECORDS).descriptions() shouldContain "Highest level: No level solved yet"
         host.show(littleStatistics.copy(records = null))
         host.card(RECORDS).texts() shouldBe listOf("Records", "Solve a Sudoku to set your first records.")
     }
@@ -667,7 +749,7 @@ class StatisticsPageTest {
 
         host.columns() shouldBe TABLET_COLUMNS
         host.secondColumnShown shouldBe true
-        host.page.compact shouldBe false
+        host.page.columnWidth shouldBe ColumnWidth.WIDE
     }
 
     @Test
@@ -681,8 +763,11 @@ class StatisticsPageTest {
 
         host.show(mockupStatistics)
 
-        host.columns() shouldBe listOf(listOf(0, 3, 5, 6, 9), listOf(1, 2, 4, 7, 8, 10))
-        host.page.compact shouldBe true
+        // Each card goes below the shorter column, so no card starts above the one before it.
+        val tops = (DIFFICULTIES..RECORDS).map { host.card(it).top }
+        tops shouldBe tops.sorted()
+        host.columns().map { it.first() } shouldBe listOf(DIFFICULTIES, TIME_AND_WIN_RATE)
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
     }
 
     @Test
@@ -690,7 +775,7 @@ class StatisticsPageTest {
     fun `takes a larger font for a narrow column`() {
         RuntimeEnvironment.setFontScale(2f)
 
-        host().page.compact shouldBe true
+        host().page.columnWidth shouldBe ColumnWidth.TIGHT
     }
 
     @Test
@@ -711,8 +796,14 @@ class StatisticsPageTest {
         return host().also { it.pageHeight = 600 }
     }
 
+    /** Robolectric draws nothing for a scroll alone, so a chart would not see that it shows now. */
+    private fun NestedScrollView.scrollAndDraw(y: Int) {
+        scrollTo(0, y)
+        requestLayout()
+    }
+
     private fun StatisticsPageHost.scrollTo(y: Int) {
-        root.scrollTo(0, y)
+        root.scrollAndDraw(y)
         idle()
     }
 
@@ -843,25 +934,160 @@ class StatisticsPageTest {
         host.root.scrollY - first.top shouldBe offset
     }
 
+    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+
+    /** Lays the page out at a new width without the frame that would follow. */
+    private fun StatisticsPageHost.layOut(width: Int) {
+        val height = root.height
+        root.updateLayoutParams { this.width = width }
+        root.measure(exactly(width), exactly(height))
+        root.layout(0, 0, width, height)
+    }
+
+    /** Runs what waits for the next frame and returns whether it holds that frame back. */
+    private fun StatisticsPageHost.holdsFrame(): Boolean = root.viewTreeObserver.dispatchOnPreDraw()
+
     @Test
-    fun `keeps the card at the edge although the first layout at a new width moves the scroll position`() {
+    fun `has the new columns and the card at the edge in place after the first layout at a new width`() {
         val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
         host.scrollTo(300)
         val anchor = (DIFFICULTIES..RECORDS).map(host::card).first { it.bottom > host.root.scrollY }
         val offset = host.root.scrollY - anchor.top
 
-        // The pass that brings the new width still has the old columns, and a shorter content there clamps the position.
-        host.root.updateLayoutParams { width = 412 }
-        host.root.measure(exactly(412), exactly(600))
-        host.root.layout(0, 0, 412, 600)
-        host.root.scrollTo(0, 0)
-        idle()
+        host.layOut((412 * density).toInt())
 
-        host.secondColumnShown shouldBe false
+        host.columns() shouldBe ONE_COLUMN
         host.root.scrollY - anchor.top shouldBe offset
+        host.root.allViews
+            .filter { it.isShown && it.isLayoutRequested }
+            .toList()
+            .shouldBeEmpty()
+        host.holdsFrame() shouldBe false
     }
 
-    private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
+    @Test
+    fun `ends in the columns of the last width when the width changes back before a layout`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val tablet = host.root.width
+        val height = host.root.height
+        val columns = host.columns()
+
+        host.root.requestLayout()
+
+        fun measure(width: Int) = host.root.measure(exactly(width), exactly(height))
+        measure(tablet)
+        measure((412 * density).toInt())
+        host.columns() shouldBe ONE_COLUMN
+        measure(tablet)
+        host.columns() shouldBe columns
+        host.root.layout(0, 0, tablet, height)
+
+        host.columns() shouldBe columns
+        host.secondColumnShown shouldBe true
+    }
+
+    @Test
+    fun `keeps the columns for a width of nothing`() {
+        val host = scrolledTablet()
+        val columns = host.columns()
+
+        host.root.measure(exactly(0), exactly(host.root.height))
+
+        host.columns() shouldBe columns
+        host.secondColumnShown shouldBe true
+    }
+
+    @Test
+    fun `keeps the keyboard focus when the cards move`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val tablet = host.root.width
+        val legendRow = (host.view(DIFFICULTIES, R.id.legend) as ViewGroup).getChildAt(0)
+        val ring = (host.view(ASSISTS, R.id.rings) as ViewGroup).allViews.filterIsInstance<RingView>().first()
+
+        listOf(host.view(DAILY, R.id.calendar), legendRow, ring).forEach { focused ->
+            focused.isFocusableInTouchMode = true
+            focused.requestFocus() shouldBe true
+
+            listOf((300 * density).toInt(), tablet).forEach { width ->
+                host.layOut(width)
+
+                host.root.findFocus() shouldBeSameInstanceAs focused
+            }
+        }
+    }
+
+    @Test
+    fun `renders no card again when the columns change`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val tablet = host.root.width
+        val texts = { host.page.cardViews.flatMap { card -> card.allViews.filterIsInstance<TextView>() } }
+        host.page.cardViews.size shouldBe 11
+        texts().forEach { it.text = "kept" }
+
+        val widths = listOf((412 * density).toInt(), (300 * density).toInt(), tablet)
+        val arrangements =
+            widths.map { width ->
+                host.layOut(width)
+                texts().map { it.text.toString() }.distinct() shouldBe listOf("kept")
+                host.secondColumnShown to host.page.columnWidth
+            }
+
+        arrangements shouldBe listOf(false to ColumnWidth.WIDE, false to ColumnWidth.TIGHT, true to ColumnWidth.WIDE)
+    }
+
+    /** All cards in their columns, as they draw now. */
+    private fun StatisticsPageHost.picture(): Bitmap {
+        val columns = root.getChildAt(0)
+        return Bitmap.createBitmap(columns.width, columns.height, Bitmap.Config.ARGB_8888).also { columns.draw(Canvas(it)) }
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `looks after each change of the width like a page built at that width`() {
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val resized = host()
+        val columnWidths = mutableSetOf<ColumnWidth>()
+
+        listOf(300, 350, 960, 600, 412, 350, 300, 960).forEach { dp ->
+            val width = (dp * density).toInt()
+            resized.root.updateLayoutParams { this.width = width }
+            idle()
+            val built = StatisticsPageHost(pageWidth = width).also { it.show(mockupStatistics) }
+
+            resized.columns() shouldBe built.columns()
+            withClue("$dp dp") { resized.picture().sameAs(built.picture()) shouldBe true }
+            columnWidths += resized.page.columnWidth
+        }
+        columnWidths shouldBe ColumnWidth.entries.toSet()
+    }
+
+    @Test
+    fun `draws the frame of a new width that keeps the columns`() {
+        val host = scrolledTablet()
+
+        host.layOut(host.root.width - 2)
+
+        host.holdsFrame() shouldBe false
+    }
 
     @Test
     fun `keeps the card at the edge in place when a new width in the same columns moves it`() {
@@ -880,9 +1106,9 @@ class StatisticsPageTest {
         host.root.updateLayoutParams { width = (360 * density).toInt() }
         idle()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         host.secondColumnShown shouldBe false
-        host.card(PLAY_TIMES).top shouldBeLessThan top
+        host.card(PLAY_TIMES).top shouldNotBe top
         host.root.scrollY - host.card(PLAY_TIMES).top shouldBe 40
     }
 
@@ -936,16 +1162,16 @@ class StatisticsPageTest {
         host.chartPixels(DIFFICULTIES, Difficulty.VERY_EASY.colorRes) shouldBe 0
         finishAnimations()
         host.chartPixels(DIFFICULTIES, Difficulty.VERY_EASY.colorRes) shouldBeGreaterThan 0
-        host.chartPixels(ASSISTS) shouldBeGreaterThan 0
+        host.chartPixels(ASSISTS) shouldBe 0
 
-        host.root.scrollTo(0, host.card(ASSISTS).top)
+        host.root.scrollAndDraw(host.card(ASSISTS).top)
 
         host.chartPixels(ASSISTS) shouldBe 0
         finishAnimations()
         host.chartPixels(ASSISTS) shouldBeGreaterThan 0
         host.scrollTo(0)
 
-        host.root.scrollTo(0, host.card(ASSISTS).top)
+        host.root.scrollAndDraw(host.card(ASSISTS).top)
 
         host.chartPixels(ASSISTS) shouldBeGreaterThan 0
         host.chartPixels(DIFFICULTIES, Difficulty.VERY_EASY.colorRes) shouldBeGreaterThan 0
@@ -976,7 +1202,7 @@ class StatisticsPageTest {
         finishAnimations()
         val grown = host.barPixels()
         grown shouldBeGreaterThan 0
-        host.root.scrollTo(0, 1)
+        host.root.scrollAndDraw(1)
         host.barPixels() shouldBe grown
     }
 
@@ -993,7 +1219,7 @@ class StatisticsPageTest {
 
         val grown = host.barPixels()
         grown shouldBeGreaterThan 0
-        host.root.scrollTo(0, 1)
+        host.root.scrollAndDraw(1)
         host.barPixels() shouldBe grown
     }
 
@@ -1009,7 +1235,7 @@ class StatisticsPageTest {
     fun `stacks the parts of the cards in a narrow column`() {
         val host = host()
 
-        host.page.compact shouldBe true
+        host.page.columnWidth shouldBe ColumnWidth.TIGHT
         (host.view(DIFFICULTIES, R.id.content) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
         (host.view(TIME_AND_WIN_RATE, R.id.pair) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
         (host.view(ACTIVITY, R.id.header) as LinearLayout).orientation shouldBe LinearLayout.VERTICAL
@@ -1031,7 +1257,7 @@ class StatisticsPageTest {
     }
 
     private fun StatisticsPageHost.fill(selection: StatisticsSelection = StatisticsSelection()) {
-        page.cards = mockupStatistics.cards(selection, DayOfWeek.MONDAY)
+        page.cards = mockupStatistics.cards(selection, DayOfWeek.MONDAY, is24Hour = false)
     }
 
     @Test
@@ -1141,10 +1367,13 @@ class StatisticsPageTest {
                 .getApplication()
                 .resources.displayMetrics.density
         val host = emptyPage(animationsEnabled = true, pageWidth = (412 * density).toInt())
+        host.pageHeight = REACHING_PAGE_HEIGHT
         host.fill()
         frames(2)
-        host.root.scrollTo(0, PAST_THE_END)
-        frames(1)
+        repeat(2) {
+            host.root.scrollTo(0, PAST_THE_END)
+            frames(1)
+        }
         val oldPosition = host.root.scrollY
         host.page.cardViews.size shouldBeLessThan 11
 
@@ -1152,10 +1381,18 @@ class StatisticsPageTest {
         finishAnimations()
 
         host.secondColumnShown shouldBe true
-        val top = host.card(ASSISTS).top
-        top shouldBeGreaterThan host.root.scrollY + FILLING_PAGE_HEIGHT
-        top shouldBeLessThan oldPosition + FILLING_PAGE_HEIGHT
-        host.root.scrollTo(0, top)
+        val ring =
+            host
+                .card(ASSISTS)
+                .allViews
+                .filterIsInstance<ChartView>()
+                .first()
+        val bounds = Rect(0, 0, ring.width, ring.height)
+        host.root.offsetDescendantRectToMyCoords(ring, bounds)
+        bounds.top shouldBeGreaterThan host.root.scrollY + REACHING_PAGE_HEIGHT
+        // A third of the ring is what lets it grow.
+        bounds.top + ring.height / 3 shouldBeLessThan oldPosition + REACHING_PAGE_HEIGHT
+        host.root.scrollAndDraw(host.card(ASSISTS).top)
         host.chartPixels(ASSISTS) shouldBe 0
         finishAnimations()
         host.chartPixels(ASSISTS) shouldBeGreaterThan 0
@@ -1211,10 +1448,126 @@ class StatisticsPageTest {
         finishAnimations()
         host.root.isVisible = true
         frames(FRAMES_TO_SHOW)
-        host.root.scrollTo(0, host.card(ASSISTS).top)
+        host.root.scrollAndDraw(host.card(ASSISTS).top)
 
         host.chartPixels(ASSISTS) shouldBe 0
         finishAnimations()
         host.chartPixels(ASSISTS) shouldBeGreaterThan 0
+    }
+
+    private fun StatisticsPageHost.pixels(
+        chart: View,
+        @ColorRes color: Int = R.color.primary_color_themed,
+    ): Int {
+        val bitmap = Bitmap.createBitmap(chart.width, chart.height, Bitmap.Config.ARGB_8888)
+        chart.draw(Canvas(bitmap))
+        val drawn = activity.getColor(color)
+        return (0 until chart.width).sumOf { x -> (0 until chart.height).count { bitmap.getPixel(x, it) == drawn } }
+    }
+
+    /** The charts whose growth the page has to show: a bar, the calendar and the level columns. */
+    private fun StatisticsPageHost.newlyAnimated(): List<View> =
+        listOf(view(TIME_AND_WIN_RATE, R.id.second).findViewById(R.id.bar), view(DAILY, R.id.calendar), view(RECORDS, R.id.chart))
+
+    private fun StatisticsPageHost.scrollToShow(
+        chart: View,
+        pixels: Int,
+    ) {
+        val bounds = Rect(0, 0, chart.width, chart.height)
+        (root.getChildAt(0) as ViewGroup).offsetDescendantRectToMyCoords(chart, bounds)
+        root.scrollAndDraw(bounds.top - root.height + pixels)
+    }
+
+    @Test
+    fun `grows the win rate bar, the calendar days and the level columns, each when it shows`() {
+        val host = shortPage()
+
+        host.newlyAnimated().forEach { chart ->
+            host.scrollToShow(chart, chart.height)
+            frames(1)
+            val started = host.pixels(chart)
+            finishAnimations()
+
+            host.pixels(chart) shouldBeGreaterThan started
+        }
+    }
+
+    @Test
+    fun `keeps a chart empty until a third of it shows, although its card shows already`() {
+        val host = shortPage()
+        val calendar = host.view(DAILY, R.id.calendar)
+
+        host.scrollToShow(calendar, calendar.height / 4)
+        finishAnimations()
+
+        host.card(DAILY).top shouldBeLessThan host.root.scrollY + host.root.height
+        host.pixels(calendar) shouldBe 0
+
+        host.scrollToShow(calendar, calendar.height / 2)
+        finishAnimations()
+
+        host.pixels(calendar) shouldBeGreaterThan 0
+    }
+
+    @Test
+    fun `shows the grown charts at once on the page of a recreated screen`() {
+        val first = shortPage()
+        first.grownCharts.shouldNotBeEmpty()
+        val host = StatisticsPageHost(animationsEnabled = true, grownCharts = first.grownCharts)
+
+        host.pageHeight = 600
+        host.show(mockupStatistics)
+        frames(FRAMES_TO_SHOW)
+        val shownAtOnce = host.chartPixels(DIFFICULTIES, Difficulty.VERY_EASY.colorRes)
+        finishAnimations()
+
+        shownAtOnce shouldBeGreaterThan 0
+        host.chartPixels(DIFFICULTIES, Difficulty.VERY_EASY.colorRes) shouldBe shownAtOnce
+    }
+
+    @Test
+    fun `shows a grown chart in full right after a new selection and after new data`() {
+        val host = shortPage()
+        host.pageHeight = FILLING_PAGE_HEIGHT
+        finishAnimations()
+        val month = StatisticsSelection(period = ActivityPeriod.MONTH)
+        val newWins = mockupStatistics.activity + (mockupStatistics.today to mapOf(Difficulty.EASY to 9))
+
+        listOf(mockupStatistics, mockupStatistics.copy(activity = newWins)).forEach { statistics ->
+            host.page.cards = statistics.cards(month, DayOfWeek.MONDAY, is24Hour = false)
+            frames(1)
+            val shownAtOnce = host.barPixels()
+            finishAnimations()
+
+            shownAtOnce shouldBeGreaterThan 0
+            host.barPixels() shouldBe shownAtOnce
+        }
+    }
+
+    @Test
+    fun `shows a waiting chart without growth when animations were turned off before it shows`() {
+        val host = shortPage()
+
+        host.animations = false
+        host.pageHeight = FILLING_PAGE_HEIGHT
+        frames(1)
+        val shownAtOnce = host.barPixels()
+        finishAnimations()
+
+        shownAtOnce shouldBeGreaterThan 0
+        host.barPixels() shouldBe shownAtOnce
+    }
+
+    @Test
+    fun `shows the final state at once while system animations are off`() {
+        val application = RuntimeEnvironment.getApplication()
+        Settings.Global.putFloat(application.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+
+        val host = StatisticsPageHost(animationsEnabled = true)
+        host.show(mockupStatistics)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(GROW_MILLIS))
+
+        host.newlyAnimated().forEach { host.pixels(it) shouldBeGreaterThan 0 }
+        host.grownCharts.shouldBeEmpty()
     }
 }

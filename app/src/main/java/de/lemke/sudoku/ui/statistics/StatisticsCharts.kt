@@ -23,6 +23,7 @@ import de.lemke.sudoku.R
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Effort
 import de.lemke.sudoku.domain.model.EffortStatistics
+import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.domain.model.monthAndYear
 import de.lemke.sudoku.ui.statistics.chart.Bar
 import de.lemke.sudoku.ui.statistics.chart.BarChart
@@ -122,13 +123,17 @@ private fun Context.accentBars(
     return BarChart(bars, showAxis = false)
 }
 
-internal fun Context.hourChart(byHour: List<Int>): BarChart =
+/** The wins per hour of the day, named by [hours]. */
+internal fun Context.hourChart(
+    byHour: List<Int>,
+    hours: List<String>,
+): BarChart =
     accentBars(
         counts = byHour,
         stressed = byHour.indexOf(byHour.max()),
-        label = { hour -> formatHour(hour).takeIf { hour % LABELLED_HOURS == 0 } },
+        label = { hour -> hours[hour].takeIf { hour % LABELLED_HOURS == 0 } },
         value = { null },
-        description = { hour -> solvedEntry(getString(R.string.range_from_to, formatHour(hour), formatHour(hour + 1)), byHour[hour]) },
+        description = { hour -> solvedEntry(getString(R.string.range_from_to, hours[hour], hours[hour + 1]), byHour[hour]) },
     )
 
 /** The weekdays in the order of a week that starts on [firstDayOfWeek]. */
@@ -147,6 +152,20 @@ internal fun Context.weekdayChart(
         label = { days[it].getDisplayName(TextStyle.SHORT_STANDALONE, locale) },
         value = { null },
         description = { solvedEntry(days[it].getDisplayName(TextStyle.FULL_STANDALONE, locale), counts[it]) },
+    )
+}
+
+/** The highest solved level of each size, the highest of them stressed. */
+internal fun Context.levelChart(levels: Map<SudokuSize, Int>): BarChart {
+    val sizes = SudokuSize.entries
+    val highest = sizes.map(levels::getValue)
+    val names = sizes.map { it.getLocalString(resources) }
+    return accentBars(
+        counts = highest,
+        stressed = highest.indexOf(highest.max()),
+        label = { names[it] },
+        value = { formatCount(highest[it]) },
+        description = { getString(R.string.chart_entry, names[it], formatCount(highest[it])) },
     )
 }
 

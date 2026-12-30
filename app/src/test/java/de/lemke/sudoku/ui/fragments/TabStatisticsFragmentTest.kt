@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui.fragments
 
+import android.provider.Settings
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.TextView
@@ -61,6 +62,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
+
+private const val PLAY_TIMES = 5
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @UninstallModules(ClockModule::class)
@@ -184,6 +187,34 @@ class TabStatisticsFragmentTest {
                 fragment.activityCard() shouldBeSameInstanceAs card
                 fragment.period() shouldBe "Solved this month"
             }
+        }
+    }
+
+    private fun setTimeFormat(hours: String) {
+        val resolver = ApplicationProvider.getApplicationContext<HiltTestApplication>().contentResolver
+        Settings.System.putString(resolver, Settings.System.TIME_12_24, hours)
+    }
+
+    @Test
+    fun `names the hours in the time format that changed while the screen was left`() {
+        setTimeFormat("12")
+        repeat(5) { saveWin(weeksAgo = it.toLong()) }
+
+        fun TabStatistics.hours(): String =
+            cardViews()[PLAY_TIMES]
+                .findViewById<TextView>(R.id.value)
+                .text
+                .toString()
+                .replace('\u202f', ' ')
+
+        onStatistics { scenario ->
+            scenario.onFragment { it.hours() shouldBe "12:00 PM and 1:00 PM" }
+
+            setTimeFormat("24")
+            scenario.returnFromLaunchedScreen()
+            idleMainLooper()
+
+            scenario.onFragment { it.hours() shouldBe "12:00 and 13:00" }
         }
     }
 

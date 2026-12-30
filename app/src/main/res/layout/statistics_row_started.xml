@@ -15,6 +15,7 @@
     limitations under the License.
 -->
 <TableRow xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="9dp"
@@ -26,12 +27,13 @@
         style="@style/Statistics.Legend"
         android:minWidth="62dp" />
 
-    <ProgressBar
+    <de.lemke.sudoku.ui.statistics.chart.ShareBarView
         android:id="@+id/bar"
-        style="@style/Statistics.Progress"
+        style="@style/Statistics.ShareBar"
+        android:layout_width="wrap_content"
         android:layout_marginStart="8dp"
-        android:importantForAccessibility="no"
-        android:progressDrawable="@drawable/statistics_progress_started" />
+        android:minWidth="48dp"
+        app:trackInset="1dp" />
 
     <TextView
         android:id="@+id/value"

@@ -92,6 +92,12 @@ class BarChartView @JvmOverloads constructor(
     init {
         context.withStyledAttributes(attrs, R.styleable.BarChartView) {
             plotHeight = getDimension(R.styleable.BarChartView_plotHeight, plotHeight)
+            valuePaint.textSize = getDimension(R.styleable.BarChartView_valueTextSize, valuePaint.textSize)
+            labelPaint.textSize = getDimension(R.styleable.BarChartView_labelTextSize, labelPaint.textSize)
+            strongLabelPaint.textSize = labelPaint.textSize
+            if (getBoolean(R.styleable.BarChartView_mediumValues, false)) {
+                valuePaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            }
         }
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
         isFocusable = true

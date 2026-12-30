@@ -19,12 +19,14 @@ package de.lemke.sudoku.ui.statistics.chart
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Typeface
 import android.text.format.DateFormat
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.MotionEvent
-import android.view.View
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
 import androidx.core.view.ViewCompat
 import de.lemke.sudoku.R
 import de.lemke.sudoku.ui.board.Box
@@ -76,7 +78,7 @@ internal enum class DayState { SOLVED, OPEN, AHEAD }
 class MonthCalendarView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : View(context, attrs) {
+) : ChartView(context, attrs) {
     private class Day(
         val number: String,
         val state: DayState,
@@ -89,6 +91,7 @@ class MonthCalendarView @JvmOverloads constructor(
     private val onAccent = context.getColor(R.color.on_primary_color)
 
     private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.primary_color_themed) }
+    private val discArea = Path()
     private val ringPaint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -153,10 +156,8 @@ class MonthCalendarView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         val column = width.toFloat() / DAYS_PER_WEEK
-        weekdays.forEachIndexed { index, letter ->
-            canvas.drawText(letter, (index + HALF) * column, -weekdayPaint.ascent(), weekdayPaint)
-        }
-        days.forEach { drawDay(canvas, it) }
+        for (index in weekdays.indices) canvas.drawText(weekdays[index], (index + HALF) * column, -weekdayPaint.ascent(), weekdayPaint)
+        for (index in days.indices) drawDay(canvas, days[index])
     }
 
     private fun sp(size: Float): Float = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, resources.displayMetrics)
@@ -211,20 +212,52 @@ class MonthCalendarView @JvmOverloads constructor(
         val x = day.cell.centerX
         val y = day.cell.centerY
         when (day.state) {
-            DayState.SOLVED -> {
-                // Today's disc gives up the gap, so its ring stays inside the cell.
-                canvas.drawCircle(x, y, disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f, discPaint)
-                digitPaint.color = onAccent
-                digitPaint.typeface = Typeface.DEFAULT_BOLD
+            DayState.SOLVED -> drawSolved(canvas, day)
+            DayState.OPEN, DayState.AHEAD -> drawNumber(canvas, day, secondary, Typeface.DEFAULT)
+        }
+        if (day.isToday) canvas.drawCircle(x, y, (disc + ringPaint.strokeWidth) * HALF, ringPaint)
+    }
+
+    /** The number turns to the color on the accent only where the disc, which may still be growing, covers it. */
+    private fun drawSolved(
+        canvas: Canvas,
+        day: Day,
+    ) {
+        // Today's disc gives up the gap, so its ring stays inside the cell.
+        val radius = (disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f) * progress
+        when (progress) {
+            0f -> {
+                drawNumber(canvas, day, secondary, Typeface.DEFAULT_BOLD)
             }
 
-            DayState.OPEN, DayState.AHEAD -> {
-                digitPaint.color = secondary
-                digitPaint.typeface = Typeface.DEFAULT
+            1f -> {
+                canvas.drawCircle(day.cell.centerX, day.cell.centerY, radius, discPaint)
+                drawNumber(canvas, day, onAccent, Typeface.DEFAULT_BOLD)
+            }
+
+            else -> {
+                canvas.drawCircle(day.cell.centerX, day.cell.centerY, radius, discPaint)
+                discArea.rewind()
+                discArea.addCircle(day.cell.centerX, day.cell.centerY, radius, Path.Direction.CW)
+                canvas.withSave {
+                    clipOutPath(discArea)
+                    drawNumber(this, day, secondary, Typeface.DEFAULT_BOLD)
+                }
+                canvas.withClip(discArea) { drawNumber(this, day, onAccent, Typeface.DEFAULT_BOLD) }
             }
         }
+    }
+
+    private fun drawNumber(
+        canvas: Canvas,
+        day: Day,
+        color: Int,
+        typeface: Typeface,
+    ) {
+        digitPaint.color = color
+        digitPaint.typeface = typeface
         digitPaint.alpha = if (day.state == DayState.AHEAD) AHEAD_ALPHA else OPAQUE
-        canvas.drawText(day.number, x, y - (digitPaint.ascent() + digitPaint.descent()) * HALF, digitPaint)
-        if (day.isToday) canvas.drawCircle(x, y, (disc + ringPaint.strokeWidth) * HALF, ringPaint)
+        val baseline = day.cell.centerY - (digitPaint.ascent() + digitPaint.descent()) * HALF
+        canvas.drawText(day.number, day.cell.centerX, baseline, digitPaint)
     }
 }

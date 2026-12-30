@@ -66,7 +66,8 @@ private fun cards(
     games: List<GameSummary>,
     selection: StatisticsSelection = StatisticsSelection(),
     firstDayOfWeek: DayOfWeek = MONDAY,
-) = games.statistics(TODAY, errorLimit = 3).cards(selection, firstDayOfWeek)
+    today: LocalDate = TODAY,
+) = games.statistics(today, errorLimit = 3).cards(selection, firstDayOfWeek, is24Hour = false)
 
 private inline fun <reified T : StatisticsCard> List<StatisticsCard>.card(): T = filterIsInstance<T>().single()
 
@@ -219,7 +220,7 @@ class StatisticsCardsTest : ShouldSpec(
             val today = LocalDate.of(2027, 1, 1)
             val games = listOf(win(LocalDate.of(2026, 12, 31)), win(today))
 
-            val card = games.statistics(today, errorLimit = 3).cards(StatisticsSelection(), MONDAY).card<StatisticsCard.Activity>()
+            val card = cards(games, today = today).card<StatisticsCard.Activity>()
 
             card.start shouldBe LocalDate.of(2026, 12, 28)
             card.bars.map { it.total } shouldBe listOf(0, 0, 0, 1, 1, 0, 0)
@@ -229,7 +230,7 @@ class StatisticsCardsTest : ShouldSpec(
             val today = LocalDate.of(2028, 2, 29)
             val selection = StatisticsSelection(period = ActivityPeriod.MONTH)
 
-            val card = listOf(win(today)).statistics(today, errorLimit = 3).cards(selection, MONDAY).card<StatisticsCard.Activity>()
+            val card = cards(listOf(win(today)), selection, today = today).card<StatisticsCard.Activity>()
 
             card.bars shouldHaveSize 29
             card.bars.last().start shouldBe today
@@ -241,9 +242,7 @@ class StatisticsCardsTest : ShouldSpec(
             val selection = StatisticsSelection(period = ActivityPeriod.MONTH)
 
             val card =
-                listOf(win(today), win(LocalDate.of(2027, 3, 1)))
-                    .statistics(today, errorLimit = 3)
-                    .cards(selection, MONDAY)
+                cards(listOf(win(today), win(LocalDate.of(2027, 3, 1))), selection, today = today)
                     .card<StatisticsCard.Activity>()
 
             card.bars shouldHaveSize 28

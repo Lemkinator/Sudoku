@@ -77,7 +77,9 @@ class StatisticsTextsTest {
     fun `writes days and hours`() {
         formatWeekday(LocalDate.of(2026, 12, 21)) shouldBe "Monday, December 21"
         formatDate(LocalDate.of(2026, 11, 14)) shouldBe "November 14, 2026"
-        context.formatHour(20).replace(' ', ' ') shouldBe "8:00 PM"
-        context.formatHour(24).replace(' ', ' ') shouldBe "12:00 AM"
+        formatHours(is24Hour = false)[20].replace(' ', ' ') shouldBe "8:00 PM"
+        formatHours(is24Hour = false)[24].replace(' ', ' ') shouldBe "12:00 AM"
+        formatHours(is24Hour = true)[20] shouldBe "20:00"
+        formatHours(is24Hour = true)[24] shouldBe "00:00"
     }
 }
