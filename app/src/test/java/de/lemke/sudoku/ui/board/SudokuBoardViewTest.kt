@@ -46,6 +46,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.Duration
+import kotlin.math.abs
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -293,6 +294,8 @@ class SudokuBoardViewTest {
 
     @Test
     fun `removing the render clears the geometry and draws nothing`() {
+        view.render = BoardRender(testSudoku(SudokuSize.NINE).board, selected = 40)
+
         view.render = null
 
         view.geometry.shouldBeNull()
@@ -330,12 +333,29 @@ class SudokuBoardViewTest {
 
     @Test
     fun `the ring of a corner cell stays inside the rounded corner`() {
-        view.render = BoardRender(testSudoku(SudokuSize.SIXTEEN).board, selected = 0)
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val far = SIDE - 1
 
-        val bitmap = draw()
+        listOf(0 to (0 to 0), 15 to (far to 0), 240 to (0 to far), 255 to (far to far)).forEach { (cell, corner) ->
+            view.render = BoardRender(board, selected = cell)
+            val bitmap = draw()
 
-        bitmap.getPixel(2, 2) shouldBe Color.TRANSPARENT
-        bitmap.getPixel(25, 25) shouldBe context.getColor(R.color.board_ring)
+            fun colorInside(distance: Int) = bitmap.getPixel(abs(corner.first - distance), abs(corner.second - distance))
+            colorInside(2) shouldBe Color.TRANSPARENT
+            colorInside(25) shouldBe context.getColor(R.color.board_ring)
+        }
+    }
+
+    @Test
+    fun `the ring follows the selection like a fresh view draws it`() {
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val first = BoardRender(board, selected = 0)
+        val second = BoardRender(board, selected = 40)
+
+        view.render = first
+        draw().sameAs(drawFresh(first)).shouldBeTrue()
+        view.render = second
+        draw().sameAs(drawFresh(second)).shouldBeTrue()
     }
 
     @Test

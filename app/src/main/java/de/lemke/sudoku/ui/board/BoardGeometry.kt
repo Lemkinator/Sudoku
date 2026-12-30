@@ -63,6 +63,8 @@ class BoardGeometry(
 
     val cornerCells: List<Int> = (0 until size.cellCount).filter { cornerInsets(it) != NO_INSET }
 
+    private val outerCells = setOf(0, size.value - 1, size.cellCount - size.value, size.cellCount - 1)
+
     fun edge(i: Int): Float = (i * metrics.side / size.value).roundToInt().toFloat()
 
     fun cellBox(index: Int): Box {
@@ -89,6 +91,20 @@ class BoardGeometry(
         val padding = CELL_PADDING * box.width
         val insets = cornerInsets(index)
         return box.inset(padding + insets.left, padding + insets.top, padding + insets.right, padding + insets.bottom)
+    }
+
+    /** Like [contentBox], but clear of the selection ring, which follows the rounded corner of a corner cell. */
+    fun noteBox(index: Int): Box {
+        val content = contentBox(index)
+        if (index !in outerCells) return content
+        val edge = metrics.border + ringWidth(index)
+        val clearance = edge + (cornerRadius - edge).coerceAtLeast(0f) * CORNER_CELL_FACTOR
+        return Box(
+            left = maxOf(content.left, clearance),
+            top = maxOf(content.top, clearance),
+            right = minOf(content.right, metrics.side - clearance),
+            bottom = minOf(content.bottom, metrics.side - clearance),
+        )
     }
 
     fun ringWidth(index: Int): Float = minOf(RING_SHARE * cellBox(index).width, metrics.ring)

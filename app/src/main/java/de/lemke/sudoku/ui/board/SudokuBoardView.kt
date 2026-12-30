@@ -139,6 +139,7 @@ class SudokuBoardView @JvmOverloads constructor(
             field = value
             if (previous == null || value == null || previous.board.size != value.board.size) rebuildGeometry()
             if (previous?.board != value?.board) rebuildCellLayouts()
+            if (previous?.selected != value?.selected) rebuildRing()
             invalidate()
             accessibilityHelper.onRenderChanged(previous, value)
         }
@@ -296,6 +297,15 @@ class SudokuBoardView @JvmOverloads constructor(
         val half = metrics.border * HALF
         borderRect.set(half, half, side - half, side - half)
         if (cellPeaks.size != board.size.cellCount) cellPeaks = FloatArray(board.size.cellCount)
+        rebuildRing()
+    }
+
+    private fun rebuildRing() {
+        ringPath.rewind()
+        val selected = render?.selected ?: return
+        val box = (geometry ?: return).cellBox(selected)
+        ringPath.addRect(box.left, box.top, box.right, box.bottom, Path.Direction.CW)
+        ringPath.op(innerBoardPath, Path.Op.INTERSECT)
     }
 
     private fun rebuildCellLayouts() {
@@ -314,7 +324,7 @@ class SudokuBoardView @JvmOverloads constructor(
                 if (digits.isEmpty() || board[index].value != null) {
                     null
                 } else {
-                    val content = geometry.contentBox(index)
+                    val content = geometry.noteBox(index)
                     NoteLayout(
                         chars = CharArray(digits.size) { digits[it].toSudokuDigitChar() },
                         digits = digits.toIntArray(),
@@ -395,10 +405,6 @@ class SudokuBoardView @JvmOverloads constructor(
         render: BoardRender,
         index: Int,
     ) {
-        val box = geometry.cellBox(index)
-        ringPath.rewind()
-        ringPath.addRect(box.left, box.top, box.right, box.bottom, Path.Direction.CW)
-        ringPath.op(innerBoardPath, Path.Op.INTERSECT)
         ringPaint.color = if (render.board[index].error) colors.errorDigit else colors.ring
         ringPaint.strokeWidth = 2 * geometry.ringWidth(index)
         canvas.withClip(ringPath) { drawPath(ringPath, ringPaint) }
