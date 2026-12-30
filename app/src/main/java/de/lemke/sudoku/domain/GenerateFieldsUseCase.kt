@@ -18,6 +18,7 @@ package de.lemke.sudoku.domain
 
 import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,5 +31,6 @@ class GenerateFieldsUseCase @Inject constructor(
     suspend operator fun invoke(
         size: SudokuSize,
         difficulty: Difficulty,
-    ): Puzzle = withContext(defaultDispatcher) { puzzleGenerator.generate(size, difficulty) }
+        mode: GameMode,
+    ): Puzzle = withContext(defaultDispatcher) { puzzleGenerator.generate(size, difficulty, mode) }
 }

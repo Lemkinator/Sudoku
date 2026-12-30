@@ -18,6 +18,7 @@ package de.lemke.sudoku.domain
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 
 /** A new board and the difficulty it really has, which can differ from the wanted one. */
@@ -30,5 +31,6 @@ fun interface PuzzleGenerator {
     suspend fun generate(
         size: SudokuSize,
         difficulty: Difficulty,
+        mode: GameMode,
     ): Puzzle
 }

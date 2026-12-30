@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
-./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*.LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*SharedPuzzlesLongRunTest' -Pengine.longRun=<count>   # Recheck the shared levels and dailies
 ./gradlew connectedAndroidTest   # Instrumented tests on every connected device, or on ANDROID_SERIAL
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
@@ -106,6 +107,8 @@ search states (nodes), never time, and its random numbers come from its own `Spl
 device. A puzzle is rated by the hardest `Technique` it needs and by an effort, the summed cost of its steps.
 `Levels.kt` holds one row per board size and difficulty: givens, steps and effort. The engine tries seeded puzzles until one fits
 its row, and else returns the hardest one with the level it really has. A stored game is never rated again. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
+`SharedPuzzles` derives the fixed seeds of dailies and levels and the difficulty of a day; web and Windows versions use the same rule.
+`EnginePuzzleGenerator` picks the seed by `GameMode`: shared for a daily or a level, random for a normal game.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
@@ -136,7 +139,8 @@ whose values changed. It builds the cards that fill the page height at once and 
 holds the chart views.
 
 **Sudoku modes:** `GameMode`: `Normal`, `Daily(date)`, `Level(number)`. A daily game keeps the day it was made for as `date`, stored in
-the `dailyDate` column, whatever zone the device is in later.
+the `dailyDate` column, whatever zone the device is in later. Everyone gets the same new daily for a date and the same new level for a size
+and number; a stored game keeps its board. The tests over `SharedPuzzlePin.kt` fail when an engine or level table change alters these puzzles.
 
 ## Key Patterns
 

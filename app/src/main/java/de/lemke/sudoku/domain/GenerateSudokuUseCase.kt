@@ -38,7 +38,7 @@ class GenerateSudokuUseCase @Inject constructor(
     ): Sudoku =
         withContext(defaultDispatcher) {
             val now = LocalDateTime.now()
-            val puzzle = generateFields(size, difficulty)
+            val puzzle = generateFields(size, difficulty, GameMode.Normal)
             return@withContext Sudoku(
                 info =
                     GameInfo(

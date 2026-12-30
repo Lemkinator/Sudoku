@@ -105,9 +105,9 @@ class TabSudokuFragmentTest {
     @BindValue
     @JvmField
     val puzzleGenerator: PuzzleGenerator =
-        PuzzleGenerator { size, difficulty ->
+        PuzzleGenerator { size, difficulty, mode ->
             generationFailure?.let { throw it }
-            TestPuzzleGenerator().generate(size, difficulty)
+            TestPuzzleGenerator().generate(size, difficulty, mode)
         }
 
     private val clock = AdjustableClock(Instant.parse("2026-01-15T12:00:00Z"))

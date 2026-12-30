@@ -17,6 +17,7 @@
 package de.lemke.sudoku.domain
 
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
@@ -40,16 +41,16 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
             SudokuSize.SIXTEEN to 256,
         ).forEach { (size, fieldCount) ->
             should("generate a $size grid with its field count") {
-                val board = useCase(size, Difficulty.MEDIUM).board
+                val board = useCase(size, Difficulty.MEDIUM, GameMode.Normal).board
                 board.size shouldBe size
                 board.cells shouldHaveSize fieldCount
             }
         }
 
         should("generate the puzzle of the requested difficulty") {
-            val board = useCase(SudokuSize.NINE, Difficulty.HARD).board
+            val board = useCase(SudokuSize.NINE, Difficulty.HARD, GameMode.Normal).board
             board.cells.count { it.value == null } shouldBe 51
-            board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.HARD).board
+            board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.HARD, GameMode.Normal).board
         }
 
         should("run the generator on the passed dispatcher") {
@@ -57,11 +58,11 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
                 val dispatcher = StandardTestDispatcher()
                 var calls = 0
                 val dispatched =
-                    GenerateFieldsUseCase(dispatcher) { size, difficulty ->
+                    GenerateFieldsUseCase(dispatcher) { size, difficulty, mode ->
                         calls++
-                        TestPuzzleGenerator().generate(size, difficulty)
+                        TestPuzzleGenerator().generate(size, difficulty, mode)
                     }
-                val board = async(start = CoroutineStart.UNDISPATCHED) { dispatched(SudokuSize.FOUR, Difficulty.EASY) }
+                val board = async(start = CoroutineStart.UNDISPATCHED) { dispatched(SudokuSize.FOUR, Difficulty.EASY, GameMode.Normal) }
 
                 calls shouldBe 0
                 dispatcher.scheduler.advanceUntilIdle()
@@ -72,8 +73,8 @@ class GenerateFieldsUseCaseTest : ShouldSpec(
         }
 
         should("pass an IllegalStateException of the generator on to the caller") {
-            val failing = GenerateFieldsUseCase(UnconfinedTestDispatcher(), PuzzleGenerator { _, _ -> error("no board") })
-            shouldThrow<IllegalStateException> { failing(SudokuSize.NINE, Difficulty.EASY) }.message shouldBe "no board"
+            val failing = GenerateFieldsUseCase(UnconfinedTestDispatcher(), PuzzleGenerator { _, _, _ -> error("no board") })
+            shouldThrow<IllegalStateException> { failing(SudokuSize.NINE, Difficulty.EASY, GameMode.Normal) }.message shouldBe "no board"
         }
     },
 )
