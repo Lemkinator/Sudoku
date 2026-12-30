@@ -68,8 +68,8 @@ sealed class ChartView(
     }
 
     /**
-     * Keeps the chart empty until a third of it shows, then calls [onShown] and grows it, or shows its values at once if [animates] says no
-     * by then. With system animations off it shows its values.
+     * Keeps the chart empty until a third of it shows or it fills the visible area, then calls [onShown] and grows it, or shows its values
+     * at once if [animates] says no by then. With system animations off it shows its values.
      */
     fun growWhenShown(
         animates: () -> Boolean,
@@ -97,7 +97,11 @@ sealed class ChartView(
         invalidate()
     }
 
-    private fun isShownEnough(): Boolean = isShown && getGlobalVisibleRect(visible) && visible.height() * SHOWN_PARTS_TO_GROW >= height
+    private fun isShownEnough(): Boolean {
+        if (!isShown || !getLocalVisibleRect(visible)) return false
+        val fillsVisibleArea = visible.top > 0 && visible.bottom < height
+        return fillsVisibleArea || visible.height() * SHOWN_PARTS_TO_GROW >= height
+    }
 
     private fun stopWaiting() {
         growthCheck?.let(viewTreeObserver::removeOnPreDrawListener)
