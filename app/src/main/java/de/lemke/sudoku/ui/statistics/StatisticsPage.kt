@@ -104,6 +104,12 @@ internal class StatisticsPage(
 
     private val nextCard = Runnable(::addNextCard)
 
+    private val firstCards =
+        Runnable {
+            arrange()
+            build()
+        }
+
     var columnWidth = ColumnWidth.WIDE
         private set
 
@@ -150,12 +156,8 @@ internal class StatisticsPage(
         columnsWidth = width
         if (columnCount == 0) {
             // The first cards fill the height of the page, which it has only after this pass.
-            page.post {
-                if (columnCount == 0) {
-                    arrange()
-                    build()
-                }
-            }
+            page.removeCallbacks(firstCards)
+            page.post(firstCards)
             return
         }
         val kept = place

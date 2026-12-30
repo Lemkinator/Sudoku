@@ -976,6 +976,17 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `keeps the columns for a width of nothing`() {
+        val host = scrolledTablet()
+        val columns = host.columns()
+
+        host.root.measure(exactly(0), exactly(host.root.height))
+
+        host.columns() shouldBe columns
+        host.secondColumnShown shouldBe true
+    }
+
+    @Test
     fun `keeps the keyboard focus when the cards move`() {
         val host = scrolledTablet()
         val density =
