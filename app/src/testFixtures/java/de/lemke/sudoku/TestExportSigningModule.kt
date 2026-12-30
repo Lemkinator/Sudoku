@@ -14,25 +14,20 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.di
+package de.lemke.sudoku
 
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.hilt.testing.TestInstallIn
 import de.lemke.commonutils.backup.core.BackupSigner
 import de.lemke.commonutils.backup.core.HmacSha256BackupSigner
-import de.lemke.sudoku.BuildConfig
-import java.util.Base64
+import de.lemke.sudoku.di.ExportSigningModule
 
-/**
- * Provides the backup signer. The signature stops edits to a backup outside the app, not a determined attacker, because the
- * signing key ships in the release APK.
- */
+/** Signs with a fixed test key, so a test never depends on the key of the build. */
 @Module
-@InstallIn(SingletonComponent::class)
-object BackupSigningModule {
+@TestInstallIn(components = [SingletonComponent::class], replaces = [ExportSigningModule::class])
+object TestExportSigningModule {
     @Provides
-    fun provideBackupSigner(): BackupSigner =
-        HmacSha256BackupSigner(BuildConfig.BACKUP_KEY_ID, Base64.getDecoder().decode(BuildConfig.BACKUP_SIGNING_KEY))
+    fun provideBackupSigner(): BackupSigner = HmacSha256BackupSigner("test", "test-signing-key".encodeToByteArray())
 }

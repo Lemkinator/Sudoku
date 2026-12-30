@@ -51,7 +51,7 @@ credentials via **one** of these (checked in order):
 
 The shared build configuration is the common-utils build plugin (`io.github.lemkinator.android-root`, `android-app`,
 `android-benchmarks` and `code-quality`), at the `common-utils` version of the catalog. The module scripts hold what
-differs per app: identity, locales, test runner, the backup signing key, the lint baseline, extra source folders, the
+differs per app: identity, locales, test runner, the export signing key, the lint baseline, extra source folders, the
 schema setup, the coverage floor and dependencies. They can override plugin values. `:engine` takes `code-quality` and holds its own
 Kotlin, test and coverage setup. The GMD device (`pixel9Api35`: Pixel 9 / API 35 / aosp / x86_64) comes from the plugin
 and is shared by `:app` instrumented tests and `:benchmarks` baseline profile generation.
@@ -214,8 +214,9 @@ is saved, so its progress stays; only a stored game with an unreadable board get
 **Backup:** `di/BackupModule` binds `SudokuBackupSection` (the `sudokus` section, `.sudokubackup` files; `.sudoku` names a shared single game, a protobuf-wire message written by `SudokuFileCodec`) into common-utils' backup. The section is version 2 and reads no older one: an entry holds the Base64 of the stored board blob, which
 export copies and import validates by decoding. A
 restore runs inside `QueueSudokuSaveUseCase.exclusive`, so no queued game save interleaves with it. Backups are signed
-(`di/BackupSigningModule`): the build reads Gradle property or env var `backupSigningKey` / `BACKUP_SIGNING_KEY` (GitHub secret
-of the release workflow, and the owner's `~/.gradle/gradle.properties`) into `BuildConfig`. Without it a build signs with the
+(`di/ExportSigningModule`): the build reads Gradle property `exportSigningKey` or env var `EXPORT_SIGNING_KEY` (set in the owner's
+`~/.gradle/gradle.properties`; the release workflow fills the env var from the GitHub secret `BACKUP_SIGNING_KEY`) into
+`BuildConfig`. A build that finds only `backupSigningKey` / `BACKUP_SIGNING_KEY` stops and names the new ones. Without it a build signs with the
 public local key, so such builds and release builds cannot read each other's backups. The signature stops edits to a backup outside the app, not a determined attacker, because the key ships in the release APK.
 Never commit or print the release key.
 

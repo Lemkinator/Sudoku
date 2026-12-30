@@ -21,17 +21,17 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import java.util.Base64
 
-class BackupSigningModuleTest : ShouldSpec(
+class ExportSigningModuleTest : ShouldSpec(
     {
         should("build a signer named after the key of the build") {
-            val signer = BackupSigningModule.provideBackupSigner()
+            val signer = ExportSigningModule.provideBackupSigner()
 
-            signer.keyId shouldBe BuildConfig.BACKUP_KEY_ID
+            signer.keyId shouldBe BuildConfig.EXPORT_KEY_ID
             signer.mac(sequenceOf("backup".encodeToByteArray())).size shouldBe 32
         }
 
         should("bake a Base64 key of 32 bytes into the build") {
-            Base64.getDecoder().decode(BuildConfig.BACKUP_SIGNING_KEY).size shouldBe 32
+            Base64.getDecoder().decode(BuildConfig.EXPORT_SIGNING_KEY).size shouldBe 32
         }
     },
 )
