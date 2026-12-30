@@ -1364,6 +1364,25 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `shows a grown chart in full right after a new selection and after new data`() {
+        val host = shortPage()
+        host.pageHeight = FILLING_PAGE_HEIGHT
+        finishAnimations()
+        val month = StatisticsSelection(period = ActivityPeriod.MONTH)
+        val newWins = mockupStatistics.activity + (mockupStatistics.today to mapOf(Difficulty.EASY to 9))
+
+        listOf(mockupStatistics, mockupStatistics.copy(activity = newWins)).forEach { statistics ->
+            host.page.cards = statistics.cards(month, DayOfWeek.MONDAY)
+            frames(1)
+            val shownAtOnce = host.barPixels()
+            finishAnimations()
+
+            shownAtOnce shouldBeGreaterThan 0
+            host.barPixels() shouldBe shownAtOnce
+        }
+    }
+
+    @Test
     fun `shows a waiting chart without growth when animations were turned off before it shows`() {
         val host = shortPage()
 
