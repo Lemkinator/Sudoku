@@ -41,6 +41,7 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.board.BoardZoom
 import de.lemke.sudoku.ui.game.Selection
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -223,6 +224,44 @@ class SudokuActivityLifecycleTest {
                     .shouldBeTrue()
                 activity.sudoku.info.seconds shouldBe 3
             }
+        }
+
+    @Test
+    fun `resuming a paused game shows the full board`() =
+        launchScenario(formulaicSudoku(size = SudokuSize.SIXTEEN)) { scenario ->
+            scenario.onActivity { activity ->
+                activity.pinchBoardOpen()
+                activity.onOptionsItemSelected(RoboMenuItem(R.id.menu_pause_play))
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+
+            scenario.onActivity { it.binding.resumeButton.performClick() }
+
+            scenario.onActivity { it.binding.board.zoom shouldBe BoardZoom() }
+        }
+
+    @Test
+    fun `rotating a running game shows the full board`() =
+        launchScenario(formulaicSudoku(size = SudokuSize.SIXTEEN)) { scenario ->
+            scenario.onActivity { it.pinchBoardOpen() }
+
+            scenario.recreate()
+
+            scenario.onActivity { it.binding.board.zoom shouldBe BoardZoom() }
+        }
+
+    @Test
+    fun `a move that does not win keeps the zoom`() =
+        launch(formulaicSudoku(size = SudokuSize.SIXTEEN)) { activity ->
+            activity.pinchBoardOpen()
+            val zoom = activity.binding.board.zoom
+
+            activity.tapCell(1)
+            activity.tapDigit(2)
+            idleMainLooper()
+
+            activity.sudoku.board[1].value shouldBe 2
+            activity.binding.board.zoom shouldBe zoom
         }
 
     @Test

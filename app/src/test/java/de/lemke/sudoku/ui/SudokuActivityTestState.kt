@@ -17,7 +17,10 @@
 package de.lemke.sudoku.ui
 
 import de.lemke.sudoku.domain.model.Sudoku
+import de.lemke.sudoku.ui.board.TouchSender
 import de.lemke.sudoku.ui.game.Selection
+import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.shouldBe
 
 internal val SudokuActivity.playing: SudokuGame.Playing get() = viewModel.game.value as SudokuGame.Playing
 
@@ -28,6 +31,11 @@ internal val SudokuActivity.selection: Selection? get() = viewModel.input.value.
 internal fun SudokuActivity.tapCell(index: Int) = checkNotNull(binding.board.onCellClick)(index)
 
 internal fun SudokuActivity.longPressCell(index: Int) = checkNotNull(binding.board.onCellLongClick)(index)
+
+internal fun SudokuActivity.pinchBoardOpen() {
+    TouchSender(binding.board).pinchOpen()
+    binding.board.zoom.scale shouldBe (2f plusOrMinus 0.01f)
+}
 
 internal fun SudokuActivity.tapDigit(digit: Int) = sudokuButtons[digit - 1].performClick()
 

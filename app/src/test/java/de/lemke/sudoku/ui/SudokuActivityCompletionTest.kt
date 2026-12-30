@@ -50,6 +50,7 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.board.BoardZoom
 import de.lemke.sudoku.ui.utils.DefaultPlayGamesIntentProvider
 import de.lemke.sudoku.ui.utils.FakeGamesSignIn
 import de.lemke.sudoku.ui.utils.FakePlayGamesSyncApplier
@@ -57,6 +58,7 @@ import de.lemke.sudoku.ui.utils.GamesSignIn
 import de.lemke.sudoku.ui.utils.PlayGamesIntentProvider
 import de.lemke.sudoku.ui.utils.PlayGamesSyncApplier
 import dev.oneuiproject.oneui.dialog.ProgressDialog
+import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -146,9 +148,10 @@ class SudokuActivityCompletionTest {
     private fun almostSolvedSudoku(
         sudokuId: SudokuId,
         mode: GameMode = GameMode.Normal,
+        size: SudokuSize = SudokuSize.FOUR,
     ): Sudoku {
         val solved =
-            testSudoku(size = SudokuSize.FOUR, mode = mode, difficulty = Difficulty.VERY_EASY, sudokuId = sudokuId, completed = true)
+            testSudoku(size = size, mode = mode, difficulty = Difficulty.VERY_EASY, sudokuId = sudokuId, completed = true)
         return solved.copy(board = solved.board.with(0, Cell(solved.board[0].solution)))
     }
 
@@ -184,6 +187,42 @@ class SudokuActivityCompletionTest {
             activity.viewModel.playGamesSync.value shouldBe null
         }
     }
+
+    private fun winOnTheZoomedBoard(
+        animationsEnabled: Boolean,
+        block: (SudokuActivity) -> Unit,
+    ) {
+        val sudokuId = SudokuId.generate()
+        fakeSudokusRepository.store(almostSolvedSudoku(sudokuId, size = SudokuSize.SIXTEEN))
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        val intent = Intent(context, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudokuId.value)
+        ActivityScenario.launch<SudokuActivity>(intent).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.userSettings.animationsEnabled = animationsEnabled
+                activity.pinchBoardOpen()
+                activity.tapCell(0)
+                activity.tapDigit(1)
+                activity.sudoku.completed.shouldBeTrue()
+                block(activity)
+            }
+        }
+    }
+
+    @Test
+    fun `the win animation runs on the full board`() =
+        winOnTheZoomedBoard(animationsEnabled = true) { activity ->
+            activity.binding.board.isAnimating
+                .shouldBeTrue()
+            activity.binding.board.zoom shouldBe BoardZoom()
+        }
+
+    @Test
+    fun `a win without animations shows the full board`() =
+        winOnTheZoomedBoard(animationsEnabled = false) { activity ->
+            activity.binding.board.isAnimating
+                .shouldBeFalse()
+            activity.binding.board.zoom shouldBe BoardZoom()
+        }
 
     @Test
     fun `clicking new game on a completed normal sudoku's dialog starts a fresh one`() {
