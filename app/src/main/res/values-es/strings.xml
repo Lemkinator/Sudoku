@@ -287,7 +287,7 @@
     <string name="continue_game">Continuar (%1$s, %2$s)</string>
 
     <string name="daily_sudoku">Sudoku diario</string>
-    <string name="daily_sudoku_info_message" formatted="false">Los sudokus diarios se generan para cada usuario con dificultades aleatorias según las siguientes probabilidades: \n\nMuy Fácil: 30\% \nFácil: 40\% \nMedio: 20\% \nDifícil: 10\% \nExperto: 0\%</string>
+    <string name="daily_sudoku_info_message" formatted="false">En la misma fecha, todos reciben el mismo sudoku diario. La dificultad es aleatoria, con estas probabilidades: \n\nMuy Fácil: 30\% \nFácil: 40\% \nMedio: 20\% \nDifícil: 10\% \nExperto: 0\%</string>
     <string name="show_only_completed_sudokus">Mostrar solo sudokus completados</string>
     <string name="show_all_sudokus">Mostrar todos los sudokus</string>
     <string name="level">Nivel</string>
