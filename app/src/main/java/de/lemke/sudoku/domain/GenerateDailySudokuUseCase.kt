@@ -54,14 +54,15 @@ class GenerateDailySudokuUseCase @Inject constructor(
                     Difficulty.HARD,
                 ).random()
             val now = LocalDateTime.now(clock)
-            val puzzle = generateFields(size, randomDifficulty)
+            val mode = GameMode.Daily(date)
+            val puzzle = generateFields(size, randomDifficulty, mode)
             return@withContext Sudoku(
                 info =
                     GameInfo(
                         id = SudokuId.generate(),
                         size = size,
                         difficulty = puzzle.difficulty,
-                        mode = GameMode.Daily(date),
+                        mode = mode,
                         created = now,
                         updated = now,
                     ),

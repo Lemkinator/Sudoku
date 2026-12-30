@@ -40,11 +40,11 @@ class GenerateSudokuUseCaseTest : ShouldSpec(
             sudoku.info.difficulty shouldBe HARD
             sudoku.info.mode shouldBe GameMode.Normal
             sudoku.board.cells shouldHaveSize 81
-            sudoku.board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, HARD).board
+            sudoku.board shouldBe EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, HARD, GameMode.Normal).board
         }
 
         should("store the difficulty of the puzzle, not the wanted one") {
-            val medium = PuzzleGenerator { size, _ -> TestPuzzleGenerator().generate(size, MEDIUM) }
+            val medium = PuzzleGenerator { size, _, mode -> TestPuzzleGenerator().generate(size, MEDIUM, mode) }
             val wantingExpert = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, medium), dispatcher)
 
             wantingExpert(SudokuSize.NINE, EXPERT).info.difficulty shouldBe MEDIUM

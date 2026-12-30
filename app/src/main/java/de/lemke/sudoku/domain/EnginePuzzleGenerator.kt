@@ -18,6 +18,7 @@ package de.lemke.sudoku.domain
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.engine.LEVELS_16X16
 import de.lemke.sudoku.engine.LEVELS_4X4
@@ -39,6 +40,7 @@ class EnginePuzzleGenerator internal constructor(
     override suspend fun generate(
         size: SudokuSize,
         difficulty: Difficulty,
+        mode: GameMode,
     ): Puzzle {
         val context = currentCoroutineContext()
         val rules = Rules.boxes(size.blockSize, size.blockSize)

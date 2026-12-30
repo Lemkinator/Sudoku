@@ -113,8 +113,8 @@ class TabSudokuViewModelNewGameFailureTest {
         var failing = true
         val failingViewModel =
             newViewModel(
-                PuzzleGenerator { size, difficulty ->
-                    if (failing) error("no board") else TestPuzzleGenerator().generate(size, difficulty)
+                PuzzleGenerator { size, difficulty, mode ->
+                    if (failing) error("no board") else TestPuzzleGenerator().generate(size, difficulty, mode)
                 },
             )
 
