@@ -157,12 +157,7 @@ private fun StatisticsFigureBinding.render(
     suffix.isVisible = of != null
 }
 
-internal fun StatisticsItemDifficultyBinding.render(
-    card: StatisticsCard.Difficulties,
-    compact: Boolean,
-) {
-    val context = root.context
-    val solved = card.solved.values.sumOf { it.part }
+internal fun StatisticsItemDifficultyBinding.fit(compact: Boolean) {
     content.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     legend.updateLayoutParams<LinearLayout.LayoutParams> {
         width = if (compact) MATCH_PARENT else 0
@@ -170,6 +165,11 @@ internal fun StatisticsItemDifficultyBinding.render(
         marginStart = if (compact) 0 else root.dp(LEGEND_GAP_DP)
         topMargin = if (compact) root.dp(LEGEND_TOP_DP) else 0
     }
+}
+
+internal fun StatisticsItemDifficultyBinding.render(card: StatisticsCard.Difficulties) {
+    val context = root.context
+    val solved = card.solved.values.sumOf { it.part }
     ring.slices = Difficulty.entries.map { RingSlice(card.solved.getValue(it).part, context.getColor(it.colorRes)) }
     ring.whole = solved
     total.text = formatCount(solved)
@@ -210,12 +210,10 @@ private fun LinearLayout.arrangePair(
     }
 }
 
-internal fun StatisticsItemTimeWinBinding.render(
-    card: StatisticsCard.TimeAndWinRate,
-    compact: Boolean,
-) {
+internal fun StatisticsItemTimeWinBinding.fit(compact: Boolean) = pair.arrangePair(first.root, second.root, compact)
+
+internal fun StatisticsItemTimeWinBinding.render(card: StatisticsCard.TimeAndWinRate) {
     val context = root.context
-    pair.arrangePair(first.root, second.root, compact)
     first.title.setText(R.string.time_played)
     first.sub.isVisible = card.firstGame != null
     first.sub.text = card.firstGame?.let { context.getString(R.string.since_month, it.monthAndYear) }
@@ -229,19 +227,21 @@ internal fun StatisticsItemTimeWinBinding.render(
     second.bar.fill = ShareFill(card.wins.percent, ALL_PERCENT)
 }
 
-internal fun StatisticsItemActivityBinding.render(
-    card: StatisticsCard.Activity,
-    listener: StatisticsListener,
-    compact: Boolean,
-) {
-    val context = root.context
-    tabs.bindSwitch(ActivityPeriod.entries, card.period, listener::onPeriodSelected)
+internal fun StatisticsItemActivityBinding.fit(compact: Boolean) {
     header.orientation = if (compact) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
     header.gravity = if (compact) Gravity.END else Gravity.CENTER_VERTICAL
     totals.updateLayoutParams<LinearLayout.LayoutParams> {
         width = if (compact) MATCH_PARENT else 0
         weight = if (compact) 0f else 1f
     }
+}
+
+internal fun StatisticsItemActivityBinding.render(
+    card: StatisticsCard.Activity,
+    listener: StatisticsListener,
+) {
+    val context = root.context
+    tabs.bindSwitch(ActivityPeriod.entries, card.period, listener::onPeriodSelected)
     label.setText(
         when {
             !card.isCurrent -> R.string.solved_title
@@ -321,10 +321,11 @@ private fun Context.comparisonText(
     }
 }
 
+internal fun StatisticsItemTimesBinding.fit(showsTrend: Boolean) = table.setColumnCollapsed(TREND_COLUMN, !showsTrend)
+
 internal fun StatisticsItemTimesBinding.render(
     card: StatisticsCard.Times,
     listener: StatisticsListener,
-    showsTrend: Boolean,
 ) {
     val context = root.context
     tabs.bindSwitch(SudokuSize.entries, card.size, listener::onSizeSelected)
@@ -332,7 +333,6 @@ internal fun StatisticsItemTimesBinding.render(
     sentence.text = context.getString(R.string.times_empty, card.size.getLocalString(context.resources))
     table.isVisible = card.times.isNotEmpty()
     table.removeViews(1, table.childCount - 1)
-    table.setColumnCollapsed(TREND_COLUMN, !showsTrend)
     Difficulty.entries.forEach { difficulty ->
         val row = StatisticsRowTimeBinding.inflate(root.inflater, table, false)
         table.addView(row.root)
@@ -447,13 +447,11 @@ internal fun StatisticsItemEffortBinding.render(
     chart.chart = root.context.effortChart(card.effort, values)
 }
 
-internal fun StatisticsItemPerfectStreakBinding.render(
-    card: StatisticsCard.PerfectAndStreak,
-    compact: Boolean,
-) {
+internal fun StatisticsItemPerfectStreakBinding.fit(compact: Boolean) = pair.arrangePair(first.root, second.root, compact)
+
+internal fun StatisticsItemPerfectStreakBinding.render(card: StatisticsCard.PerfectAndStreak) {
     val context = root.context
     val share = card.perfect.share
-    pair.arrangePair(first.root, second.root, compact)
     first.title.setText(R.string.perfect_games)
     first.sub.text = context.formatPlural(R.plurals.perfect_games_count, share.part)
     first.number.text = context.resources.formatPercent(share)
@@ -466,10 +464,17 @@ internal fun StatisticsItemPerfectStreakBinding.render(
     second.number.text = formatCount(card.streak.current)
 }
 
-internal fun StatisticsItemUsageBinding.render(
-    card: StatisticsCard.Assists,
-    compact: Boolean,
-) {
+private fun StatisticsItemUsageBinding.ringOf(assist: Assist): StatisticsUsageRingBinding =
+    when (assist) {
+        Assist.HINTS -> hints
+        Assist.NOTES -> notes
+        Assist.ERASER -> eraser
+        Assist.HIGHLIGHTING -> highlighting
+    }
+
+/** Puts the rings into one row, or into two in a narrow column. */
+internal fun StatisticsItemUsageBinding.fit(compact: Boolean) {
+    Assist.entries.map { ringOf(it).root }.forEach { (it.parent as ViewGroup).removeView(it) }
     rings.removeAllViews()
     Assist.entries.chunked(if (compact) COMPACT_RINGS_PER_ROW else RINGS_PER_ROW).forEachIndexed { rowIndex, assists ->
         val row = LinearLayout(root.context)
@@ -478,12 +483,13 @@ internal fun StatisticsItemUsageBinding.render(
         rings.addView(row, params)
         assists.forEachIndexed { index, assist ->
             if (index > 0) row.addView(Space(root.context), LinearLayout.LayoutParams(0, 0, 1f))
-            val ring = StatisticsUsageRingBinding.inflate(root.inflater, row, false)
-            row.addView(ring.root)
-            ring.render(assist, card.shares.getValue(assist))
+            row.addView(ringOf(assist).root)
         }
     }
 }
+
+internal fun StatisticsItemUsageBinding.render(card: StatisticsCard.Assists) =
+    Assist.entries.forEach { ringOf(it).render(it, card.shares.getValue(it)) }
 
 private fun StatisticsUsageRingBinding.render(
     assist: Assist,

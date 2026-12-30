@@ -50,6 +50,7 @@ import de.lemke.sudoku.ui.statistics.chart.GROW_MILLIS
 import de.lemke.sudoku.ui.statistics.chart.RingView
 import de.lemke.sudoku.ui.statistics.chart.ShareBarView
 import de.lemke.sudoku.ui.statistics.chart.ShareFill
+import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotBeEmpty
@@ -999,13 +1000,69 @@ class StatisticsPageTest {
             RuntimeEnvironment
                 .getApplication()
                 .resources.displayMetrics.density
-        val focused = host.view(DAILY, R.id.calendar)
-        focused.isFocusableInTouchMode = true
-        focused.requestFocus() shouldBe true
+        val tablet = host.root.width
+        val legendRow = (host.view(DIFFICULTIES, R.id.legend) as ViewGroup).getChildAt(0)
+        val ring = (host.view(ASSISTS, R.id.rings) as ViewGroup).allViews.filterIsInstance<RingView>().first()
 
-        host.layOut((412 * density).toInt())
+        listOf(host.view(DAILY, R.id.calendar), legendRow, ring).forEach { focused ->
+            focused.isFocusableInTouchMode = true
+            focused.requestFocus() shouldBe true
 
-        focused.isFocused shouldBe true
+            listOf((300 * density).toInt(), tablet).forEach { width ->
+                host.layOut(width)
+
+                host.root.findFocus() shouldBeSameInstanceAs focused
+            }
+        }
+    }
+
+    @Test
+    fun `renders no card again when the columns change`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val tablet = host.root.width
+        val texts = { host.page.cardViews.flatMap { card -> card.allViews.filterIsInstance<TextView>() } }
+        host.page.cardViews.size shouldBe 11
+        texts().forEach { it.text = "kept" }
+
+        val widths = listOf((412 * density).toInt(), (300 * density).toInt(), tablet)
+        val arrangements =
+            widths.map { width ->
+                host.layOut(width)
+                texts().map { it.text.toString() }.distinct() shouldBe listOf("kept")
+                host.secondColumnShown to host.page.columnWidth
+            }
+
+        arrangements shouldBe listOf(false to ColumnWidth.WIDE, false to ColumnWidth.TIGHT, true to ColumnWidth.WIDE)
+    }
+
+    /** All cards in their columns, as they draw now. */
+    private fun StatisticsPageHost.picture(): Bitmap {
+        val columns = root.getChildAt(0)
+        return Bitmap.createBitmap(columns.width, columns.height, Bitmap.Config.ARGB_8888).also { columns.draw(Canvas(it)) }
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `looks after each change of the width like a page built at that width`() {
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val resized = host()
+
+        listOf(300, 960, 600, 412, 330, 960).forEach { dp ->
+            val width = (dp * density).toInt()
+            resized.root.updateLayoutParams { this.width = width }
+            idle()
+            val built = StatisticsPageHost(pageWidth = width).also { it.show(mockupStatistics) }
+
+            resized.columns() shouldBe built.columns()
+            withClue("$dp dp") { resized.picture().sameAs(built.picture()) shouldBe true }
+        }
     }
 
     @Test

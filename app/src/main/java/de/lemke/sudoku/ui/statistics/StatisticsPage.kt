@@ -163,8 +163,9 @@ internal class StatisticsPage(
         val kept = place
         // Moving a card takes the focus from its views.
         val focused = page.findFocus()
+        val previousWidth = columnWidth
         if (arrange()) {
-            cardViews.indices.forEach(::render)
+            if (columnWidth != previousWidth) cardViews.indices.forEach(::fit)
             deal()
             // The card at the edge can only keep its place among all the cards.
             while (cardViews.size < cards.size) addCard()
@@ -224,6 +225,7 @@ internal class StatisticsPage(
         view.allViews.filter { it.id == R.id.title }.forEach { ViewCompat.setAccessibilityHeading(it, true) }
         cardViews += view
         render(position)
+        fit(position)
         place(view)
     }
 
@@ -273,24 +275,50 @@ internal class StatisticsPage(
         }
     }
 
-    private fun render(position: Int) {
+    /** Arranges the parts of the card at [position] for [columnWidth]. */
+    private fun fit(position: Int) {
         val view = cardViews[position]
         val compact = columnWidth != ColumnWidth.WIDE
+        when (cards[position]) {
+            is StatisticsCard.Difficulties -> StatisticsItemDifficultyBinding.bind(view).fit(compact)
+
+            is StatisticsCard.TimeAndWinRate -> StatisticsItemTimeWinBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Activity -> StatisticsItemActivityBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Times -> StatisticsItemTimesBinding.bind(view).fit(showsTrend = columnWidth != ColumnWidth.TIGHT)
+
+            is StatisticsCard.PerfectAndStreak -> StatisticsItemPerfectStreakBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Assists -> StatisticsItemUsageBinding.bind(view).fit(compact)
+
+            is StatisticsCard.Daily,
+            is StatisticsCard.PlayTimes,
+            is StatisticsCard.Efforts,
+            is StatisticsCard.Started,
+            is StatisticsCard.BestOnes,
+            -> Unit
+        }
+    }
+
+    /** Shows the values of the card at [position]. */
+    private fun render(position: Int) {
+        val view = cardViews[position]
         when (val card = cards[position]) {
             is StatisticsCard.Difficulties -> {
-                StatisticsItemDifficultyBinding.bind(view).render(card, compact)
+                StatisticsItemDifficultyBinding.bind(view).render(card)
             }
 
             is StatisticsCard.TimeAndWinRate -> {
-                StatisticsItemTimeWinBinding.bind(view).render(card, compact)
+                StatisticsItemTimeWinBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Activity -> {
-                StatisticsItemActivityBinding.bind(view).render(card, listener, compact)
+                StatisticsItemActivityBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.Times -> {
-                StatisticsItemTimesBinding.bind(view).render(card, listener, showsTrend = columnWidth != ColumnWidth.TIGHT)
+                StatisticsItemTimesBinding.bind(view).render(card, listener)
             }
 
             is StatisticsCard.Daily -> {
@@ -306,11 +334,11 @@ internal class StatisticsPage(
             }
 
             is StatisticsCard.PerfectAndStreak -> {
-                StatisticsItemPerfectStreakBinding.bind(view).render(card, compact)
+                StatisticsItemPerfectStreakBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Assists -> {
-                StatisticsItemUsageBinding.bind(view).render(card, compact)
+                StatisticsItemUsageBinding.bind(view).render(card)
             }
 
             is StatisticsCard.Started -> {
