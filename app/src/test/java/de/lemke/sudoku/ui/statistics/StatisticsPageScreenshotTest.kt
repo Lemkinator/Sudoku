@@ -29,7 +29,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private const val PHONE = "w412dp-h3000dp-xhdpi"
+private const val PHONE = "w412dp-h4000dp-xhdpi"
 private const val TABLET = "w960dp-h2400dp-xhdpi"
 private const val NARROW_PAGE_DP = 600f
 private const val SNUG_PAGE_DP = 772f
@@ -56,7 +56,7 @@ class StatisticsPageScreenshotTest {
     fun pageDark() = capture("statistics_page_dark.png")
 
     @Test
-    @Config(qualifiers = "+de-h5000dp")
+    @Config(qualifiers = "+de-h8000dp")
     fun pageLargeFont() {
         RuntimeEnvironment.setFontScale(2f)
         capture("statistics_page_large_font.png")
@@ -87,7 +87,7 @@ class StatisticsPageScreenshotTest {
     }
 
     @Test
-    @Config(qualifiers = "w360dp-h3200dp-xhdpi")
+    @Config(qualifiers = "w360dp-h4500dp-xhdpi")
     fun pagePhoneOverNewYear() =
         capture(
             "statistics_page_phone.png",
