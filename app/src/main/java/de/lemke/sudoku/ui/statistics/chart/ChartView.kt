@@ -68,23 +68,32 @@ sealed class ChartView(
     }
 
     /**
-     * Keeps the chart empty until a third of it shows, then calls [onStart] and grows it. With system animations off it shows its values.
+     * Keeps the chart empty until a third of it shows, then calls [onShown] and grows it, or shows its values at once if [animates] says no
+     * by then. With system animations off it shows its values.
      */
-    fun growWhenShown(onStart: () -> Unit) {
+    fun growWhenShown(
+        animates: () -> Boolean,
+        onShown: () -> Unit,
+    ) {
         if (!ValueAnimator.areAnimatorsEnabled()) return
         stopWaiting()
         val check =
             ViewTreeObserver.OnPreDrawListener {
                 if (isShownEnough()) {
                     stopWaiting()
-                    onStart()
-                    grow()
+                    onShown()
+                    if (animates()) grow() else showValues()
                 }
                 true
             }
         growthCheck = check
         if (isAttachedToWindow) viewTreeObserver.addOnPreDrawListener(check)
         progress = 0f
+        invalidate()
+    }
+
+    private fun showValues() {
+        progress = 1f
         invalidate()
     }
 

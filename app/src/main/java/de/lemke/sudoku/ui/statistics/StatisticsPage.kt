@@ -77,7 +77,7 @@ private class Place(
 
 /**
  * The cards of the statistics page in one column, or in two if the page is wide enough. A chart grows when it first shows, unless it is in
- * [grownCharts], which takes each one as it starts.
+ * [grownCharts], which takes each one as it first shows.
  */
 internal class StatisticsPage(
     private val binding: StatisticsPageBinding,
@@ -255,7 +255,7 @@ internal class StatisticsPage(
         if (!animationsEnabled()) return
         cardViews[position].allViews.filterIsInstance<ChartView>().forEachIndexed { index, chart ->
             val id = ChartId(position, index)
-            if (id !in grownCharts) chart.growWhenShown { grownCharts += id }
+            if (id !in grownCharts) chart.growWhenShown(animationsEnabled) { grownCharts += id }
         }
     }
 

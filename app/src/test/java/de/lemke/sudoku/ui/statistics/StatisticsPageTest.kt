@@ -1364,6 +1364,20 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `shows a waiting chart without growth when animations were turned off before it shows`() {
+        val host = shortPage()
+
+        host.animations = false
+        host.pageHeight = FILLING_PAGE_HEIGHT
+        frames(1)
+        val shownAtOnce = host.barPixels()
+        finishAnimations()
+
+        shownAtOnce shouldBeGreaterThan 0
+        host.barPixels() shouldBe shownAtOnce
+    }
+
+    @Test
     fun `shows the final state at once while system animations are off`() {
         val application = RuntimeEnvironment.getApplication()
         Settings.Global.putFloat(application.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
