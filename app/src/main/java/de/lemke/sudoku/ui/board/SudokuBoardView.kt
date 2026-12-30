@@ -25,6 +25,7 @@ import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Picture
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
@@ -37,6 +38,7 @@ import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
 import android.view.animation.AccelerateDecelerateInterpolator
+import androidx.core.graphics.record
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withScale
@@ -89,6 +91,7 @@ class SudokuBoardView @JvmOverloads constructor(
     private var cellPeaks = FloatArray(0)
     private var valueSizes = FloatArray(0)
     private var noteLayouts: Array<NoteLayout?> = emptyArray()
+    private var restingCells: Picture? = null
 
     private val colors = BoardColors(context)
 
@@ -167,6 +170,7 @@ class SudokuBoardView @JvmOverloads constructor(
             if (previous == null || value == null || previous.board.size != value.board.size) rebuildGeometry()
             if (previous?.board != value?.board) rebuildCellLayouts()
             if (previous?.selected != value?.selected) rebuildRing()
+            restingCells = null
             invalidate()
             accessibilityHelper.onRenderChanged(previous, value)
         }
@@ -222,6 +226,7 @@ class SudokuBoardView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         rebuildGeometry()
         rebuildCellLayouts()
+        restingCells = null
         invalidateOutline()
     }
 
@@ -255,7 +260,7 @@ class SudokuBoardView @JvmOverloads constructor(
             drawPath(boardPath, fillPaint)
             withTranslation(zoom.offsetX, zoom.offsetY) {
                 scale(zoom.scale, zoom.scale)
-                drawCells(this, geometry, render)
+                if (isAnimating) drawCells(this, geometry, render) else drawPicture(restingCells ?: recordCells(geometry, render))
             }
         }
         borderPaint.color = colors.line
@@ -382,6 +387,16 @@ class SudokuBoardView @JvmOverloads constructor(
                 }
             }
     }
+
+    private fun recordCells(
+        geometry: BoardGeometry,
+        render: BoardRender,
+    ): Picture =
+        Picture().also { picture ->
+            val side = geometry.metrics.side.toInt()
+            picture.record(side, side) { drawCells(this, geometry, render) }
+            restingCells = picture
+        }
 
     private fun drawCells(
         canvas: Canvas,

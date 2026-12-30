@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Picture
 import android.os.Looper
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
@@ -41,6 +42,7 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -81,9 +83,12 @@ class SudokuBoardViewTest {
         layout()
     }
 
-    private fun layout(target: SudokuBoardView = view) {
-        target.measure(MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY))
-        target.layout(0, 0, SIDE, SIDE)
+    private fun layout(
+        target: SudokuBoardView = view,
+        side: Int = SIDE,
+    ) {
+        target.measure(MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY))
+        target.layout(0, 0, side, side)
     }
 
     private fun touch(
@@ -118,10 +123,13 @@ class SudokuBoardViewTest {
     private fun draw(target: SudokuBoardView = view): Bitmap =
         Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).also { target.draw(Canvas(it)) }
 
-    private fun drawFresh(render: BoardRender): Bitmap {
+    private fun drawFresh(
+        render: BoardRender,
+        side: Int = SIDE,
+    ): Bitmap {
         val fresh = SudokuBoardView(context)
         fresh.render = render
-        layout(fresh)
+        layout(fresh, side)
         return draw(fresh)
     }
 
@@ -347,6 +355,41 @@ class SudokuBoardViewTest {
         draw().sameAs(drawFresh(first)).shouldBeTrue()
         view.render = second
         draw().sameAs(drawFresh(second)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a new view size draws like a fresh view of that size`() {
+        val render = BoardRender(testSudoku(SudokuSize.SIXTEEN).board, selected = 40)
+        view.render = render
+        draw()
+
+        layout(side = 800)
+
+        draw().sameAs(drawFresh(render, side = 800)).shouldBeTrue()
+    }
+
+    @Test
+    fun `zooming replays the recorded cells until the board changes`() {
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val pictures = mutableSetOf<Picture>()
+        val canvas =
+            object : Canvas(Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)) {
+                override fun drawPicture(picture: Picture) {
+                    pictures += picture
+                    super.drawPicture(picture)
+                }
+            }
+        view.render = BoardRender(board)
+        view.draw(canvas)
+
+        TouchSender(view).pinchOpen()
+        view.zoom shouldNotBe BoardZoom()
+        view.draw(canvas)
+        pictures shouldHaveSize 1
+
+        view.render = BoardRender(board, selected = 40)
+        view.draw(canvas)
+        pictures shouldHaveSize 2
     }
 
     @Test
