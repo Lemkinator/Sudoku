@@ -38,14 +38,25 @@ internal fun Context.stackAboveMain(target: Intent): TaskStackBuilder =
 
 /** Closes every other task of this app: a share opens its own task, and a game left open elsewhere would save its old state. */
 internal fun Activity.finishOtherTasks() {
-    getSystemService(ActivityManager::class.java).appTasks.forEach { task ->
-        try {
-            if (task.id != taskId) task.finishAndRemoveTask()
-        } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "The task closed on its own meanwhile:", e)
-        }
-    }
+    appTasks.forEach { task -> unlessClosed { if (task.id != taskId) task.finishAndRemoveTask() } }
 }
+
+/** The task of this activity, or null if the activity runs in the task of another app. */
+internal fun Activity.ownTask(): AppTask? = appTasks.firstOrNull { task -> unlessClosed { task.id } == taskId }
+
+/** Closes the task with every screen in it; null if it is closed already. */
+internal fun AppTask.finishAndRemove(): Unit? = unlessClosed { finishAndRemoveTask() }
+
+private val Activity.appTasks: List<AppTask> get() = getSystemService(ActivityManager::class.java).appTasks
+
+/** The result of [action] on a task, or null if the task closed on its own meanwhile. */
+private inline fun <T> unlessClosed(action: () -> T): T? =
+    try {
+        action()
+    } catch (e: IllegalArgumentException) {
+        Log.w(TAG, "The task closed on its own meanwhile:", e)
+        null
+    }
 
 // Its replacement `taskInfo.taskId` needs API 29.
 @Suppress("DEPRECATION")

@@ -86,4 +86,11 @@ class TaskStacksTest {
 
         shadowOf(open).isFinishedAndRemoved shouldBe true
     }
+
+    @Test
+    fun `closing a task that closed on its own meanwhile reports null`() {
+        val gone = mockk<AppTask> { every { finishAndRemoveTask() } throws IllegalArgumentException("Unable to find task ID 5") }
+
+        gone.finishAndRemove() shouldBe null
+    }
 }

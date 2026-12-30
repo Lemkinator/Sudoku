@@ -67,7 +67,9 @@ import de.lemke.sudoku.ui.utils.PlayGamesIntentProvider
 import de.lemke.sudoku.ui.utils.PlayGamesScreen
 import de.lemke.sudoku.ui.utils.PlayGamesScreenLaunch
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
+import de.lemke.sudoku.ui.utils.finishAndRemove
 import de.lemke.sudoku.ui.utils.finishOtherTasks
+import de.lemke.sudoku.ui.utils.ownTask
 import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
 import de.lemke.sudoku.ui.utils.stackAboveMain
 import dev.oneuiproject.oneui.dialog.ProgressDialog
@@ -186,10 +188,11 @@ class MainActivity : AppCompatActivity() {
     private fun openAboveMain(target: Intent): Boolean {
         // Before the start, which can land in one of the other tasks.
         finishOtherTasks()
+        val ownTask = ownTask()
         val intents = stackAboveMain(target).intents
         // A reused task keeps the intent it was created with, here the shared file, and the app icon would stack a second MainActivity.
         intents.first().addFlags(FLAG_ACTIVITY_MULTIPLE_TASK)
-        return singleLaunchActivities(intents).also { if (it) finishAndRemoveTask() }
+        return singleLaunchActivities(intents).also { if (it) ownTask?.finishAndRemove() ?: finish() }
     }
 
     private fun initDrawer() {

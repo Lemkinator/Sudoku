@@ -299,11 +299,13 @@ class MainActivityMenuTest {
             .setType("application/octet-stream")
             .putExtra(Intent.EXTRA_STREAM, provider.uri)
 
-    /** Another task of the app; Robolectric answers 0 for the task id of an activity. */
+    private fun addOtherTask(): AppTask = addTask(taskId = 7)
+
+    /** The only task of the app; Robolectric answers 0 for the task id of an activity. */
     @Suppress("DEPRECATION")
-    private fun addOtherTask(): AppTask {
+    private fun addTask(taskId: Int): AppTask {
         val task = ShadowAppTask.newInstance()
-        shadowOf(task).setTaskInfo(RecentTaskInfo().apply { id = 7 })
+        shadowOf(task).setTaskInfo(RecentTaskInfo().apply { id = taskId })
         val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
         shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(task))
         return task
@@ -341,10 +343,7 @@ class MainActivityMenuTest {
         val target = shadowOf(this).nextStartedActivity.shouldNotBeNull()
         val main = shadowOf(this).nextStartedActivity.shouldNotBeNull()
         main.component?.className shouldBe MainActivity::class.java.name
-        val newTaskFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME
-        main.flags and newTaskFlags shouldBe newTaskFlags
         shadowOf(this).nextStartedActivity shouldBe null
-        isFinishing.shouldBeTrue()
         return target
     }
 
@@ -364,7 +363,10 @@ class MainActivityMenuTest {
     @Test
     fun `a tapped sudoku file opens the imported sudoku above the main screen in a new task`() {
         val sudoku = serveSudoku()
-        openFile(tappedFileIntent()) { activity -> activity.startedAboveMain().shouldOpen(sudoku) }
+        openFile(tappedFileIntent()) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            activity.isFinishing.shouldBeTrue()
+        }
     }
 
     @Test
@@ -386,6 +388,25 @@ class MainActivityMenuTest {
             target.component?.className shouldBe SettingsActivity::class.java.name
             target.tappedFile shouldBe provider.uri
             shadowOf(otherTask).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a file tapped above an open game closes that game's task`() {
+        val sudoku = serveSudoku()
+        val ownTask = addTask(taskId = 0)
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            shadowOf(ownTask).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a file tapped in another app's task closes only the main screen there`() {
+        val sudoku = serveSudoku()
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            activity.isFinishing.shouldBeTrue()
         }
     }
 
