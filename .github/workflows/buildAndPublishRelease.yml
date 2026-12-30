@@ -120,14 +120,6 @@ jobs:
         if: steps.version_info.outputs.changed == 'true'
         run: python3 .github/scripts/check_release_artifact.py manifest "$RELEASE_APK"
 
-      - name: Create GitHub Release
-        if: steps.version_info.outputs.changed == 'true'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version_info.outputs.version_name }}
-          files: ${{ env.RELEASE_APK }}
-          generate_release_notes: true
-
       - name: Prepare Play Store release
         if: steps.version_info.outputs.changed == 'true'
         env: *signing_env
@@ -136,6 +128,18 @@ jobs:
           mkdir -p app/build/outputs/whatsNew
           echo "Automated Upload" > app/build/outputs/whatsNew/whatsnew-en-US
           echo "Automatischer Upload" > app/build/outputs/whatsNew/whatsnew-de-DE
+
+      - name: Check bundle signature
+        if: steps.version_info.outputs.changed == 'true'
+        run: python3 .github/scripts/check_release_artifact.py bundle-certificate app/build/outputs/bundle/release/app-release.aab "$RELEASE_CERT_SHA256"
+
+      - name: Create GitHub Release
+        if: steps.version_info.outputs.changed == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version_info.outputs.version_name }}
+          files: ${{ env.RELEASE_APK }}
+          generate_release_notes: true
 
       - name: Publish to Play Store
         if: steps.version_info.outputs.changed == 'true'
