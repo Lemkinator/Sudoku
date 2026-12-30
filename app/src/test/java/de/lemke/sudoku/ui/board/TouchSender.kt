@@ -93,6 +93,12 @@ class TouchSender(private val view: View) {
         send(MotionEvent.ACTION_MOVE, centerY, centerX - 500f, centerX + 500f)
     }
 
+    fun moveTwoFingers(
+        firstX: Float,
+        secondX: Float,
+        y: Float,
+    ) = send(MotionEvent.ACTION_MOVE, y, firstX, secondX)
+
     fun liftSecondFinger(
         firstX: Float,
         secondX: Float,

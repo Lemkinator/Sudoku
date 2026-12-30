@@ -131,7 +131,7 @@ class SudokuBoardView @JvmOverloads constructor(
                     distanceX: Float,
                     distanceY: Float,
                 ): Boolean {
-                    changeZoom { side -> pannedBy(-distanceX, -distanceY, side) }
+                    if (!scaleGestureDetector.isInProgress) changeZoom { side -> pannedBy(-distanceX, -distanceY, side) }
                     return true
                 }
             },
@@ -140,12 +140,26 @@ class SudokuBoardView @JvmOverloads constructor(
             setOnDoubleTapListener(null)
         }
 
-    private val scaleGestureDetector =
+    private val scaleGestureDetector: ScaleGestureDetector =
         ScaleGestureDetector(
             context,
             object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                private var focusX = 0f
+                private var focusY = 0f
+
+                override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                    focusX = detector.focusX
+                    focusY = detector.focusY
+                    return true
+                }
+
                 override fun onScale(detector: ScaleGestureDetector): Boolean {
-                    changeZoom { side -> scaledBy(detector.scaleFactor, detector.focusX, detector.focusY, side) }
+                    changeZoom { side ->
+                        copy(offsetX = offsetX + detector.focusX - focusX, offsetY = offsetY + detector.focusY - focusY)
+                            .scaledBy(detector.scaleFactor, detector.focusX, detector.focusY, side)
+                    }
+                    focusX = detector.focusX
+                    focusY = detector.focusY
                     return true
                 }
             },
@@ -247,8 +261,10 @@ class SudokuBoardView @JvmOverloads constructor(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val size = geometry?.size
+        // The scale detector comes second, so the movement that starts a pinch still pans.
+        val handled = gestureDetector.onTouchEvent(event)
         if (size != null && size.isZoomable && !accessibilityManager.isTouchExplorationEnabled) scaleGestureDetector.onTouchEvent(event)
-        return gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+        return handled || super.onTouchEvent(event)
     }
 
     override fun onDraw(canvas: Canvas) {

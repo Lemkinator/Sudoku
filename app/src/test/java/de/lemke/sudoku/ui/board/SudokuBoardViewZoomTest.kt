@@ -133,6 +133,48 @@ class SudokuBoardViewZoomTest {
     }
 
     @Test
+    fun `a pinch with a moving midpoint keeps the held point between the fingers`() {
+        touch.spread()
+
+        touch.moveTwoFingers(firstX = -100f, secondX = 1100f, y = 500f)
+
+        zoomShouldBe(2.4f, -580f, -580f)
+    }
+
+    @Test
+    fun `a pinch from the full board keeps the held point between the moving fingers`() {
+        touch.twoFingersDown()
+        touch.moveTwoFingers(firstX = 200f, secondX = 700f, y = 450f)
+
+        touch.moveTwoFingers(firstX = 0f, secondX = 1000f, y = 500f)
+
+        zoomShouldBe(2f, -400f, -400f)
+    }
+
+    @Test
+    fun `a pinch at the edge keeps the held point as far as the board covers its frame`() {
+        touch.pinchOpen()
+        touch.drag(100f, 450f, dx = 700f)
+        zoomShouldBe(2f, 0f, -450f)
+        touch.twoFingersDown()
+        touch.moveTwoFingers(firstX = 100f, secondX = 800f, y = 450f)
+
+        touch.moveTwoFingers(firstX = -30f, secondX = 530f, y = 450f)
+
+        zoomShouldBe(1.6f, -110f, -270f)
+    }
+
+    @Test
+    fun `the movement that starts a pinch pans the board once`() {
+        touch.pinchOpen()
+        touch.twoFingersDown()
+
+        touch.moveTwoFingers(firstX = 250f, secondX = 750f, y = 500f)
+
+        zoomShouldBe(2f, -400f, -400f)
+    }
+
+    @Test
     fun `lifting one finger does not move the board and the other finger pans on`() {
         touch.spread()
 
