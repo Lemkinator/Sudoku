@@ -30,8 +30,8 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
 import java.time.Clock
 import java.time.LocalDateTime
@@ -79,20 +79,12 @@ class ImportSudokuUseCaseTest {
     private fun fileOf(sudoku: Sudoku): ByteArray = SudokuFileCodec.encode(sudoku, clock.zone)
 
     @Test
-    fun `returns null and never saves for a null uri`() =
-        runTest {
-            useCase(null).shouldBeNull()
-
-            sudokusRepository.saves.shouldBeEmpty()
-        }
-
-    @Test
     fun `imports a shared file, saves it and returns the sudoku`() =
         runTest {
             val sudoku = testSudoku(created = LocalDateTime.of(2026, 11, 3, 12, 0, 5))
             val uri = uriFor(fileOf(sudoku))
 
-            useCase(uri) shouldBe sudoku
+            useCase(uri) shouldBe SudokuImport.Imported(sudoku)
 
             sudokusRepository.saves shouldBe listOf(sudoku)
         }
@@ -107,7 +99,7 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.store(stored)
             val uri = uriFor(fileOf(shared))
 
-            useCase(uri) shouldBe stored
+            useCase(uri) shouldBe SudokuImport.Imported(stored)
 
             sudokusRepository.saves.shouldBeEmpty()
         }
@@ -118,7 +110,7 @@ class ImportSudokuUseCaseTest {
             val solved = testSudoku(created = LocalDateTime.of(2026, 11, 3, 12, 0, 5), completed = true)
             val uri = uriFor(fileOf(solved))
 
-            useCase(uri) shouldBe solved.copy(info = solved.info.copy(source = GameSource.IMPORTED))
+            useCase(uri) shouldBe SudokuImport.Imported(solved.copy(info = solved.info.copy(source = GameSource.IMPORTED)))
 
             sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.IMPORTED)
         }
@@ -132,7 +124,7 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.store(stored)
             val uri = uriFor(fileOf(testSudoku(sudokuId = storedId, created = created, completed = true)))
 
-            useCase(uri) shouldBe stored
+            useCase(uri) shouldBe SudokuImport.Imported(stored)
 
             sudokusRepository.saves.shouldBeEmpty()
         }
@@ -145,7 +137,9 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.storeUnreadable(testSudoku(sudokuId = replacedId, created = created, completed = true))
             val uri = uriFor(fileOf(testSudoku(sudokuId = replacedId, created = created, completed = true)))
 
-            useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.OWN
+            useCase(uri)
+                .shouldBeInstanceOf<SudokuImport.Imported>()
+                .sudoku.info.source shouldBe GameSource.OWN
 
             sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.OWN)
         }
@@ -158,7 +152,9 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.storeUnreadable(testSudoku(sudokuId = replacedId, created = created))
             val uri = uriFor(fileOf(testSudoku(sudokuId = replacedId, created = created, completed = true)))
 
-            useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.IMPORTED
+            useCase(uri)
+                .shouldBeInstanceOf<SudokuImport.Imported>()
+                .sudoku.info.source shouldBe GameSource.IMPORTED
 
             sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.IMPORTED)
         }
@@ -172,7 +168,7 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.store(stored)
             val uri = uriFor(fileOf(testSudoku(sudokuId = storedId, created = created, completed = true)))
 
-            useCase(uri) shouldBe stored
+            useCase(uri) shouldBe SudokuImport.Imported(stored)
 
             sudokusRepository.saves.shouldBeEmpty()
         }
@@ -187,7 +183,7 @@ class ImportSudokuUseCaseTest {
             sudokusRepository.store(stored)
             val uri = uriFor(fileOf(won))
 
-            useCase(uri) shouldBe stored
+            useCase(uri) shouldBe SudokuImport.Imported(stored)
 
             sudokusRepository.saves.shouldBeEmpty()
         }
@@ -197,13 +193,15 @@ class ImportSudokuUseCaseTest {
         runTest {
             val uri = uriFor(fileOf(testSudoku()))
 
-            useCase(uri).shouldNotBeNull().info.source shouldBe GameSource.OWN
+            useCase(uri)
+                .shouldBeInstanceOf<SudokuImport.Imported>()
+                .sudoku.info.source shouldBe GameSource.OWN
 
             sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.OWN)
         }
 
     @Test
-    fun `returns null and never saves for a file in the former JSON format`() =
+    fun `returns NotASudoku and never saves for a file in the former JSON format`() =
         runTest {
             val uri =
                 uriFor(
@@ -213,52 +211,52 @@ class ImportSudokuUseCaseTest {
                     ).toByteArray(),
                 )
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.NotASudoku
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null and never saves for a file without a board`() =
+    fun `returns NotASudoku and never saves for a file without a board`() =
         runTest {
             val uri = uriFor(byteArrayOf(0x08, 0x01, 0x12, 0x03, 0x61, 0x62, 0x63))
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.NotASudoku
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null instead of throwing when the file cannot be opened`() =
+    fun `returns Failed instead of throwing when the file cannot be opened`() =
         runTest {
             val uri = Uri.fromFile(File(context.cacheDir, "does-not-exist-${System.nanoTime()}.sudoku"))
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.Failed
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null and never saves when the content is no sudoku file`() =
+    fun `returns NotASudoku and never saves when the content is no sudoku file`() =
         runTest {
             val uri = uriFor("{not json".toByteArray())
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.NotASudoku
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null when saving the imported sudoku fails in the database`() =
+    fun `returns Failed when saving the imported sudoku fails in the database`() =
         runTest {
             val uri = uriFor(fileOf(testSudoku()))
             sudokusRepository.saveFailure = SQLiteException("boom")
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.Failed
         }
 
     @Test
-    fun `returns null instead of crashing when the content provider throws an unexpected exception`() =
+    fun `returns Failed instead of crashing when the content provider throws an unexpected exception`() =
         runTest {
             val file = temporaryFolder.newFile("sudoku-import.sudoku").apply { writeBytes(fileOf(testSudoku())) }
             val provider = FakeDocumentProvider(file, "application/sudoku", true, UnsupportedOperationException("provider bug"))
@@ -266,13 +264,13 @@ class ImportSudokuUseCaseTest {
             ShadowContentResolver.registerProviderInternal("import.providerbug", provider)
             val uri = Uri.parse("content://import.providerbug/document/import")
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.Failed
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null and never saves when the content provider opens the uri without content`() =
+    fun `returns Failed and never saves when the content provider opens the uri without content`() =
         runTest {
             val file = temporaryFolder.newFile("sudoku-import.sudoku").apply { writeBytes(fileOf(testSudoku())) }
             val provider = FakeDocumentProvider(file, "application/sudoku", true, null, hasContent = false)
@@ -281,22 +279,22 @@ class ImportSudokuUseCaseTest {
             val uri = Uri.parse("content://import.nocontent/document/import")
             context.contentResolver.openInputStream(uri).shouldBeNull()
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.Failed
 
             sudokusRepository.saves.shouldBeEmpty()
         }
 
     @Test
-    fun `returns null for a CancellationException that does not cancel the caller`() =
+    fun `returns Failed for a CancellationException that does not cancel the caller`() =
         runTest {
             val uri = uriFor(fileOf(testSudoku()))
             sudokusRepository.saveFailure = CancellationException("timed out")
 
-            useCase(uri).shouldBeNull()
+            useCase(uri) shouldBe SudokuImport.Failed
         }
 
     @Test
-    fun `cancelling the caller during the save cancels the import instead of returning null`() =
+    fun `cancelling the caller during the save cancels the import instead of returning Failed`() =
         runTest {
             val uri = uriFor(fileOf(testSudoku()))
             val saveStarted = CompletableDeferred<Unit>()

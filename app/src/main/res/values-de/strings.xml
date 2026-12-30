@@ -290,7 +290,9 @@
     <string name="size_and_difficulty">%1$s | %2$s</string>
     <string name="next_level">Nächstes Level</string>
 
+    <string name="import_file">Importieren</string>
     <string name="error_import_failed">Sudoku konnte nicht importiert werden</string>
+    <string name="error_not_a_sudoku">Diese Datei ist kein Sudoku.</string>
     <string name="error_sudoku_not_found">Sudoku nicht gefunden…</string>
     <string name="error_loading_daily_sudokus_failed">Tägliche Sudokus konnten nicht geladen werden</string>
     <string name="error_loading_sudoku_level_failed">Sudoku-Level konnten nicht geladen werden</string>

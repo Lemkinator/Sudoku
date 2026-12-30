@@ -16,6 +16,9 @@
 
 package de.lemke.sudoku.ui
 
+import android.app.ActivityManager
+import android.app.ActivityManager.AppTask
+import android.app.ActivityManager.RecentTaskInfo
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.Lifecycle
@@ -28,6 +31,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.PausableDispatcher
+import de.lemke.commonutils.RecordingDocumentsProvider
 import de.lemke.commonutils.WhileResumed
 import de.lemke.commonutils.awaitMainLooperUntil
 import de.lemke.commonutils.bypassOobe
@@ -40,6 +44,7 @@ import de.lemke.commonutils.shouldBePopOverTo
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
@@ -51,12 +56,13 @@ import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import java.io.File
 import java.time.ZoneId
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -68,12 +74,15 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.fakes.RoboMenuItem
 import org.robolectric.shadows.ShadowActivity.IntentForResult
+import org.robolectric.shadows.ShadowAppTask
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.shadows.ShadowToast
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltAndroidTest
@@ -277,134 +286,272 @@ class MainActivityMenuTest {
 
     // region opened file import
 
-    @Test
-    fun `launching with an unresolvable import uri shows the import-failed toast`() {
+    private val provider by lazy { RecordingDocumentsProvider.create(ApplicationProvider.getApplicationContext()) }
+
+    private fun tappedFileIntent(file: Uri = provider.uri): Intent =
+        Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .setAction(Intent.ACTION_VIEW)
+            .setDataAndType(file, "application/octet-stream")
+
+    private fun sharedFileIntent(): Intent =
+        Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .setAction(Intent.ACTION_SEND)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, provider.uri)
+
+    private fun addOtherTask(): AppTask = addTask(taskId = 7)
+
+    /** The only task of the app; Robolectric answers 0 for the task id of an activity. */
+    @Suppress("DEPRECATION")
+    private fun addTask(taskId: Int): AppTask {
+        val task = ShadowAppTask.newInstance()
+        shadowOf(task).setTaskInfo(RecentTaskInfo().apply { id = taskId })
         val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-        val intent =
-            Intent(context, MainActivity::class.java)
-                .setData(Uri.parse("content://de.lemke.sudoku.nonexistent.provider/import"))
-        launch(intent) {
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(task))
+        return task
+    }
+
+    private fun serveSudoku(): Sudoku {
+        val sudoku = testSudoku(size = SudokuSize.FOUR, difficulty = Difficulty.VERY_EASY, completed = true)
+        provider.file.writeBytes(SudokuFileCodec.encode(sudoku, ZoneId.systemDefault()))
+        return sudoku
+    }
+
+    private fun serveBackupStart() = provider.file.writeBytes(byteArrayOf(0x50, 0x4B, 0x03, 0x04))
+
+    private fun serveForeignFile() = provider.file.writeBytes("JPEG".encodeToByteArray())
+
+    /** Runs without a scenario, which refuses `onActivity` once the activity finishes. */
+    private fun openFile(
+        intent: Intent,
+        isTaskRoot: Boolean = true,
+        block: (MainActivity) -> Unit,
+    ) {
+        val controller = Robolectric.buildActivity(MainActivity::class.java, intent)
+        shadowOf(controller.get()).setIsTaskRoot(isTaskRoot)
+        controller.setup()
+        try {
             idleMainLooper()
-            org.robolectric.shadows.ShadowToast
-                .getTextOfLatestToast() shouldBe context.getString(R.string.error_import_failed)
+            block(controller.get())
+        } finally {
+            controller.destroy()
         }
     }
 
-    private fun withImportFile(block: (file: File, sudoku: Sudoku) -> Unit) {
-        val sudoku = testSudoku(size = SudokuSize.FOUR, difficulty = Difficulty.VERY_EASY, completed = true)
-        val file = File.createTempFile("main-activity-import", ".sudoku")
-        file.writeBytes(SudokuFileCodec.encode(sudoku, ZoneId.systemDefault()))
-        try {
-            block(file, sudoku)
-        } finally {
-            file.delete()
-        }
+    /** The screen on top of the new task; the shadow hands out the last start first. */
+    private fun MainActivity.startedAboveMain(): Intent {
+        val target = shadowOf(this).nextStartedActivity.shouldNotBeNull()
+        val main = shadowOf(this).nextStartedActivity.shouldNotBeNull()
+        main.component?.className shouldBe MainActivity::class.java.name
+        shadowOf(this).nextStartedActivity shouldBe null
+        return target
+    }
+
+    private fun Intent.shouldOpen(sudoku: Sudoku) {
+        component?.className shouldBe SudokuActivity::class.java.name
+        getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+    }
+
+    private fun shouldShowOnce(text: String) {
+        ShadowToast.getTextOfLatestToast() shouldBe text
+        ShadowToast.shownToastCount() shouldBe 1
     }
 
     private fun ActivityScenario<MainActivity>.awaitImportFinished() =
         awaitMainLooperUntil { read { it.importedSudoku != ImportedSudoku.Importing } }
 
     @Test
-    fun `launching with a resolvable import uri opens the imported sudoku`() =
-        withImportFile { file, sudoku ->
-            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-            val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
-            launch(intent) { activity ->
-                idleMainLooper()
-                val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
-                started.shouldBePlainStart(SudokuActivity::class.java)
-                started.intent.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
+    fun `a tapped sudoku file opens the imported sudoku above the main screen in a new task`() {
+        val sudoku = serveSudoku()
+        openFile(tappedFileIntent()) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a tapped backup opens the settings with that file above the main screen in a new task`() {
+        serveBackupStart()
+        openFile(tappedFileIntent()) { activity ->
+            val target = activity.startedAboveMain()
+            target.component?.className shouldBe SettingsActivity::class.java.name
+            target.tappedFile shouldBe provider.uri
+        }
+    }
+
+    @Test
+    fun `a shared backup closes the other tasks and opens the settings with that file`() {
+        serveBackupStart()
+        val otherTask = addOtherTask()
+        openFile(sharedFileIntent()) { activity ->
+            val target = activity.startedAboveMain()
+            target.component?.className shouldBe SettingsActivity::class.java.name
+            target.tappedFile shouldBe provider.uri
+            shadowOf(otherTask).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a file tapped above an open game closes that game's task`() {
+        val sudoku = serveSudoku()
+        val ownTask = addTask(taskId = 0)
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            shadowOf(ownTask).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a file tapped in another app's task closes only the main screen there`() {
+        val sudoku = serveSudoku()
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `the other tasks close before the import screen starts`() {
+        serveBackupStart()
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        val startedWhenClosing = mutableListOf<Intent?>()
+        val otherTask =
+            mockk<AppTask> {
+                every { taskInfo } returns null
+                every { finishAndRemoveTask() } answers { startedWhenClosing += shadowOf(context).peekNextStartedActivity() }
             }
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(otherTask))
+
+        openFile(sharedFileIntent()) { activity ->
+            startedWhenClosing shouldBe listOf(null)
+            activity.startedAboveMain().component?.className shouldBe SettingsActivity::class.java.name
+        }
+    }
+
+    @Test
+    fun `a shared sudoku file opens the imported sudoku above the main screen`() {
+        val sudoku = serveSudoku()
+        openFile(sharedFileIntent()) { activity -> activity.startedAboveMain().shouldOpen(sudoku) }
+    }
+
+    @Test
+    fun `a foreign file shared into a task of its own shows the toast, closes that task and keeps the others`() {
+        serveForeignFile()
+        val otherTask = addOtherTask()
+        openFile(sharedFileIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)) { activity ->
+            shouldShowOnce("This file is not a Sudoku.")
+            shadowOf(activity).nextStartedActivity shouldBe null
+            activity.isFinishing.shouldBeTrue()
+            shadowOf(otherTask).isFinishedAndRemoved.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a foreign file shared without a task of its own keeps the main screen`() {
+        serveForeignFile()
+        openFile(sharedFileIntent()) { activity ->
+            shouldShowOnce("This file is not a Sudoku.")
+            activity.isFinishing.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `an unreadable tapped file shows the import-failed toast and starts nothing`() =
+        openFile(tappedFileIntent(Uri.parse("content://de.lemke.sudoku.nonexistent.provider/import"))) { activity ->
+            shouldShowOnce("Failed to import Sudoku")
+            shadowOf(activity).nextStartedActivity shouldBe null
         }
 
     @Test
-    fun `a recreated activity does not import the opened file again`() =
-        withImportFile { file, sudoku ->
-            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-            val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
-            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                idleMainLooper()
-                scenario.onActivity { activity ->
-                    shadowOf(activity).nextStartedActivity?.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
-                }
-                scenario.recreate()
-                idleMainLooper()
-                scenario.onActivity { activity ->
-                    shadowOf(activity).nextStartedActivity shouldBe null
-                    org.robolectric.shadows.ShadowToast
-                        .shownToastCount() shouldBe 0
-                }
-            }
+    fun `a foreign file tapped above another screen shows the toast and closes the main screen again`() {
+        serveForeignFile()
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            shouldShowOnce("This file is not a Sudoku.")
+            shadowOf(activity).nextStartedActivity shouldBe null
+            activity.isFinishing.shouldBeTrue()
         }
+    }
 
     @Test
-    fun `a relaunch from recents does not import the opened file again`() =
-        withImportFile { file, _ ->
-            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-            val intent =
-                Intent(context, MainActivity::class.java)
-                    .setData(Uri.fromFile(file))
-                    .addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
-            launch(intent) { activity ->
-                idleMainLooper()
-                shadowOf(activity).nextStartedActivity shouldBe null
-                org.robolectric.shadows.ShadowToast
-                    .shownToastCount() shouldBe 0
-            }
+    fun `a foreign file that opened the app keeps the main screen and is reported once`() {
+        serveForeignFile()
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            idleMainLooper()
+            shouldShowOnce("This file is not a Sudoku.")
+            scenario.onActivity { activity -> activity.isFinishing.shouldBeFalse() }
+
+            scenario.recreate()
+            idleMainLooper()
+
+            shouldShowOnce("This file is not a Sudoku.")
+            scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
         }
+    }
 
     @Test
-    fun `an import result while paused opens the sudoku on resume`() =
-        withImportFile { file, sudoku ->
-            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-            val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
-            pausableIoDispatcher.pause()
-            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                scenario.onActivity { activity -> activity.singleLaunchActivity(Intent(activity, SettingsActivity::class.java)) }
-                pausableIoDispatcher.resume()
-                scenario.awaitImportFinished()
-                scenario.onActivity { activity ->
-                    val shadowActivity = shadowOf(activity)
-                    shadowActivity.nextStartedActivity?.component?.className shouldBe SettingsActivity::class.java.name
-                    shadowActivity.nextStartedActivity shouldBe null
-                    activity.importedSudoku shouldBe ImportedSudoku.Imported(sudoku.info.id)
-                }
-                scenario.returnFromLaunchedScreen()
-                idleMainLooper()
-                scenario.onActivity { activity ->
-                    val shadowActivity = shadowOf(activity)
-                    shadowActivity.nextStartedActivity?.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
-                    shadowActivity.nextStartedActivity shouldBe null
-                    activity.importedSudoku shouldBe ImportedSudoku.Idle
-                }
-            }
+    fun `a file address is ignored`() {
+        serveSudoku()
+        openFile(tappedFileIntent(Uri.fromFile(provider.file))) { activity ->
+            shadowOf(activity).nextStartedActivity shouldBe null
+            ShadowToast.shownToastCount() shouldBe 0
         }
+    }
 
     @Test
-    fun `leaving and returning to the app during an import keeps one progress dialog and dismisses it when the import ends`() =
-        withImportFile { file, sudoku ->
-            val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
-            val intent = Intent(context, MainActivity::class.java).setData(Uri.fromFile(file))
-            pausableIoDispatcher.pause()
-            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-                idleMainLooper()
-                scenario.onActivity { activity -> activity.importedSudoku shouldBe ImportedSudoku.Importing }
-
-                scenario.moveToState(Lifecycle.State.CREATED)
-                scenario.moveToState(Lifecycle.State.RESUMED)
-                idleMainLooper()
-                pausableIoDispatcher.resume()
-                scenario.awaitImportFinished()
-                idleMainLooper()
-
-                val progressDialogs = ShadowDialog.getShownDialogs().filterIsInstance<ProgressDialog>()
-                progressDialogs.size shouldBe 1
-                progressDialogs.single().isShowing.shouldBeFalse()
-                scenario.onActivity { activity ->
-                    shadowOf(activity).nextStartedActivity?.getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
-                }
-            }
+    fun `a relaunch from recents does not import the opened file again`() {
+        serveSudoku()
+        openFile(tappedFileIntent().addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)) { activity ->
+            shadowOf(activity).nextStartedActivity shouldBe null
+            ShadowToast.shownToastCount() shouldBe 0
         }
+    }
+
+    @Test
+    fun `an import result while paused opens the sudoku on resume`() {
+        val sudoku = serveSudoku()
+        pausableIoDispatcher.pause()
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            lateinit var activity: MainActivity
+            scenario.onActivity {
+                activity = it
+                it.singleLaunchActivity(Intent(it, SettingsActivity::class.java))
+            }
+            pausableIoDispatcher.resume()
+            scenario.awaitImportFinished()
+            shadowOf(activity).nextStartedActivity?.component?.className shouldBe SettingsActivity::class.java.name
+            shadowOf(activity).nextStartedActivity shouldBe null
+            activity.importedSudoku shouldBe ImportedSudoku.Imported(sudoku.info.id)
+
+            scenario.returnFromLaunchedScreen()
+            idleMainLooper()
+
+            activity.startedAboveMain().shouldOpen(sudoku)
+        }
+    }
+
+    @Test
+    fun `leaving and returning to the app during an import keeps one progress dialog and dismisses it when the import ends`() {
+        val sudoku = serveSudoku()
+        pausableIoDispatcher.pause()
+        ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
+            idleMainLooper()
+            lateinit var activity: MainActivity
+            scenario.onActivity { activity = it }
+            activity.importedSudoku shouldBe ImportedSudoku.Importing
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            pausableIoDispatcher.resume()
+            awaitMainLooperUntil { activity.importedSudoku != ImportedSudoku.Importing }
+            idleMainLooper()
+
+            val progressDialogs = ShadowDialog.getShownDialogs().filterIsInstance<ProgressDialog>()
+            progressDialogs.size shouldBe 1
+            progressDialogs.single().isShowing.shouldBeFalse()
+            activity.startedAboveMain().shouldOpen(sudoku)
+        }
+    }
 
     // endregion
 }

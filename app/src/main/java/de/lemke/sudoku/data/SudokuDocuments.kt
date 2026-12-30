@@ -20,6 +20,7 @@ import android.content.Context
 import android.net.Uri
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
@@ -30,6 +31,9 @@ const val MAX_DOCUMENT_BYTES = 1024 * 1024
 
 private const val READ_BUFFER_BYTES = 8 * 1024
 
+/** The first four bytes of a zip with at least one entry. */
+private const val ZIP_START = 0x504B0304
+
 /** Reads picked documents. */
 interface SudokuDocuments {
     /**
@@ -37,15 +41,20 @@ interface SudokuDocuments {
      * the document is larger than [MAX_DOCUMENT_BYTES].
      */
     fun readBytes(uri: Uri): ByteArray
+
+    /** Whether the document at [uri] starts like a zip; throws an [IOException] when it cannot be read or is shorter than that start. */
+    fun isZip(uri: Uri): Boolean
 }
 
 class DefaultSudokuDocuments @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : SudokuDocuments {
-    override fun readBytes(uri: Uri): ByteArray {
-        val stream = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("No content for $uri")
-        return stream.use { it.readAtMost(MAX_DOCUMENT_BYTES) }
-    }
+    override fun readBytes(uri: Uri): ByteArray = open(uri).use { it.readAtMost(MAX_DOCUMENT_BYTES) }
+
+    override fun isZip(uri: Uri): Boolean = DataInputStream(open(uri)).use { it.readInt() == ZIP_START }
+
+    private fun open(uri: Uri): InputStream =
+        context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException("No content for $uri")
 }
 
 private fun InputStream.readAtMost(limit: Int): ByteArray {

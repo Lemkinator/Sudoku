@@ -32,6 +32,17 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "ImportSudokuUseCase"
 
+/** What became of a `.sudoku` file. [Imported] holds the stored game if the app already has it. */
+sealed interface SudokuImport {
+    data class Imported(val sudoku: Sudoku) : SudokuImport
+
+    /** The file was read and holds no sudoku of the current file format. */
+    data object NotASudoku : SudokuImport
+
+    /** The file could not be read or its sudoku could not be saved. */
+    data object Failed : SudokuImport
+}
+
 class ImportSudokuUseCase @Inject constructor(
     private val sudokuDocuments: SudokuDocuments,
     private val getSudoku: GetSudokuUseCase,
@@ -40,18 +51,21 @@ class ImportSudokuUseCase @Inject constructor(
     private val clock: Clock,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
-    suspend operator fun invoke(uri: Uri?): Sudoku? =
+    suspend operator fun invoke(uri: Uri): SudokuImport =
         withContext(ioDispatcher) {
-            if (uri == null) return@withContext null
             @Suppress("TooGenericExceptionCaught")
             try {
                 val shared = SudokuFileCodec.decode(sudokuDocuments.readBytes(uri), clock.zone)
-                if (shared == null) Log.e(TAG, "Invalid sudoku file")
-                shared?.let { getSudoku(it.info.id) ?: it.markedImported().also { imported -> saveSudoku(imported) } }
+                if (shared == null) {
+                    Log.e(TAG, "Invalid sudoku file")
+                    SudokuImport.NotASudoku
+                } else {
+                    SudokuImport.Imported(getSudoku(shared.info.id) ?: shared.markedImported().also { saveSudoku(it) })
+                }
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
-                Log.e(TAG, "Error when reading file:", e)
-                null
+                Log.e(TAG, "Error when importing the file:", e)
+                SudokuImport.Failed
             }
         }
 
