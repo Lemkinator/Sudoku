@@ -16,23 +16,22 @@
 
 package de.lemke.sudoku.di
 
-import dagger.Module
-import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
-import de.lemke.commonutils.backup.core.BackupSigner
-import de.lemke.commonutils.backup.core.HmacSha256BackupSigner
 import de.lemke.sudoku.BuildConfig
+import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.shouldBe
 import java.util.Base64
 
-/**
- * Provides the backup signer. The signature stops edits to a backup outside the app, not a determined attacker, because the
- * signing key ships in the release APK.
- */
-@Module
-@InstallIn(SingletonComponent::class)
-object BackupSigningModule {
-    @Provides
-    fun provideBackupSigner(): BackupSigner =
-        HmacSha256BackupSigner(BuildConfig.BACKUP_KEY_ID, Base64.getDecoder().decode(BuildConfig.BACKUP_SIGNING_KEY))
-}
+class ExportSigningModuleTest : ShouldSpec(
+    {
+        should("build a signer named after the key of the build") {
+            val signer = ExportSigningModule.provideBackupSigner()
+
+            signer.keyId shouldBe BuildConfig.EXPORT_KEY_ID
+            signer.mac(sequenceOf("backup".encodeToByteArray())).size shouldBe 32
+        }
+
+        should("bake a Base64 key of 32 bytes into the build") {
+            Base64.getDecoder().decode(BuildConfig.EXPORT_SIGNING_KEY).size shouldBe 32
+        }
+    },
+)

@@ -501,19 +501,19 @@ class SudokuListAdapterTest {
     }
 
     @Test
-    fun `the long-click listener wired in onCreateViewHolder invokes onLongClickItem and consumes the event`() {
+    fun `the long-click listener wired in onCreateViewHolder hands the row to onLongClickItem and consumes the event`() {
         val sudoku = sudokuFixture()
         val item = SudokuItem(sudoku.summary(), "A")
         val adapter = buildAdapter()
         adapter.submitList(listOf(item))
-        var longClicked = false
-        adapter.onLongClickItem = { longClicked = true }
+        var longClicked: View? = null
+        adapter.onLongClickItem = { longClicked = it }
 
         val recyclerView = layoutRecyclerViewWith(adapter)
         val holder = recyclerView.findViewHolderForAdapterPosition(0).shouldNotBeNull()
         holder.itemView.performLongClick().shouldBeTrue()
 
-        longClicked.shouldBeTrue()
+        longClicked shouldBe holder.itemView
     }
 
     @Test

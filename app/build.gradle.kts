@@ -23,18 +23,26 @@ plugins {
 
 // Public on purpose: builds without the release key (CI test runs, forks) sign with it, so their backups only
 // protect against hand edits.
-val localBackupSigningKey = "bG9jYWwtYmFja3VwLWtleS1ub3QtYS1zZWNyZXQtMDE="
-val releaseBackupSigningKey =
-    providers
-        .gradleProperty("backupSigningKey")
-        .orElse(providers.environmentVariable("BACKUP_SIGNING_KEY"))
-        .orNull
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
+val localExportSigningKey = "bG9jYWwtYmFja3VwLWtleS1ub3QtYS1zZWNyZXQtMDE="
+
+fun signingKeySetting(
+    property: String,
+    variable: String,
+) = listOf(providers.gradleProperty(property), providers.environmentVariable(variable))
+    .firstNotNullOfOrNull { source -> source.orNull?.trim()?.takeIf { it.isNotEmpty() } }
+
+val releaseExportSigningKey =
+    signingKeySetting("exportSigningKey", "EXPORT_SIGNING_KEY")
         ?.also { key ->
             val keySize = runCatching { Base64.getDecoder().decode(key).size }.getOrNull()
-            check(keySize == 32) { "backupSigningKey must be the Base64 of exactly 32 bytes" }
+            check(keySize == 32) { "exportSigningKey must be the Base64 of exactly 32 bytes" }
         }
+if (releaseExportSigningKey == null) {
+    check(signingKeySetting("backupSigningKey", "BACKUP_SIGNING_KEY") == null) {
+        "backupSigningKey / BACKUP_SIGNING_KEY is renamed: set the Gradle property exportSigningKey or the environment " +
+            "variable EXPORT_SIGNING_KEY."
+    }
+}
 
 android {
     namespace = "de.lemke.sudoku"
@@ -43,8 +51,8 @@ android {
         versionCode = 62
         versionName = "3.5.6"
         testInstrumentationRunner = "de.lemke.sudoku.HiltTestRunner"
-        buildConfigField("String", "BACKUP_SIGNING_KEY", "\"${releaseBackupSigningKey ?: localBackupSigningKey}\"")
-        buildConfigField("String", "BACKUP_KEY_ID", "\"${if (releaseBackupSigningKey == null) "local" else "release"}\"")
+        buildConfigField("String", "EXPORT_SIGNING_KEY", "\"${releaseExportSigningKey ?: localExportSigningKey}\"")
+        buildConfigField("String", "EXPORT_KEY_ID", "\"${if (releaseExportSigningKey == null) "local" else "release"}\"")
     }
     @Suppress("UnstableApiUsage")
     androidResources.localeFilters += listOf("en", "de", "es", "es-rES")

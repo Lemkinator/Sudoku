@@ -65,7 +65,7 @@ class SudokuListAdapter(
 
     var onClickItem: ((Int, SudokuListItem, ViewHolder) -> Unit)? = null
 
-    var onLongClickItem: (() -> Unit)? = null
+    var onLongClickItem: ((View) -> Unit)? = null
 
     override fun getItemId(position: Int) = currentList[position].stableId
 
@@ -91,7 +91,7 @@ class SudokuListAdapter(
 
                     if (mode == Mode.NORMAL) {
                         itemView.setOnLongClickListener {
-                            onLongClickItem?.invoke()
+                            onLongClickItem?.invoke(itemView)
                             true
                         }
                     }

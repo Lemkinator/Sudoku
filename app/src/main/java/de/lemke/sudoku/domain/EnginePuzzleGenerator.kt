@@ -18,11 +18,13 @@ package de.lemke.sudoku.domain
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.engine.LEVELS_16X16
 import de.lemke.sudoku.engine.LEVELS_4X4
 import de.lemke.sudoku.engine.LEVELS_9X9
 import de.lemke.sudoku.engine.Rules
+import de.lemke.sudoku.engine.SharedPuzzles
 import de.lemke.sudoku.engine.SudokuEngine
 import javax.inject.Inject
 import kotlin.random.Random
@@ -39,6 +41,7 @@ class EnginePuzzleGenerator internal constructor(
     override suspend fun generate(
         size: SudokuSize,
         difficulty: Difficulty,
+        mode: GameMode,
     ): Puzzle {
         val context = currentCoroutineContext()
         val rules = Rules.boxes(size.blockSize, size.blockSize)
@@ -48,8 +51,18 @@ class EnginePuzzleGenerator internal constructor(
                 SudokuSize.NINE -> LEVELS_9X9
                 SudokuSize.SIXTEEN -> LEVELS_16X16
             }
-        val leveled = engine.generate(rules, levels, difficulty.ordinal, nextSeed()) { context.ensureActive() }
+        val leveled = engine.generate(rules, levels, difficulty.ordinal, seedOf(size, mode)) { context.ensureActive() }
         val board = Board.of(size, leveled.puzzle.solution, leveled.puzzle.givens)
         return Puzzle(board, Difficulty.entries[leveled.level])
     }
+
+    private fun seedOf(
+        size: SudokuSize,
+        mode: GameMode,
+    ): Long =
+        when (mode) {
+            GameMode.Normal -> nextSeed()
+            is GameMode.Daily -> SharedPuzzles.dailySeed(size.value, mode.date.toEpochDay())
+            is GameMode.Level -> SharedPuzzles.levelSeed(size.value, mode.number)
+        }
 }

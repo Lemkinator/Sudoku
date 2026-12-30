@@ -77,9 +77,9 @@ class TabSudokuViewModelTest : ShouldSpec(
         fun createViewModel(): TabSudokuViewModel {
             val dispatcher = UnconfinedTestDispatcher()
             val puzzleGenerator =
-                PuzzleGenerator { size, difficulty ->
+                PuzzleGenerator { size, difficulty, mode ->
                     events += GENERATE
-                    TestPuzzleGenerator().generate(size, difficulty)
+                    TestPuzzleGenerator().generate(size, difficulty, mode)
                 }
             return TabSudokuViewModel(
                 userSettings,

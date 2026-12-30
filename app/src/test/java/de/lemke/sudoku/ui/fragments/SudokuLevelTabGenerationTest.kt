@@ -71,9 +71,9 @@ class SudokuLevelTabGenerationTest {
     @BindValue
     @JvmField
     val puzzleGenerator: PuzzleGenerator =
-        PuzzleGenerator { size, difficulty ->
+        PuzzleGenerator { size, difficulty, mode ->
             generationGate.await()
-            TestPuzzleGenerator().generate(size, difficulty)
+            TestPuzzleGenerator().generate(size, difficulty, mode)
         }
 
     @Inject

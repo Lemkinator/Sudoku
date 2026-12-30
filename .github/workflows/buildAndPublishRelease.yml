@@ -78,16 +78,16 @@ jobs:
         if: steps.version_info.outputs.changed == 'true'
         run: chmod +x ./gradlew && ./gradlew :benchmarks:pixel9Api35Setup -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 
-      - name: Check backup signing key
+      - name: Check export signing key
         if: steps.version_info.outputs.changed == 'true'
         env:
-          BACKUP_SIGNING_KEY: ${{ secrets.BACKUP_SIGNING_KEY }}
-        run: '[ -n "$BACKUP_SIGNING_KEY" ] || { echo "::error::BACKUP_SIGNING_KEY secret missing"; exit 1; }'
+          EXPORT_SIGNING_KEY: ${{ secrets.EXPORT_SIGNING_KEY }}
+        run: '[ -n "${EXPORT_SIGNING_KEY//[[:space:]]/}" ] || { echo "::error::EXPORT_SIGNING_KEY secret missing"; exit 1; }'
 
       - name: Build APK
         if: steps.version_info.outputs.changed == 'true'
         env: &signing_env
-          BACKUP_SIGNING_KEY: ${{ secrets.BACKUP_SIGNING_KEY }}
+          EXPORT_SIGNING_KEY: ${{ secrets.EXPORT_SIGNING_KEY }}
           RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}

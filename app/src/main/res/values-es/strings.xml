@@ -287,7 +287,7 @@
     <string name="continue_game">Continuar (%1$s, %2$s)</string>
 
     <string name="daily_sudoku">Sudoku diario</string>
-    <string name="daily_sudoku_info_message" formatted="false">Los sudokus diarios se generan para cada usuario con dificultades aleatorias según las siguientes probabilidades: \n\nMuy Fácil: 30\% \nFácil: 40\% \nMedio: 20\% \nDifícil: 10\% \nExperto: 0\%</string>
+    <string name="daily_sudoku_info_message" formatted="false">En la misma fecha, todos reciben el mismo sudoku diario. La dificultad es aleatoria, con estas probabilidades: \n\nMuy Fácil: 30\% \nFácil: 40\% \nMedio: 20\% \nDifícil: 10\% \nExperto: 0\%</string>
     <string name="show_only_completed_sudokus">Mostrar solo sudokus completados</string>
     <string name="show_all_sudokus">Mostrar todos los sudokus</string>
     <string name="level">Nivel</string>
@@ -296,7 +296,9 @@
     <string name="size_and_difficulty">%1$s | %2$s</string>
     <string name="next_level">Siguiente nivel</string>
 
+    <string name="import_file">Importar</string>
     <string name="error_import_failed">Fallo al importar el sudoku</string>
+    <string name="error_not_a_sudoku">Este archivo no es un sudoku.</string>
     <string name="error_sudoku_not_found">Sudoku no encontrado…</string>
     <string name="error_loading_daily_sudokus_failed">No se pudieron cargar los sudokus diarios</string>
     <string name="error_loading_sudoku_level_failed">No se pudieron cargar los niveles de sudoku</string>

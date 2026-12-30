@@ -23,6 +23,7 @@ import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.engine.SharedPuzzles
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -40,28 +41,17 @@ class GenerateDailySudokuUseCase @Inject constructor(
         size: SudokuSize = SudokuSize.NINE,
     ): Sudoku =
         withContext(defaultDispatcher) {
-            val randomDifficulty =
-                listOf(
-                    Difficulty.VERY_EASY,
-                    Difficulty.VERY_EASY,
-                    Difficulty.VERY_EASY,
-                    Difficulty.EASY,
-                    Difficulty.EASY,
-                    Difficulty.EASY,
-                    Difficulty.EASY,
-                    Difficulty.MEDIUM,
-                    Difficulty.MEDIUM,
-                    Difficulty.HARD,
-                ).random()
+            val difficulty = Difficulty.entries[SharedPuzzles.dailyLevel(size.value, date.toEpochDay())]
             val now = LocalDateTime.now(clock)
-            val puzzle = generateFields(size, randomDifficulty)
+            val mode = GameMode.Daily(date)
+            val puzzle = generateFields(size, difficulty, mode)
             return@withContext Sudoku(
                 info =
                     GameInfo(
                         id = SudokuId.generate(),
                         size = size,
                         difficulty = puzzle.difficulty,
-                        mode = GameMode.Daily(date),
+                        mode = mode,
                         created = now,
                         updated = now,
                     ),

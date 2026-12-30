@@ -152,7 +152,7 @@ class DailySudokuActivityMenuTest {
             val title = sheet.findViewById<TextView>(R.id.infoTitle)
             val message = sheet.findViewById<TextView>(R.id.infoMessage)
             title.text.toString() shouldBe "Daily Sudoku"
-            message.text.toString() shouldStartWith "Daily Sudokus are generated for each user with random difficulties"
+            message.text.toString() shouldStartWith "Everyone gets the same daily Sudoku on the same date."
             title.gravity and RELATIVE_HORIZONTAL_GRAVITY_MASK shouldBe START
             message.gravity and RELATIVE_HORIZONTAL_GRAVITY_MASK shouldBe START
         }

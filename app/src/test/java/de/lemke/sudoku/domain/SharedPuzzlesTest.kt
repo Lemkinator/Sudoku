@@ -14,24 +14,17 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.di
+package de.lemke.sudoku.domain
 
-import de.lemke.sudoku.BuildConfig
 import io.kotest.core.spec.style.ShouldSpec
-import io.kotest.matchers.shouldBe
-import java.util.Base64
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
-class BackupSigningModuleTest : ShouldSpec(
+@OptIn(ExperimentalCoroutinesApi::class)
+class SharedPuzzlesTest : ShouldSpec(
     {
-        should("build a signer named after the key of the build") {
-            val signer = BackupSigningModule.provideBackupSigner()
-
-            signer.keyId shouldBe BuildConfig.BACKUP_KEY_ID
-            signer.mac(sequenceOf("backup".encodeToByteArray())).size shouldBe 32
-        }
-
-        should("bake a Base64 key of 32 bytes into the build") {
-            Base64.getDecoder().decode(BuildConfig.BACKUP_SIGNING_KEY).size shouldBe 32
+        sharedPuzzlePins(UnconfinedTestDispatcher()).forEach { pin ->
+            should("make the same puzzles for everyone: ${pin.name}") { pin.check() }
         }
     },
 )

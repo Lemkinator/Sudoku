@@ -33,6 +33,7 @@ import de.lemke.commonutils.ui.utils.restoreSearchAndActionMode
 import de.lemke.commonutils.ui.utils.saveSearchAndActionMode
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.startSelectionFromLongClick
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabHistoryBinding
@@ -170,9 +171,10 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
                 }
             }
         }
-        onLongClickItem = {
-            if (!isActionMode) launchActionMode()
-            binding.sudokuHistoryList.seslStartLongPressMultiSelection()
+        onLongClickItem = { row ->
+            binding.sudokuHistoryList.startSelectionFromLongClick(row, { if (!isActionMode) launchActionMode() }) {
+                toggleItem(getItemId(it), it)
+            }
         }
     }
 

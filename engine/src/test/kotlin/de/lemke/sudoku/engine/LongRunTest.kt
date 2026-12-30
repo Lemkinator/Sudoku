@@ -32,7 +32,7 @@ private const val SEEDS_PER_16X16_LEVEL_SEED = 3
 private const val PERCENT = 100
 
 /** Kotest ends a test after ten minutes without its own limit. */
-private val LONG_RUN_LIMIT = 3.hours
+internal val LONG_RUN_LIMIT = 3.hours
 
 private class LevelRows(
     val boxRows: Int,

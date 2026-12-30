@@ -555,7 +555,7 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         }
 
         should("a generateSudokuLevel failure on the first emission stops loading and generating and reports loadFailed") {
-            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _ -> throw IllegalStateException("generate failed") })
+            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _, _ -> throw IllegalStateException("generate failed") })
 
             viewModel.state.test {
                 expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false, isGeneratingNextLevel = false)
@@ -581,7 +581,7 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         }
 
         should("a CancellationException from generateSudokuLevel that does not cancel the collector is a load failure") {
-            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _ -> throw CancellationException("timed out") })
+            val viewModel = newViewModel(puzzleGenerator = PuzzleGenerator { _, _, _ -> throw CancellationException("timed out") })
 
             viewModel.state.test {
                 expectMostRecentItem() shouldBe SudokuLevelTabUiState(isLoading = false, isGeneratingNextLevel = false)

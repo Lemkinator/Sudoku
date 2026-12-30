@@ -62,5 +62,16 @@ class InitSudokuLevelUseCaseTest : ShouldSpec(
             sudokusRepository.saves.map { it.info.size to it.info.mode } shouldBe
                 listOf(SudokuSize.FOUR to GameMode.Level(2))
         }
+
+        should("bring a missing level back with the board that everyone gets and keep the stored ones") {
+            val stored = listOf(1, 3).map { level -> testLevelSudoku(SudokuSize.FOUR, level) }
+            stored.forEach { sudokusRepository.store(it) }
+
+            useCase(SudokuSize.FOUR)
+
+            val saved = sudokusRepository.saves.single()
+            saved.board.cells.joinToString("") { "${it.value ?: 0}" } shouldBe "0410014340001234"
+            stored.forEach { sudokusRepository.getSudokuById(it.info.id) shouldBe it }
+        }
     },
 )

@@ -46,6 +46,7 @@ import de.lemke.commonutils.ui.utils.shareApp
 import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.startActivityForOutcome
+import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySettingsBinding
@@ -99,6 +100,7 @@ class SettingsActivity : AppCompatActivity() {
             super.onCreate(bundle)
             initCommonUtilsPreferences(userSettings)
             bindBackupPreferences(viewModel.sectionLabels) { viewModel.backup }
+            if (bundle == null) requireActivity().intent.tappedFile?.let(viewModel.backup::onImportFilePicked)
             initPreferences()
         }
 

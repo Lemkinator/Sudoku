@@ -23,6 +23,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
 import java.io.ByteArrayInputStream
+import java.io.EOFException
 import java.io.IOException
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,5 +68,33 @@ class DefaultSudokuDocumentsTest {
         serve(ByteArray(0))
 
         documents.readBytes(uri).size shouldBe 0
+    }
+
+    @Test
+    fun `a document that starts with a zip entry is a zip`() {
+        serve(byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x00))
+
+        documents.isZip(uri) shouldBe true
+    }
+
+    @Test
+    fun `a sudoku file is no zip`() {
+        serve(byteArrayOf(0x08, 0x01, 0x12, 0x03))
+
+        documents.isZip(uri) shouldBe false
+    }
+
+    @Test
+    fun `an empty zip does not count as a zip`() {
+        serve(byteArrayOf(0x50, 0x4B, 0x05, 0x06))
+
+        documents.isZip(uri) shouldBe false
+    }
+
+    @Test
+    fun `a document shorter than the zip start throws`() {
+        serve(byteArrayOf(0x50, 0x4B))
+
+        shouldThrow<EOFException> { documents.isZip(uri) }
     }
 }

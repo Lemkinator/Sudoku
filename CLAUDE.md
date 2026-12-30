@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
-./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*.LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*SharedPuzzlesLongRunTest' -Pengine.longRun=<count>   # Recheck the shared levels and dailies
 ./gradlew connectedAndroidTest   # Instrumented tests on every connected device, or on ANDROID_SERIAL
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
@@ -51,7 +52,7 @@ credentials via **one** of these (checked in order):
 
 The shared build configuration is the common-utils build plugin (`io.github.lemkinator.android-root`, `android-app`,
 `android-benchmarks` and `code-quality`), at the `common-utils` version of the catalog. The module scripts hold what
-differs per app: identity, locales, test runner, the backup signing key, the lint baseline, extra source folders, the
+differs per app: identity, locales, test runner, the export signing key, the lint baseline, extra source folders, the
 schema setup, the coverage floor and dependencies. They can override plugin values. `:engine` takes `code-quality` and holds its own
 Kotlin, test and coverage setup. The GMD device (`pixel9Api35`: Pixel 9 / API 35 / aosp / x86_64) comes from the plugin
 and is shared by `:app` instrumented tests and `:benchmarks` baseline profile generation.
@@ -106,6 +107,8 @@ search states (nodes), never time, and its random numbers come from its own `Spl
 device. A puzzle is rated by the hardest `Technique` it needs and by an effort, the summed cost of its steps.
 `Levels.kt` holds one row per board size and difficulty: givens, steps and effort. The engine tries seeded puzzles until one fits
 its row, and else returns the hardest one with the level it really has. A stored game is never rated again. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
+`SharedPuzzles` derives the fixed seeds of dailies and levels and the difficulty of a day; web and Windows versions use the same rule.
+`EnginePuzzleGenerator` picks the seed by `GameMode`: shared for a daily or a level, random for a normal game.
 
 **Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
@@ -138,7 +141,8 @@ whose values changed. It builds the cards that fill the page height at once and 
 holds the chart views.
 
 **Sudoku modes:** `GameMode`: `Normal`, `Daily(date)`, `Level(number)`. A daily game keeps the day it was made for as `date`, stored in
-the `dailyDate` column, whatever zone the device is in later.
+the `dailyDate` column, whatever zone the device is in later. Everyone gets the same new daily for a date and the same new level for a size
+and number; a stored game keeps its board. The tests over `SharedPuzzlePin.kt` fail when an engine or level table change alters these puzzles.
 
 ## Key Patterns
 
@@ -160,7 +164,7 @@ Mappers in `data/database/GameEntityMapper.kt`. Lists, statistics, Play Games sy
 DAO code (`di/SudokusRepositoryModule.kt`).
 
 **Boundaries:** framework and Play Games calls sit behind interfaces with a `Default*` implementation bound in `di/`:
-`SudokuDocuments` (picked documents), `SudokuShareFiles` (shared sudoku files), `DailyNotifications`
+`SudokuDocuments` (opened documents, also tells a zip), `SudokuShareFiles` (shared sudoku files), `DailyNotifications`
 (notification channel, alarm and permission state), `TodaysDailyIntent` (the content intent of the daily notification), `GamesSignIn`, `PlayGamesIntentProvider` and `PlayGamesSyncApplier`.
 Use cases and ViewModels take no `Context`.
 
@@ -210,16 +214,21 @@ absolute, so applying it twice changes nothing. A game that a `.sudoku` file bro
 in-app review with it; `MainViewModel.onScreenReady` offers it once per ViewModel. `PlayGamesSyncer` applies it only after the silent
 sign-in check succeeds.
 
-**Shared games:** a tapped `.sudoku` file goes through `ImportSudokuUseCase`. A game that is already in the app opens as stored and nothing
+**Shared games:** a tapped or shared `.sudoku` file (`MainActivity`, `VIEW` and `SEND` filters) goes through `ImportSudokuUseCase`. A game that is already in the app opens as stored and nothing
 is saved, so its progress stays; only a stored game with an unreadable board gets replaced by the file.
 
 **Backup:** `di/BackupModule` binds `SudokuBackupSection` (the `sudokus` section, `.sudokubackup` files; `.sudoku` names a shared single game, a protobuf-wire message written by `SudokuFileCodec`) into common-utils' backup. The section is version 2 and reads no older one: an entry holds the Base64 of the stored board blob, which
 export copies and import validates by decoding. A
 restore runs inside `QueueSudokuSaveUseCase.exclusive`, so no queued game save interleaves with it. Backups are signed
-(`di/BackupSigningModule`): the build reads Gradle property or env var `backupSigningKey` / `BACKUP_SIGNING_KEY` (GitHub secret
-of the release workflow, and the owner's `~/.gradle/gradle.properties`) into `BuildConfig`. Without it a build signs with the
+(`di/ExportSigningModule`): the build reads Gradle property `exportSigningKey` or env var `EXPORT_SIGNING_KEY` (set in the owner's
+`~/.gradle/gradle.properties`; the release workflow fills the env var from the GitHub secret `EXPORT_SIGNING_KEY`) into
+`BuildConfig`. A build that finds only `backupSigningKey` / `BACKUP_SIGNING_KEY` stops and names the new ones. Without a key a build signs with the
 public local key, so such builds and release builds cannot read each other's backups. The signature stops edits to a backup outside the app, not a determined attacker, because the key ships in the release APK.
 Never commit or print the release key.
+A tapped or shared file that starts like a zip opens the settings with its preview, every other one counts as a single game; name and type decide
+nothing. Both open through `stackAboveMain` in a new task: a game screen left open would save its old state over the imported data. A share
+starts `MainActivity` in a task of its own, so `finishOtherTasks` closes the other tasks of the app first. The `SEND` filter leaves
+`application/sudoku` out, or the share sheet of a sudoku would offer the app itself.
 
 ## Notable Dependencies
 
@@ -295,10 +304,9 @@ community practice (NowInAndroid, Pokedex both use the inline form):
 
 ## Robolectric + JUnit 5
 
-See the shared Robolectric/JUnit 5 policy in `A:\repo\android\CLAUDE.md`. This repo defaults to
-JUnit 5 (Kotest runs on the JUnit 5 platform — see `ArchitectureTest.kt`); JUnit 4 +
-`junit-vintage-engine` is used only for tests that need Robolectric (screenshot tests, Hilt
-activities, Context-backed settings/use cases).
+Tests are Kotest specs on the JUnit 5 platform (see `ArchitectureTest.kt`), except Robolectric tests
+(`@RunWith(RobolectricTestRunner::class)`) and the repository contract tests, which are JUnit 4 classes run by
+`junit-vintage-engine`.
 
 Hung unit tests in CI: the `local-tests` step "Run local tests" has a 12-minute step timeout. Robolectric downloads the Android
 framework jars it needs into `~/.m2` on the first run on a machine, and on every CI run because CI has no `~/.m2` cache.

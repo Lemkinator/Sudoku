@@ -16,11 +16,15 @@
 
 package de.lemke.sudoku.ui
 
+import android.content.Intent
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.activity.CommonUtilsOOBEActivity
+import de.lemke.commonutils.ui.utils.tappedFile
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -50,5 +54,35 @@ class MainActivityOnboardingTest {
         started.shouldNotBeNull()
         started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
         activity.isFinishing.shouldBeTrue()
+    }
+
+    private fun startedOnFirstLaunch(intent: Intent): Intent {
+        hiltRule.inject()
+        val activity = Robolectric.buildActivity(MainActivity::class.java, intent).create().get()
+        idleMainLooper()
+        return shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+    }
+
+    private fun mainIntent(action: String) = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).setAction(action)
+
+    @Test
+    fun `a tapped file waits for the onboarding`() {
+        val file = Uri.parse("content://files/document/42")
+
+        val started = startedOnFirstLaunch(mainIntent(Intent.ACTION_VIEW).setDataAndType(file, "application/octet-stream"))
+
+        started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+        started.tappedFile shouldBe file
+    }
+
+    @Test
+    fun `a shared file waits for the onboarding`() {
+        val file = Uri.parse("content://files/document/42")
+        val share = mainIntent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, file)
+
+        val started = startedOnFirstLaunch(share)
+
+        started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+        started.tappedFile shouldBe file
     }
 }
