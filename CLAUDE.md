@@ -294,10 +294,9 @@ community practice (NowInAndroid, Pokedex both use the inline form):
 
 ## Robolectric + JUnit 5
 
-See the shared Robolectric/JUnit 5 policy in `A:\repo\android\CLAUDE.md`. This repo defaults to
-JUnit 5 (Kotest runs on the JUnit 5 platform — see `ArchitectureTest.kt`); JUnit 4 +
-`junit-vintage-engine` is used only for tests that need Robolectric (screenshot tests, Hilt
-activities, Context-backed settings/use cases).
+Tests are Kotest specs on the JUnit 5 platform (see `ArchitectureTest.kt`), except Robolectric tests
+(`@RunWith(RobolectricTestRunner::class)`) and the repository contract tests, which are JUnit 4 classes run by
+`junit-vintage-engine`.
 
 Hung unit tests in CI: the `local-tests` step "Run local tests" has a 12-minute step timeout. Robolectric downloads the Android
 framework jars it needs into `~/.m2` on the first run on a machine, and on every CI run because CI has no `~/.m2` cache.
