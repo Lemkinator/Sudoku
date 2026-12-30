@@ -1053,8 +1053,9 @@ class StatisticsPageTest {
                 .getApplication()
                 .resources.displayMetrics.density
         val resized = host()
+        val columnWidths = mutableSetOf<ColumnWidth>()
 
-        listOf(300, 960, 600, 412, 330, 960).forEach { dp ->
+        listOf(300, 350, 960, 600, 412, 350, 300, 960).forEach { dp ->
             val width = (dp * density).toInt()
             resized.root.updateLayoutParams { this.width = width }
             idle()
@@ -1062,7 +1063,9 @@ class StatisticsPageTest {
 
             resized.columns() shouldBe built.columns()
             withClue("$dp dp") { resized.picture().sameAs(built.picture()) shouldBe true }
+            columnWidths += resized.page.columnWidth
         }
+        columnWidths shouldBe ColumnWidth.entries.toSet()
     }
 
     @Test
