@@ -37,13 +37,6 @@ val releaseExportSigningKey =
             val keySize = runCatching { Base64.getDecoder().decode(key).size }.getOrNull()
             check(keySize == 32) { "exportSigningKey must be the Base64 of exactly 32 bytes" }
         }
-if (releaseExportSigningKey == null) {
-    check(signingKeySetting("backupSigningKey", "BACKUP_SIGNING_KEY") == null) {
-        "backupSigningKey / BACKUP_SIGNING_KEY is renamed: set the Gradle property exportSigningKey or the environment " +
-            "variable EXPORT_SIGNING_KEY."
-    }
-}
-
 android {
     namespace = "de.lemke.sudoku"
     defaultConfig {

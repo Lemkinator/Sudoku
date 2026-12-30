@@ -227,8 +227,8 @@ export copies and import validates by decoding. A
 restore runs inside `QueueSudokuSaveUseCase.exclusive`, so no queued game save interleaves with it. Backups are signed
 (`di/ExportSigningModule`): the build reads Gradle property `exportSigningKey` or env var `EXPORT_SIGNING_KEY` (set in the owner's
 `~/.gradle/gradle.properties`; the release workflow fills the env var from the GitHub secret `EXPORT_SIGNING_KEY`) into
-`BuildConfig`. A build that finds only `backupSigningKey` / `BACKUP_SIGNING_KEY` stops and names the new ones. Without a key a build signs with the
-public local key, so such builds and release builds cannot read each other's backups. The signature stops edits to a backup outside the app, not a determined attacker, because the key ships in the release APK.
+`BuildConfig`. Without a key a build signs with the public local key, so such builds and release builds cannot read each other's
+backups. The signature stops edits to a backup outside the app, not a determined attacker, because the key ships in the release APK.
 Never commit or print the release key.
 A tapped or shared file that starts like a zip opens the settings with its preview, every other one counts as a single game; name and type decide
 nothing. Both open through `stackAboveMain` in a new task: a game screen left open would save its old state over the imported data. A share
