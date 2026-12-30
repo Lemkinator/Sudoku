@@ -28,12 +28,8 @@ val localExportSigningKey = "bG9jYWwtYmFja3VwLWtleS1ub3QtYS1zZWNyZXQtMDE="
 fun signingKeySetting(
     property: String,
     variable: String,
-) = providers
-    .gradleProperty(property)
-    .orElse(providers.environmentVariable(variable))
-    .orNull
-    ?.trim()
-    ?.takeIf { it.isNotEmpty() }
+) = listOf(providers.gradleProperty(property), providers.environmentVariable(variable))
+    .firstNotNullOfOrNull { source -> source.orNull?.trim()?.takeIf { it.isNotEmpty() } }
 
 val releaseExportSigningKey =
     signingKeySetting("exportSigningKey", "EXPORT_SIGNING_KEY")

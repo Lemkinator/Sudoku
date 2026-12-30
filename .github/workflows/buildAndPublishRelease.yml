@@ -82,7 +82,7 @@ jobs:
         if: steps.version_info.outputs.changed == 'true'
         env:
           EXPORT_SIGNING_KEY: ${{ secrets.BACKUP_SIGNING_KEY }}
-        run: '[ -n "$EXPORT_SIGNING_KEY" ] || { echo "::error::BACKUP_SIGNING_KEY secret missing"; exit 1; }'
+        run: '[ -n "${EXPORT_SIGNING_KEY//[[:space:]]/}" ] || { echo "::error::BACKUP_SIGNING_KEY secret missing"; exit 1; }'
 
       - name: Build APK
         if: steps.version_info.outputs.changed == 'true'
