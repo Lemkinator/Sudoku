@@ -31,14 +31,59 @@ private class Table(
     val boxRows: Int,
     val boxColumns: Int,
     val levels: List<Level>,
+    val rows: List<String>,
     val seeds: Int,
 )
 
-private val TABLES = listOf(Table(2, 2, LEVELS_4X4, 200), Table(3, 3, LEVELS_9X9, 200), Table(4, 4, LEVELS_16X16, 20))
+private val TABLES =
+    listOf(
+        Table(
+            2,
+            2,
+            LEVELS_4X4,
+            listOf(
+                "10 10 FULL_HOUSE BOX_SINGLE 3.3 4.3",
+                "9 9 FULL_HOUSE BOX_SINGLE 3.8 4.8",
+                "7 7 FULL_HOUSE BOX_SINGLE 5.2 7.0",
+                "6 6 FULL_HOUSE BOX_SINGLE 5.3 7.7",
+                "4 4 FULL_HOUSE BOX_SINGLE 4.8 8.8",
+            ),
+            seeds = 200,
+        ),
+        Table(
+            3,
+            3,
+            LEVELS_9X9,
+            listOf(
+                "50 50 FULL_HOUSE BOX_SINGLE 10.1 15.8",
+                "40 40 FULL_HOUSE LINE_SINGLE 16.5 24.4",
+                "35 35 LINE_SINGLE LINE_SINGLE 30.3 38.2",
+                "30 30 NAKED_SINGLE CLAIMING 42.9 60.8",
+                "23 27 NAKED_PAIR XY_CHAIN 68.6 135.6",
+            ),
+            seeds = 200,
+        ),
+        Table(
+            4,
+            4,
+            LEVELS_16X16,
+            listOf(
+                "196 196 FULL_HOUSE BOX_SINGLE 11.3 18.0",
+                "176 176 FULL_HOUSE BOX_SINGLE 17.5 25.0",
+                "156 156 FULL_HOUSE LINE_SINGLE 25.3 36.4",
+                "136 136 LINE_SINGLE LINE_SINGLE 56.2 75.2",
+                "116 116 NAKED_SINGLE XY_CHAIN 111.2 225.8",
+            ),
+            seeds = 20,
+        ),
+    )
 
 private const val EXPERT = 4
 private const val HARD = 3
 private const val MEDIUM = 2
+
+/** Its givens, most givens, easiest and hardest step, least and most effort. */
+private fun Level.row() = "$givens $mostGivens $easiest $hardest $leastEffort $mostEffort"
 
 private fun Level.withoutEffort() =
     Level(givens = givens, mostGivens = mostGivens, easiest = easiest, hardest = hardest, leastEffort = 0.0, mostEffort = 0.0)
@@ -59,6 +104,19 @@ class LevelsTest : ShouldSpec() {
                 table.levels.first().easiest shouldBe Technique.FULL_HOUSE
                 table.levels.zipWithNext().forEach { (lower, upper) ->
                     upper.easiest.ordinal shouldBeLessThanOrEqual lower.hardest.ordinal + 1
+                }
+            }
+
+            should("keep the rows of the ${side}x$side levels, which shape the puzzles that everyone gets") {
+                table.levels.map { it.row() }.zip(table.rows).forEachIndexed { index, (actual, expected) ->
+                    withClue(
+                        """
+                        ${side}x$side row $index changed. Everyone gets the same daily Sudokus and levels, on every device and platform.
+                        Now old and new versions show different puzzles for the same day and level.
+                        If you did not mean that, fix your change. Do not update this value.
+                        If you did, that is fine: run SharedPuzzlesLongRunTest, update these values and tell the owner.
+                        """.trimIndent(),
+                    ) { actual shouldBe expected }
                 }
             }
 

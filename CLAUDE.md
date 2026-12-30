@@ -140,7 +140,7 @@ holds the chart views.
 
 **Sudoku modes:** `GameMode`: `Normal`, `Daily(date)`, `Level(number)`. A daily game keeps the day it was made for as `date`, stored in
 the `dailyDate` column, whatever zone the device is in later. Everyone gets the same new daily for a date and the same new level for a size
-and number; a stored game keeps its board.
+and number; a stored game keeps its board. The tests over `SharedPuzzlePin.kt` fail when an engine or level table change alters these puzzles.
 
 ## Key Patterns
 
