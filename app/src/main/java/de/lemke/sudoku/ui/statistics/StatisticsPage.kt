@@ -21,9 +21,9 @@ import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
-import android.view.ViewTreeObserver
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
@@ -95,15 +95,14 @@ internal class StatisticsPage(
 
     /** 0 until the page has its first width. */
     private var columnCount = 0
-    private var arrangedWidth = 0
 
-    /** The place of the page as it last showed at [arrangedWidth]. */
+    /** The width of the columns, without the padding of the page. */
+    private var columnsWidth = 0
+
+    /** The place of the page as it last showed. */
     private var place: Place? = null
 
     private val nextCard = Runnable(::addNextCard)
-
-    /** Holds back the frame that would show the old columns at a new width. */
-    private val rearrange = ViewTreeObserver.OnPreDrawListener(::rearrangeBeforeDraw)
 
     var columnWidth = ColumnWidth.WIDE
         private set
@@ -137,42 +136,50 @@ internal class StatisticsPage(
         page.seslSetGoToTopEnabled(true)
         page.setOnScrollChangeListener(
             NestedScrollView.OnScrollChangeListener { _, _, _, _, _ ->
-                // A new width lays the old columns out first, which moves the cards and can clamp the scroll position.
-                if (page.width == arrangedWidth) {
-                    place = edgePlace()
-                    if (cardViews.size < cards.size) addCard()
-                }
+                place = edgePlace()
+                // A layout request during a layout pass gets lost.
+                if (!page.isInLayout && cardViews.size < cards.size) addCard()
             },
         )
-        // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
+        // The width of the columns decides, not the window: the toolbar layout insets the page on wide screens. An activity that handles
         // rotation keeps the view.
-        page.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            val width = right - left
-            when {
-                width == oldRight - oldLeft -> Unit
+        binding.columns.onNewWidth = ::onColumnsWidth
+    }
 
-                // A layout request during a layout pass gets lost.
-                columnCount == 0 -> page.post { onWidth(width) }
-
-                else -> page.viewTreeObserver.addOnPreDrawListener(rearrange)
+    private fun onColumnsWidth(width: Int) {
+        columnsWidth = width
+        if (columnCount == 0) {
+            // The first cards fill the height of the page, which it has only after this pass.
+            page.post {
+                if (columnCount == 0) {
+                    arrange()
+                    build()
+                }
             }
+            return
+        }
+        val kept = place
+        // Moving a card takes the focus from its views.
+        val focused = page.findFocus()
+        if (arrange()) {
+            cardViews.indices.forEach(::render)
+            deal()
+            // The card at the edge can only keep its place among all the cards.
+            while (cardViews.size < cards.size) addCard()
+        }
+        // Restored before the frame, so a chart that waits to show sees the place where it will stand.
+        page.doOnNextLayout {
+            restore(kept)
+            focused?.requestFocus()
         }
     }
 
-    private fun rearrangeBeforeDraw(): Boolean {
-        page.viewTreeObserver.removeOnPreDrawListener(rearrange)
-        onWidth(page.width)
-        return false
-    }
-
-    private fun onWidth(width: Int) {
-        val kept = place
-        arrangedWidth = width
+    /** Takes the column count and width that fit [columnsWidth] and returns whether they differ from the ones before. */
+    private fun arrange(): Boolean {
         val resources = page.resources
         val density = resources.displayMetrics.density
-        val count = if (width >= TWO_COLUMNS_FROM_DP * density) 2 else 1
-        val content = width - page.paddingLeft - page.paddingRight
-        val column = content / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
+        val count = if (columnsWidth + page.paddingLeft + page.paddingRight >= TWO_COLUMNS_FROM_DP * density) 2 else 1
+        val column = columnsWidth / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
         val scaled = column / density / resources.configuration.fontScale
         val room =
             when {
@@ -180,22 +187,10 @@ internal class StatisticsPage(
                 scaled < WIDE_FROM_DP -> ColumnWidth.NARROW
                 else -> ColumnWidth.WIDE
             }
-        if (count == columnCount && room == columnWidth) {
-            // No layout pass follows an unchanged arrangement, so the cards already stand where they will.
-            restore(kept)
-            return
-        }
+        if (count == columnCount && room == columnWidth) return false
         columnCount = count
         columnWidth = room
-        if (cardViews.isEmpty()) {
-            build()
-        } else {
-            cardViews.indices.forEach(::render)
-            deal()
-            // The card at the edge can only keep its place among all the cards.
-            while (cardViews.size < cards.size) addCard()
-            showAt(kept)
-        }
+        return true
     }
 
     /** Fills the visible part at once and the rest later, as all cards together would hold the first frame back. */
@@ -239,7 +234,7 @@ internal class StatisticsPage(
 
     /** Gives the card to the column that is shorter so far; the first one wins a tie. */
     private fun place(view: View) {
-        val width = MeasureSpec.makeMeasureSpec((page.width - page.paddingLeft - page.paddingRight) / columnCount, MeasureSpec.EXACTLY)
+        val width = MeasureSpec.makeMeasureSpec(columnsWidth / columnCount, MeasureSpec.EXACTLY)
         val height = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         val shortest = (0 until columnCount).minBy { heights[it] }
         val params = view.layoutParams as MarginLayoutParams

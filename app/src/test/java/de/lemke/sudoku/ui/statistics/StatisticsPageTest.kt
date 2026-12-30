@@ -90,6 +90,9 @@ private const val FRAMES_TO_SHOW = 10
 private const val FRAMES_TO_GROW = 60
 private const val FRAMES_ON_EMPTY_PAGE = 20
 private const val FILLING_PAGE_HEIGHT = 1600
+
+/** Low enough for the old scroll position to end below the ring of the assists card at the new width. */
+private const val REACHING_PAGE_HEIGHT = 1450
 private val FRAME = Duration.ofMillis(16)
 private val TABLET_COLUMNS = listOf(listOf(0, 3, 5, 7, 8, 10), listOf(1, 2, 4, 6, 9))
 private val ONE_COLUMN = listOf((DIFFICULTIES..RECORDS).toList(), emptyList())
@@ -918,42 +921,83 @@ class StatisticsPageTest {
         host.root.scrollY - first.top shouldBe offset
     }
 
-    @Test
-    fun `keeps the card at the edge although the first layout at a new width moves the scroll position`() {
-        val host = scrolledTablet()
-        host.scrollTo(300)
-        val anchor = (DIFFICULTIES..RECORDS).map(host::card).first { it.bottom > host.root.scrollY }
-        val offset = host.root.scrollY - anchor.top
-
-        // The pass that brings the new width still has the old columns, and a shorter content there clamps the position.
-        host.root.updateLayoutParams { width = 412 }
-        host.root.measure(exactly(412), exactly(600))
-        host.root.layout(0, 0, 412, 600)
-        host.root.scrollTo(0, 0)
-        idle()
-
-        host.secondColumnShown shouldBe false
-        host.root.scrollY - anchor.top shouldBe offset
-    }
-
     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
+    /** Lays the page out at a new width without the frame that would follow. */
+    private fun StatisticsPageHost.layOut(width: Int) {
+        val height = root.height
+        root.updateLayoutParams { this.width = width }
+        root.measure(exactly(width), exactly(height))
+        root.layout(0, 0, width, height)
+    }
+
+    /** Runs what waits for the next frame and returns whether it holds that frame back. */
+    private fun StatisticsPageHost.holdsFrame(): Boolean = root.viewTreeObserver.dispatchOnPreDraw()
+
     @Test
-    fun `holds back the frame that would show the old columns at a new width`() {
+    fun `has the new columns and the card at the edge in place after the first layout at a new width`() {
         val host = scrolledTablet()
         val density =
             RuntimeEnvironment
                 .getApplication()
                 .resources.displayMetrics.density
-        val portrait = (412 * density).toInt()
+        host.scrollTo(300)
+        val anchor = (DIFFICULTIES..RECORDS).map(host::card).first { it.bottom > host.root.scrollY }
+        val offset = host.root.scrollY - anchor.top
 
-        host.root.updateLayoutParams { width = portrait }
-        host.root.measure(exactly(portrait), exactly(host.root.height))
-        host.root.layout(0, 0, portrait, host.root.height)
-        val canceled = host.root.viewTreeObserver.dispatchOnPreDraw()
+        host.layOut((412 * density).toInt())
 
-        canceled shouldBe true
-        host.secondColumnShown shouldBe false
+        host.columns() shouldBe ONE_COLUMN
+        host.root.scrollY - anchor.top shouldBe offset
+        host.root.allViews
+            .filter { it.isShown && it.isLayoutRequested }
+            .toList()
+            .shouldBeEmpty()
+        host.holdsFrame() shouldBe false
+    }
+
+    @Test
+    fun `ends in the columns of the last width when the width changes back before a layout`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val tablet = host.root.width
+        val height = host.root.height
+        val columns = host.columns()
+
+        host.root.requestLayout()
+        listOf(tablet, (412 * density).toInt(), tablet).forEach { host.root.measure(exactly(it), exactly(height)) }
+        host.root.layout(0, 0, tablet, height)
+
+        host.columns() shouldBe columns
+        host.secondColumnShown shouldBe true
+    }
+
+    @Test
+    fun `keeps the keyboard focus when the cards move`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val focused = host.view(DAILY, R.id.calendar)
+        focused.isFocusableInTouchMode = true
+        focused.requestFocus() shouldBe true
+
+        host.layOut((412 * density).toInt())
+
+        focused.isFocused shouldBe true
+    }
+
+    @Test
+    fun `draws the frame of a new width that keeps the columns`() {
+        val host = scrolledTablet()
+
+        host.layOut(host.root.width - 2)
+
+        host.holdsFrame() shouldBe false
     }
 
     @Test
@@ -1234,10 +1278,13 @@ class StatisticsPageTest {
                 .getApplication()
                 .resources.displayMetrics.density
         val host = emptyPage(animationsEnabled = true, pageWidth = (412 * density).toInt())
+        host.pageHeight = REACHING_PAGE_HEIGHT
         host.fill()
         frames(2)
-        host.root.scrollTo(0, PAST_THE_END)
-        frames(1)
+        repeat(2) {
+            host.root.scrollTo(0, PAST_THE_END)
+            frames(1)
+        }
         val oldPosition = host.root.scrollY
         host.page.cardViews.size shouldBeLessThan 11
 
@@ -1245,10 +1292,18 @@ class StatisticsPageTest {
         finishAnimations()
 
         host.secondColumnShown shouldBe true
-        val top = host.card(ASSISTS).top
-        top shouldBeGreaterThan host.root.scrollY + FILLING_PAGE_HEIGHT
-        top shouldBeLessThan oldPosition + FILLING_PAGE_HEIGHT
-        host.root.scrollAndDraw(top)
+        val ring =
+            host
+                .card(ASSISTS)
+                .allViews
+                .filterIsInstance<ChartView>()
+                .first()
+        val bounds = Rect(0, 0, ring.width, ring.height)
+        host.root.offsetDescendantRectToMyCoords(ring, bounds)
+        bounds.top shouldBeGreaterThan host.root.scrollY + REACHING_PAGE_HEIGHT
+        // A third of the ring is what lets it grow.
+        bounds.top + ring.height / 3 shouldBeLessThan oldPosition + REACHING_PAGE_HEIGHT
+        host.root.scrollAndDraw(host.card(ASSISTS).top)
         host.chartPixels(ASSISTS) shouldBe 0
         finishAnimations()
         host.chartPixels(ASSISTS) shouldBeGreaterThan 0
