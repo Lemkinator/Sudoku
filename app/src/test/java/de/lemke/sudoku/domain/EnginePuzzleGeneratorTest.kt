@@ -31,6 +31,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.time.LocalDate
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -101,6 +102,34 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
             val first = generator.generate(SudokuSize.NINE, Difficulty.HARD, GameMode.Normal)
 
             generator.generate(SudokuSize.NINE, Difficulty.HARD, GameMode.Normal) shouldNotBe first
+        }
+
+        should("make the same board for a day on every device, and another one for another day or size") {
+            val daily = GameMode.Daily(LocalDate.of(2027, 1, 1))
+            val nextDaily = GameMode.Daily(LocalDate.of(2027, 1, 2))
+            val board = EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.EASY, daily).board
+
+            EnginePuzzleGenerator { 2L }.generate(SudokuSize.NINE, Difficulty.EASY, daily).board shouldBe board
+            EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.EASY, nextDaily).board shouldNotBe board
+            EnginePuzzleGenerator { 1L }.generate(SudokuSize.FOUR, Difficulty.EASY, daily).board shouldNotBe board
+        }
+
+        should("make the same board for a level on every device, and another one for another level or size") {
+            val level = GameMode.Level(1)
+            val nextLevel = GameMode.Level(2)
+            val board = EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.VERY_EASY, level).board
+
+            EnginePuzzleGenerator { 2L }.generate(SudokuSize.NINE, Difficulty.VERY_EASY, level).board shouldBe board
+            EnginePuzzleGenerator { 1L }.generate(SudokuSize.NINE, Difficulty.VERY_EASY, nextLevel).board shouldNotBe board
+            EnginePuzzleGenerator { 1L }.generate(SudokuSize.SIXTEEN, Difficulty.VERY_EASY, level).board shouldNotBe board
+        }
+
+        should("ask for no seed for a daily or a level") {
+            val generator = EnginePuzzleGenerator { error("no seed wanted") }
+
+            generator.generate(SudokuSize.NINE, Difficulty.EASY, GameMode.Daily(LocalDate.of(2027, 1, 1))).difficulty shouldBe
+                Difficulty.EASY
+            generator.generate(SudokuSize.NINE, Difficulty.HARD, GameMode.Level(201)).difficulty shouldBe Difficulty.HARD
         }
 
         should("make no board for a cancelled caller") {
