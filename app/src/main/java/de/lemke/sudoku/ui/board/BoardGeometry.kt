@@ -63,6 +63,8 @@ class BoardGeometry(
 
     val cornerCells: List<Int> = (0 until size.cellCount).filter { cornerInsets(it) != NO_INSET }
 
+    private val outerCells = setOf(0, size.value - 1, size.cellCount - size.value, size.cellCount - 1)
+
     fun edge(i: Int): Float = (i * metrics.side / size.value).roundToInt().toFloat()
 
     fun cellBox(index: Int): Box {
@@ -91,29 +93,48 @@ class BoardGeometry(
         return box.inset(padding + insets.left, padding + insets.top, padding + insets.right, padding + insets.bottom)
     }
 
+    /** Like [contentBox], but clear of the selection ring, which follows the rounded corner of a corner cell. */
+    fun noteBox(index: Int): Box {
+        val content = contentBox(index)
+        if (index !in outerCells) return content
+        val edge = metrics.border + ringWidth(index)
+        val clearance = edge + (cornerRadius - edge).coerceAtLeast(0f) * CORNER_CELL_FACTOR
+        return Box(
+            left = maxOf(content.left, clearance),
+            top = maxOf(content.top, clearance),
+            right = minOf(content.right, metrics.side - clearance),
+            bottom = minOf(content.bottom, metrics.side - clearance),
+        )
+    }
+
     fun ringWidth(index: Int): Float = minOf(RING_SHARE * cellBox(index).width, metrics.ring)
 
     fun indexAt(
         x: Float,
         y: Float,
     ): Int? {
-        if (!isOnBoard(x, y)) return null
+        if (!isInSquare(x, y)) return null
         val col = (0 until size.value).first { x < edge(it + 1) }
         val row = (0 until size.value).first { y < edge(it + 1) }
         return row * size.value + col
     }
 
-    private fun isOnBoard(
+    /** Whether the point lies inside the rounded outline of the board. */
+    fun contains(
         x: Float,
         y: Float,
     ): Boolean {
+        if (!isInSquare(x, y)) return false
         val side = metrics.side
-        val isOutside = x < 0f || y < 0f || x >= side || y >= side
-        if (isOutside) return false
         val dx = x - x.coerceIn(cornerRadius, side - cornerRadius)
         val dy = y - y.coerceIn(cornerRadius, side - cornerRadius)
         return dx * dx + dy * dy <= cornerRadius * cornerRadius
     }
+
+    private fun isInSquare(
+        x: Float,
+        y: Float,
+    ): Boolean = x >= 0f && y >= 0f && x < metrics.side && y < metrics.side
 
     private fun arcInset(distanceFromCorner: Float): Float =
         when {

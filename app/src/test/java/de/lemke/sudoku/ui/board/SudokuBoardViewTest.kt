@@ -21,6 +21,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Picture
 import android.os.Looper
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
@@ -41,11 +42,13 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.Duration
+import kotlin.math.abs
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,9 +83,12 @@ class SudokuBoardViewTest {
         layout()
     }
 
-    private fun layout(target: SudokuBoardView = view) {
-        target.measure(MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY))
-        target.layout(0, 0, SIDE, SIDE)
+    private fun layout(
+        target: SudokuBoardView = view,
+        side: Int = SIDE,
+    ) {
+        target.measure(MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY))
+        target.layout(0, 0, side, side)
     }
 
     private fun touch(
@@ -117,10 +123,13 @@ class SudokuBoardViewTest {
     private fun draw(target: SudokuBoardView = view): Bitmap =
         Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888).also { target.draw(Canvas(it)) }
 
-    private fun drawFresh(render: BoardRender): Bitmap {
+    private fun drawFresh(
+        render: BoardRender,
+        side: Int = SIDE,
+    ): Bitmap {
         val fresh = SudokuBoardView(context)
         fresh.render = render
-        layout(fresh)
+        layout(fresh, side)
         return draw(fresh)
     }
 
@@ -130,6 +139,19 @@ class SudokuBoardViewTest {
 
         clicked shouldBe 40
         longClicked.shouldBeNull()
+    }
+
+    @Test
+    fun `a quick second tap on the next cell is reported too`() {
+        val clicks = mutableListOf<Int>()
+        view.onCellClick = { clicks += it }
+        val touch = TouchSender(view)
+
+        touch.tap(450f, 450f)
+        touch.pause(100)
+        touch.tap(550f, 450f)
+
+        clicks shouldBe listOf(40, 41)
     }
 
     @Test
@@ -198,15 +220,6 @@ class SudokuBoardViewTest {
         view.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
 
         view.measuredWidth to view.measuredHeight shouldBe (0 to 0)
-    }
-
-    @Test
-    fun `a scaled transform maps taps through its inverse`() {
-        view.transform.setScale(2f, 2f)
-
-        tap(900f, 900f)
-
-        clicked shouldBe 40
     }
 
     @Test
@@ -280,6 +293,8 @@ class SudokuBoardViewTest {
 
     @Test
     fun `removing the render clears the geometry and draws nothing`() {
+        view.render = BoardRender(testSudoku(SudokuSize.NINE).board, selected = 40)
+
         view.render = null
 
         view.geometry.shouldBeNull()
@@ -317,12 +332,64 @@ class SudokuBoardViewTest {
 
     @Test
     fun `the ring of a corner cell stays inside the rounded corner`() {
-        view.render = BoardRender(testSudoku(SudokuSize.SIXTEEN).board, selected = 0)
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val far = SIDE - 1
 
-        val bitmap = draw()
+        listOf(0 to (0 to 0), 15 to (far to 0), 240 to (0 to far), 255 to (far to far)).forEach { (cell, corner) ->
+            view.render = BoardRender(board, selected = cell)
+            val bitmap = draw()
 
-        bitmap.getPixel(2, 2) shouldBe Color.TRANSPARENT
-        bitmap.getPixel(25, 25) shouldBe context.getColor(R.color.board_ring)
+            fun colorInside(distance: Int) = bitmap.getPixel(abs(corner.first - distance), abs(corner.second - distance))
+            colorInside(2) shouldBe Color.TRANSPARENT
+            colorInside(25) shouldBe context.getColor(R.color.board_ring)
+        }
+    }
+
+    @Test
+    fun `the ring follows the selection like a fresh view draws it`() {
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val first = BoardRender(board, selected = 0)
+        val second = BoardRender(board, selected = 40)
+
+        view.render = first
+        draw().sameAs(drawFresh(first)).shouldBeTrue()
+        view.render = second
+        draw().sameAs(drawFresh(second)).shouldBeTrue()
+    }
+
+    @Test
+    fun `a new view size draws like a fresh view of that size`() {
+        val render = BoardRender(testSudoku(SudokuSize.SIXTEEN).board, selected = 40)
+        view.render = render
+        draw()
+
+        layout(side = 800)
+
+        draw().sameAs(drawFresh(render, side = 800)).shouldBeTrue()
+    }
+
+    @Test
+    fun `zooming replays the recorded cells until the board changes`() {
+        val board = testSudoku(SudokuSize.SIXTEEN).board
+        val pictures = mutableSetOf<Picture>()
+        val canvas =
+            object : Canvas(Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)) {
+                override fun drawPicture(picture: Picture) {
+                    pictures += picture
+                    super.drawPicture(picture)
+                }
+            }
+        view.render = BoardRender(board)
+        view.draw(canvas)
+
+        TouchSender(view).pinchOpen()
+        view.zoom shouldNotBe BoardZoom()
+        view.draw(canvas)
+        pictures shouldHaveSize 1
+
+        view.render = BoardRender(board, selected = 40)
+        view.draw(canvas)
+        pictures shouldHaveSize 2
     }
 
     @Test

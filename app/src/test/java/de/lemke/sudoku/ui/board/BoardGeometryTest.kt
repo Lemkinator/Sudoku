@@ -42,6 +42,7 @@ class BoardGeometryTest : ShouldSpec(
         val g1000 = geometry(SudokuSize.NINE, 1000f, 78f)
         val g16 = geometry(SudokuSize.SIXTEEN, 1152f, 78f)
         val g4 = geometry(SudokuSize.FOUR, 200f, 78f)
+        val phone16 = BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics.of(945f, 68.25f, density = 2.625f))
         val square4 = geometry(SudokuSize.FOUR, 4f, 0f)
 
         should("9x9 edges of a 1000 px board") { (0..3).map(g1000::edge) shouldBe listOf(0f, 111f, 222f, 333f) }
@@ -102,11 +103,14 @@ class BoardGeometryTest : ShouldSpec(
             square4.contentBox(0).shouldBeCloseTo(Box(0.06f, 0.06f, 0.94f, 0.94f))
         }
 
-        should("a tap in the cut corner hits nothing") { g9.indexAt(5f, 5f) shouldBe null }
+        should("a tap in the cut corner hits nothing") { g9.contains(5f, 5f) shouldBe false }
 
-        should("a tap in the cut bottom-right corner hits nothing") { g9.indexAt(895f, 895f) shouldBe null }
+        should("a tap in the cut bottom-right corner hits nothing") { g9.contains(895f, 895f) shouldBe false }
 
-        should("a tap inside the arc hits the corner cell") { g9.indexAt(850f, 50f) shouldBe 8 }
+        should("a tap inside the arc hits the corner cell") {
+            g9.contains(850f, 50f) shouldBe true
+            g9.indexAt(850f, 50f) shouldBe 8
+        }
 
         should("the center hits cell 40") { g9.indexAt(450f, 450f) shouldBe 40 }
 
@@ -119,11 +123,22 @@ class BoardGeometryTest : ShouldSpec(
         should("a tap just inside the far edge hits the last cell of the row") { g9.indexAt(899.5f, 450f) shouldBe 44 }
 
         should("a tap outside the board hits nothing") {
-            listOf(g9.indexAt(-1f, 450f), g9.indexAt(450f, -1f), g9.indexAt(900f, 450f), g9.indexAt(450f, 900f)) shouldBe
-                listOf(null, null, null, null)
+            val outside = listOf(-1f to 450f, 450f to -1f, 900f to 450f, 450f to 900f)
+
+            outside.map { (x, y) -> g9.indexAt(x, y) } shouldBe listOf(null, null, null, null)
+            outside.map { (x, y) -> g9.contains(x, y) } shouldBe listOf(false, false, false, false)
         }
 
         should("a tap on the corner of a square board hits the corner cell") { square4.indexAt(0f, 0f) shouldBe 0 }
+
+        should("16x16 corner notes start inside the ring that follows the arc") {
+            phone16.noteBox(0).shouldBeCloseTo(Box(26.446f, 26.446f, 55.46f, 55.46f))
+            phone16.noteBox(255).shouldBeCloseTo(Box(889.54f, 889.54f, 918.554f, 918.554f))
+        }
+
+        should("notes away from the corner cells fill the content box") {
+            listOf(1, 16, 17).map(phone16::noteBox) shouldBe listOf(1, 16, 17).map(phone16::contentBox)
+        }
 
         should("round line weights to whole pixels") {
             BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe

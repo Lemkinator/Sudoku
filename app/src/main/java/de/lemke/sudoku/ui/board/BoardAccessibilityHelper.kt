@@ -34,7 +34,7 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
     override fun getVirtualViewAt(
         x: Float,
         y: Float,
-    ): Int = view.cellAt(x, y).takeIf { it >= 0 } ?: NO_VIEW
+    ): Int = view.cellAt(x, y) ?: NO_VIEW
 
     override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
         val render = view.render ?: return
@@ -54,7 +54,7 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
         }
         val board = render.board
         val position = board.position(virtualViewId)
-        val box = geometry.cellBox(virtualViewId)
+        val box = view.zoom.toView(geometry.cellBox(virtualViewId))
         node.contentDescription = describe(board[virtualViewId], position.row + 1, position.column + 1)
         setBoundsInScreenFromBoundsInParent(node, Rect(box.left.toInt(), box.top.toInt(), box.right.toInt(), box.bottom.toInt()))
         node.isSelected = virtualViewId == render.selected

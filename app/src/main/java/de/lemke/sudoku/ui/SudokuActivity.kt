@@ -315,6 +315,7 @@ class SudokuActivity : AppCompatActivity() {
 
     fun resumeGame() {
         if (!initialized) return
+        binding.board.resetZoom()
         binding.resumeButton.transformTo(binding.board)
         viewModel.onResumed()
         animateGameButtonsVisibility(!gameEnded)
@@ -421,6 +422,7 @@ class SudokuActivity : AppCompatActivity() {
         viewModel.onMoveShown(result)
         val size = playing.sudoku.info.size
         val index = result.move.index
+        if (result.completed.board) binding.board.resetZoom()
         if (userSettings.animationsEnabled) {
             val regions = result.completed.copy(board = false)
             if (regions != CompletedRegions.NONE) binding.board.animateCells(animationSteps(size, index, regions), CellAnimation.WAVE)
