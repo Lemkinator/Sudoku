@@ -40,7 +40,7 @@ class StatisticsColumns(
             arranging = true
             onNewWidth(newWidth)
             arranging = false
-            // A cached measurement of another width would skip this method and keep the arrangement of this one.
+            // Without this, a return to a cached width moves its cards only in the layout pass.
             forceLayout()
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

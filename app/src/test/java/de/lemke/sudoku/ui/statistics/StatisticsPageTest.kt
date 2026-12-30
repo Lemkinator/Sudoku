@@ -968,7 +968,13 @@ class StatisticsPageTest {
         val columns = host.columns()
 
         host.root.requestLayout()
-        listOf(tablet, (412 * density).toInt(), tablet).forEach { host.root.measure(exactly(it), exactly(height)) }
+
+        fun measure(width: Int) = host.root.measure(exactly(width), exactly(height))
+        measure(tablet)
+        measure((412 * density).toInt())
+        host.columns() shouldBe ONE_COLUMN
+        measure(tablet)
+        host.columns() shouldBe columns
         host.root.layout(0, 0, tablet, height)
 
         host.columns() shouldBe columns
