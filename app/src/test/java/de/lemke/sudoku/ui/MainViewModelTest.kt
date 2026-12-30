@@ -138,7 +138,15 @@ class MainViewModelTest {
     }
 
     @Test
-    fun `onFileOpened exposes Failed when the import returns no sudoku`() {
+    fun `onFileOpened exposes NotASudoku for a file that holds no sudoku`() {
+        sudokuDocuments.addDocument(uri, "JPEG".encodeToByteArray())
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        viewModel.importedSudoku.value shouldBe ImportedSudoku.NotASudoku
+    }
+
+    @Test
+    fun `onFileOpened exposes Failed when the file cannot be read`() {
         viewModel.onFileOpened(uri)
         idleMainLooper()
         viewModel.importedSudoku.value shouldBe ImportedSudoku.Failed
@@ -192,11 +200,36 @@ class MainViewModelTest {
         addImportFile()
         viewModel.onFileOpened(uri)
         idleMainLooper()
+        viewModel.onImportedSudokuHandled(ImportedSudoku.Imported(SudokuId("imported")))
         savedStateHandle = SavedStateHandle(mapOf("openedFile" to savedStateHandle.get<String>("openedFile")))
         val restored = newViewModel()
         restored.onFileOpened(uri)
         idleMainLooper()
         restored.importedSudoku.value shouldBe ImportedSudoku.Idle
+        savedIds shouldBe listOf("imported")
+    }
+
+    @Test
+    fun `onFileOpened keeps an unhandled result when the activity is recreated`() {
+        addImportFile()
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        sudokuDocuments.addDocument(uri, null)
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        viewModel.importedSudoku.value shouldBe ImportedSudoku.Imported(SudokuId("imported"))
+    }
+
+    @Test
+    fun `onFileOpened opens the file again after process death before its result was handled`() {
+        addImportFile()
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        savedStateHandle = SavedStateHandle(savedStateHandle.keys().associateWith { savedStateHandle.get<Any>(it) })
+        val restored = newViewModel()
+        restored.onFileOpened(uri)
+        idleMainLooper()
+        restored.importedSudoku.value shouldBe ImportedSudoku.Imported(SudokuId("imported"))
         savedIds shouldBe listOf("imported")
     }
 

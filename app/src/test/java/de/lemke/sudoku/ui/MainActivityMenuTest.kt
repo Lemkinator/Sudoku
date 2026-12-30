@@ -60,6 +60,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
+import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import java.time.ZoneId
@@ -352,8 +353,8 @@ class MainActivityMenuTest {
         getStringExtra(KEY_SUDOKU_ID) shouldBe sudoku.info.id.value
     }
 
-    private fun shouldShowImportFailed() {
-        ShadowToast.getTextOfLatestToast() shouldBe "The file could not be read or holds no Sudoku that the app can open."
+    private fun shouldShowOnce(text: String) {
+        ShadowToast.getTextOfLatestToast() shouldBe text
         ShadowToast.shownToastCount() shouldBe 1
     }
 
@@ -389,6 +390,24 @@ class MainActivityMenuTest {
     }
 
     @Test
+    fun `the other tasks close before the import screen starts`() {
+        serveBackupStart()
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        val startedWhenClosing = mutableListOf<Intent?>()
+        val otherTask =
+            mockk<AppTask> {
+                every { taskInfo } returns null
+                every { finishAndRemoveTask() } answers { startedWhenClosing += shadowOf(context).peekNextStartedActivity() }
+            }
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(otherTask))
+
+        openFile(sharedFileIntent()) { activity ->
+            startedWhenClosing shouldBe listOf(null)
+            activity.startedAboveMain().component?.className shouldBe SettingsActivity::class.java.name
+        }
+    }
+
+    @Test
     fun `a shared sudoku file opens the imported sudoku above the main screen`() {
         val sudoku = serveSudoku()
         openFile(sharedFileIntent()) { activity -> activity.startedAboveMain().shouldOpen(sudoku) }
@@ -399,7 +418,7 @@ class MainActivityMenuTest {
         serveForeignFile()
         val otherTask = addOtherTask()
         openFile(sharedFileIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)) { activity ->
-            shouldShowImportFailed()
+            shouldShowOnce("This file is not a Sudoku.")
             shadowOf(activity).nextStartedActivity shouldBe null
             activity.isFinishing.shouldBeTrue()
             shadowOf(otherTask).isFinishedAndRemoved.shouldBeFalse()
@@ -410,7 +429,7 @@ class MainActivityMenuTest {
     fun `a foreign file shared without a task of its own keeps the main screen`() {
         serveForeignFile()
         openFile(sharedFileIntent()) { activity ->
-            shouldShowImportFailed()
+            shouldShowOnce("This file is not a Sudoku.")
             activity.isFinishing.shouldBeFalse()
         }
     }
@@ -418,7 +437,7 @@ class MainActivityMenuTest {
     @Test
     fun `an unreadable tapped file shows the import-failed toast and starts nothing`() =
         openFile(tappedFileIntent(Uri.parse("content://de.lemke.sudoku.nonexistent.provider/import"))) { activity ->
-            shouldShowImportFailed()
+            shouldShowOnce("Failed to import Sudoku")
             shadowOf(activity).nextStartedActivity shouldBe null
         }
 
@@ -426,7 +445,7 @@ class MainActivityMenuTest {
     fun `a foreign file tapped above another screen shows the toast and closes the main screen again`() {
         serveForeignFile()
         openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
-            shouldShowImportFailed()
+            shouldShowOnce("This file is not a Sudoku.")
             shadowOf(activity).nextStartedActivity shouldBe null
             activity.isFinishing.shouldBeTrue()
         }
@@ -437,13 +456,13 @@ class MainActivityMenuTest {
         serveForeignFile()
         ActivityScenario.launch<MainActivity>(tappedFileIntent()).use { scenario ->
             idleMainLooper()
-            shouldShowImportFailed()
+            shouldShowOnce("This file is not a Sudoku.")
             scenario.onActivity { activity -> activity.isFinishing.shouldBeFalse() }
 
             scenario.recreate()
             idleMainLooper()
 
-            shouldShowImportFailed()
+            shouldShowOnce("This file is not a Sudoku.")
             scenario.onActivity { activity -> shadowOf(activity).nextStartedActivity shouldBe null }
         }
     }

@@ -27,6 +27,8 @@ import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.ui.MainActivity
 import de.lemke.sudoku.ui.SettingsActivity
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -66,5 +68,22 @@ class TaskStacksTest {
         activity.finishOtherTasks()
 
         tasks.map { shadowOf(it).isFinishedAndRemoved } shouldBe listOf(false, true, true, true)
+    }
+
+    @Test
+    fun `a task that closed on its own meanwhile does not keep the next ones open`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).create().get()
+        val goneBeforeItsInfo = mockk<AppTask> { every { taskInfo } throws IllegalArgumentException("Unable to find task ID 5") }
+        val goneBeforeItsEnd =
+            mockk<AppTask> {
+                every { taskInfo } returns null
+                every { finishAndRemoveTask() } throws IllegalArgumentException("Unable to find task ID 6")
+            }
+        val open = appTask(activity.taskId + 1)
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(goneBeforeItsInfo, goneBeforeItsEnd, open))
+
+        activity.finishOtherTasks()
+
+        shadowOf(open).isFinishedAndRemoved shouldBe true
     }
 }

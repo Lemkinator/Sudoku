@@ -18,12 +18,11 @@ package de.lemke.sudoku.domain
 
 import android.net.Uri
 import android.util.Log
+import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.commonutils.di.IoDispatcher
 import de.lemke.sudoku.data.SudokuDocuments
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private const val TAG = "IsBackupFileUseCase"
@@ -35,13 +34,8 @@ class IsBackupFileUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(uri: Uri): Boolean =
         withContext(ioDispatcher) {
-            @Suppress("TooGenericExceptionCaught")
-            try {
-                sudokuDocuments.isZip(uri)
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                Log.e(TAG, "Error when reading the start of the file:", e)
-                false
-            }
+            runCatchingContained { sudokuDocuments.isZip(uri) }
+                .onFailure { Log.e(TAG, "Error when reading the start of the file:", it) }
+                .getOrDefault(false)
         }
 }

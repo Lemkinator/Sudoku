@@ -23,9 +23,12 @@ import de.lemke.sudoku.data.SudokuDocuments
 import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.shouldBe
+import java.io.IOException
 import java.time.ZoneOffset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -73,5 +76,29 @@ class IsBackupFileUseCaseTest {
                 }
 
             useCase(timedOut)(uri) shouldBe false
+        }
+
+    @Test
+    fun `cancelling the caller while the file is read cancels it instead of answering`() =
+        runTest {
+            lateinit var caller: Job
+            val cancelledOnRead =
+                object : SudokuDocuments by documents {
+                    override fun isZip(uri: Uri): Boolean {
+                        caller.cancel()
+                        throw IOException("gone")
+                    }
+                }
+            var answered = false
+            caller =
+                launch {
+                    useCase(cancelledOnRead)(uri)
+                    answered = true
+                }
+
+            caller.join()
+
+            answered shouldBe false
+            caller.isCancelled shouldBe true
         }
 }

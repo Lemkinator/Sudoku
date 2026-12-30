@@ -23,6 +23,7 @@ import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AppCompatActivity
@@ -160,13 +161,24 @@ class MainActivity : AppCompatActivity() {
                     openAboveMain(Intent(this, SettingsActivity::class.java).putTappedFile(this, result.file))
                 }
 
+                ImportedSudoku.NotASudoku -> {
+                    reportUnopenedFile(R.string.error_not_a_sudoku)
+                    true
+                }
+
                 ImportedSudoku.Failed -> {
-                    toast(R.string.error_import_failed)
-                    if (!isTaskRoot || intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0) finish()
+                    reportUnopenedFile(R.string.error_import_failed)
                     true
                 }
             }
         if (handled) viewModel.onImportedSudokuHandled(result)
+    }
+
+    private fun reportUnopenedFile(
+        @StringRes message: Int,
+    ) {
+        toast(message)
+        if (!isTaskRoot || intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0) finish()
     }
 
     /** Opens [target] in a new task: a game screen that stays open would save its old state over the imported data. */

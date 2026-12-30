@@ -23,7 +23,10 @@ import android.app.TaskStackBuilder
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import de.lemke.sudoku.ui.MainActivity
+
+private const val TAG = "TaskStacks"
 
 /** A new task with the main screen and [target] on top. */
 internal fun Context.stackAboveMain(target: Intent): TaskStackBuilder =
@@ -35,7 +38,13 @@ internal fun Context.stackAboveMain(target: Intent): TaskStackBuilder =
 
 /** Closes every other task of this app: a share opens its own task, and a game left open elsewhere would save its old state. */
 internal fun Activity.finishOtherTasks() {
-    getSystemService(ActivityManager::class.java).appTasks.filter { it.id != taskId }.forEach { it.finishAndRemoveTask() }
+    getSystemService(ActivityManager::class.java).appTasks.forEach { task ->
+        try {
+            if (task.id != taskId) task.finishAndRemoveTask()
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "The task closed on its own meanwhile:", e)
+        }
+    }
 }
 
 // Its replacement `taskInfo.taskId` needs API 29.
