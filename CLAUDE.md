@@ -10,7 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
-./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*.LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*SharedPuzzlesLongRunTest' -Pengine.longRun=<count>   # Recheck the shared levels and dailies
 ./gradlew connectedAndroidTest   # Instrumented tests on every connected device, or on ANDROID_SERIAL
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
