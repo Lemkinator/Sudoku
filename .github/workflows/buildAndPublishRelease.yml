@@ -12,6 +12,11 @@ concurrency:
 permissions:
   contents: write
 
+env:
+  RELEASE_APK: app/build/outputs/apk/release/app-release.apk
+  # Public certificate fingerprint of the published APKs: apksigner verify --print-certs <apk>
+  RELEASE_CERT_SHA256: df647a9fe39b57589db8405efeaba62c097d5de2ca053dd01f90f155426bb251
+
 jobs:
   build-and-publish-release:
     runs-on: ubuntu-26.04
@@ -19,10 +24,6 @@ jobs:
     env:
       GH_USERNAME: ${{ secrets.GH_USERNAME }}
       GH_ACCESS_TOKEN: ${{ secrets.GH_ACCESS_TOKEN }}
-      RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
 
     steps:
       - name: Checkout code
@@ -85,8 +86,12 @@ jobs:
 
       - name: Build APK
         if: steps.version_info.outputs.changed == 'true'
-        env:
+        env: &signing_env
           BACKUP_SIGNING_KEY: ${{ secrets.BACKUP_SIGNING_KEY }}
+          RELEASE_STORE_FILE: ${{ secrets.RELEASE_STORE_FILE }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew && ./gradlew :app:assembleRelease \
             -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect --stacktrace
@@ -94,7 +99,7 @@ jobs:
       - name: Verify baseline profile packaged
         if: steps.version_info.outputs.changed == 'true'
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk="$RELEASE_APK"
           [ -f "$apk" ] || { echo "::error::Release APK not found at $apk"; exit 1; }
           prof_size=$(unzip -p "$apk" assets/dexopt/baseline.prof 2>/dev/null | wc -c)
           [ "$prof_size" -gt 1024 ] || { echo "::error::assets/dexopt/baseline.prof missing or too small in $apk ($prof_size bytes)"; exit 1; }
@@ -107,23 +112,34 @@ jobs:
             echo "Packaged baseline profile: $dm ($size bytes)"
           done
 
-      - name: Create GitHub Release
+      - name: Check APK signature
         if: steps.version_info.outputs.changed == 'true'
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version_info.outputs.version_name }}
-          files: app/build/outputs/apk/release/app-release.apk
-          generate_release_notes: true
+        run: python3 .github/scripts/check_release_artifact.py certificate "$RELEASE_APK" "$RELEASE_CERT_SHA256"
+
+      - name: Check APK manifest
+        if: steps.version_info.outputs.changed == 'true'
+        run: python3 .github/scripts/check_release_artifact.py manifest "$RELEASE_APK"
 
       - name: Prepare Play Store release
         if: steps.version_info.outputs.changed == 'true'
-        env:
-          BACKUP_SIGNING_KEY: ${{ secrets.BACKUP_SIGNING_KEY }}
+        env: *signing_env
         run: |
           ./gradlew :app:bundleRelease --stacktrace
           mkdir -p app/build/outputs/whatsNew
           echo "Automated Upload" > app/build/outputs/whatsNew/whatsnew-en-US
           echo "Automatischer Upload" > app/build/outputs/whatsNew/whatsnew-de-DE
+
+      - name: Check bundle signature
+        if: steps.version_info.outputs.changed == 'true'
+        run: python3 .github/scripts/check_release_artifact.py bundle-certificate app/build/outputs/bundle/release/app-release.aab "$RELEASE_CERT_SHA256"
+
+      - name: Create GitHub Release
+        if: steps.version_info.outputs.changed == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.version_info.outputs.version_name }}
+          files: ${{ env.RELEASE_APK }}
+          generate_release_notes: true
 
       - name: Publish to Play Store
         if: steps.version_info.outputs.changed == 'true'
