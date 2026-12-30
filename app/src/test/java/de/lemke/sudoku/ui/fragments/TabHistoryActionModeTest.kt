@@ -17,9 +17,15 @@
 package de.lemke.sudoku.ui.fragments
 
 import android.os.Bundle
+import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.Menu
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.descendants
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -62,6 +68,7 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import java.time.Clock
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -79,9 +86,6 @@ import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 import dev.oneuiproject.oneui.design.R as designR
 
-/**
- * `seslStartLongPressMultiSelection()` NPEs under Robolectric.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 @UninstallModules(SudokusRepositoryModule::class)
 @HiltAndroidTest
@@ -171,7 +175,7 @@ class TabHistoryActionModeTest {
     }
 
     @Test
-    fun `long-clicking an item enters action mode and deleting the selection removes it`() {
+    fun `deleting the selection in action mode removes it`() {
         val first = historySudoku()
         val second = historySudoku()
         runBlocking {
@@ -318,6 +322,133 @@ class TabHistoryActionModeTest {
             drawerLayout.isActionMode.shouldBeTrue()
             runBlocking { sudokusRepository.observeAllSummaries().first() } shouldBe listOf(sudoku.summary())
         }
+    }
+
+    @Test
+    fun `a long click without a finger on an untouched list selects that row`() =
+        withThreeRows {
+            longClickWithoutFinger(1)
+            requireActivity().findViewById<DrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+            selectedRows() shouldBe listOf(1)
+        }
+
+    @Test
+    fun `a long click without a finger after a touch on another row selects only the clicked row`() =
+        withThreeRows {
+            touchWithoutClick(2)
+            longClickWithoutFinger(0)
+            selectedRows() shouldBe listOf(0)
+        }
+
+    @Test
+    fun `a held Enter key selects the focused row`() =
+        withThreeRows {
+            holdEnter(1)
+            selectedRows() shouldBe listOf(1)
+        }
+
+    @Test
+    fun `a long press and drag with a finger selects the dragged rows`() =
+        withThreeRows {
+            dragWithFinger(from = 0, to = 1, holdFirst = true)
+            selectedRows() shouldBe listOf(0, 1)
+        }
+
+    @Test
+    fun `a swipe after a long click without a finger selects no rows`() =
+        withThreeRows {
+            touchWithoutClick(2)
+            longClickWithoutFinger(0)
+            dragWithFinger(from = 2, to = 1, holdFirst = false)
+            selectedRows() shouldBe listOf(0)
+        }
+
+    @Test
+    fun `long clicks without a finger during a selection add each clicked row`() =
+        withThreeRows {
+            longClickWithoutFinger(0)
+            longClickWithoutFinger(1)
+            selectedRows() shouldBe listOf(0, 1)
+        }
+
+    private fun withThreeRows(block: TabHistory.() -> Unit) {
+        runBlocking { repeat(3) { saveSudoku(historySudoku()) } }
+        launch(block)
+    }
+
+    /** The list positions of the three sudokus, without the separator above them. */
+    private fun TabHistory.sudokuPositions(): List<Int> =
+        sudokuListAdapter.currentList
+            .withIndex()
+            .filter { it.value is SudokuItem }
+            .map { it.index }
+
+    private fun TabHistory.row(index: Int): View =
+        binding.sudokuHistoryList.findViewHolderForAdapterPosition(sudokuPositions()[index])!!.itemView
+
+    private fun TabHistory.selectedRows(): List<Int> {
+        idleMainLooper()
+        val selected = sudokuListAdapter.getSelectedIds()
+        return sudokuPositions().withIndex().filter { sudokuListAdapter.getItemId(it.value) in selected }.map { it.index }
+    }
+
+    private fun TabHistory.longClickWithoutFinger(index: Int) {
+        row(index).performAccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK, null).shouldBeTrue()
+        idleMainLooper()
+    }
+
+    private fun TabHistory.holdEnter(index: Int) {
+        val row = row(index)
+        row.isFocusableInTouchMode = true
+        row.requestFocus().shouldBeTrue()
+        row.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
+        idleForLongPress()
+        row.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+    }
+
+    private fun idleForLongPress() {
+        val timeout = ViewConfiguration.getTapTimeout() + ViewConfiguration.getLongPressTimeout()
+        shadowOf(Looper.getMainLooper()).idleFor(timeout.toLong(), TimeUnit.MILLISECONDS)
+    }
+
+    private fun TabHistory.touch(
+        action: Int,
+        index: Int,
+        downTime: Long,
+    ) {
+        val row = row(index)
+        val event =
+            MotionEvent.obtain(
+                downTime,
+                SystemClock.uptimeMillis(),
+                action,
+                row.left + row.width / 2f,
+                row.top + row.height / 2f,
+                0,
+            )
+        binding.sudokuHistoryList.dispatchTouchEvent(event)
+        event.recycle()
+    }
+
+    /** Ends as a cancelled touch, because a tap outside action mode opens the sudoku. */
+    private fun TabHistory.touchWithoutClick(index: Int) {
+        val downTime = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, index, downTime)
+        touch(MotionEvent.ACTION_CANCEL, index, downTime)
+        idleMainLooper()
+    }
+
+    private fun TabHistory.dragWithFinger(
+        from: Int,
+        to: Int,
+        holdFirst: Boolean,
+    ) {
+        val downTime = SystemClock.uptimeMillis()
+        touch(MotionEvent.ACTION_DOWN, from, downTime)
+        if (holdFirst) idleForLongPress()
+        touch(MotionEvent.ACTION_MOVE, to, downTime)
+        touch(MotionEvent.ACTION_UP, to, downTime)
+        idleMainLooper()
     }
 
     @Test
