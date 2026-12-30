@@ -21,6 +21,7 @@ import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.ViewGroup.MarginLayoutParams
+import android.view.ViewTreeObserver
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
 import androidx.core.view.doOnPreDraw
@@ -101,6 +102,9 @@ internal class StatisticsPage(
 
     private val nextCard = Runnable(::addNextCard)
 
+    /** Holds back the frame that would show the old columns at a new width. */
+    private val rearrange = ViewTreeObserver.OnPreDrawListener(::rearrangeBeforeDraw)
+
     var columnWidth = ColumnWidth.WIDE
         private set
 
@@ -143,9 +147,22 @@ internal class StatisticsPage(
         // The width of the page decides, not the window: the toolbar layout insets it on wide screens, and an activity that handles
         // rotation keeps the view.
         page.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
-            // A layout request during a layout pass gets lost.
-            if (right - left != oldRight - oldLeft) page.post { onWidth(right - left) }
+            val width = right - left
+            when {
+                width == oldRight - oldLeft -> Unit
+
+                // A layout request during a layout pass gets lost.
+                columnCount == 0 -> page.post { onWidth(width) }
+
+                else -> page.viewTreeObserver.addOnPreDrawListener(rearrange)
+            }
         }
+    }
+
+    private fun rearrangeBeforeDraw(): Boolean {
+        page.viewTreeObserver.removeOnPreDrawListener(rearrange)
+        onWidth(page.width)
+        return false
     }
 
     private fun onWidth(width: Int) {
@@ -164,7 +181,7 @@ internal class StatisticsPage(
                 else -> ColumnWidth.WIDE
             }
         if (count == columnCount && room == columnWidth) {
-            // Posted after the layout pass at this width, and no further frame may follow that a pre-draw listener could wait for.
+            // No layout pass follows an unchanged arrangement, so the cards already stand where they will.
             restore(kept)
             return
         }

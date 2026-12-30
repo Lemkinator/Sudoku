@@ -939,6 +939,24 @@ class StatisticsPageTest {
     private fun exactly(size: Int) = View.MeasureSpec.makeMeasureSpec(size, View.MeasureSpec.EXACTLY)
 
     @Test
+    fun `holds back the frame that would show the old columns at a new width`() {
+        val host = scrolledTablet()
+        val density =
+            RuntimeEnvironment
+                .getApplication()
+                .resources.displayMetrics.density
+        val portrait = (412 * density).toInt()
+
+        host.root.updateLayoutParams { width = portrait }
+        host.root.measure(exactly(portrait), exactly(host.root.height))
+        host.root.layout(0, 0, portrait, host.root.height)
+        val canceled = host.root.viewTreeObserver.dispatchOnPreDraw()
+
+        canceled shouldBe true
+        host.secondColumnShown shouldBe false
+    }
+
+    @Test
     fun `keeps the card at the edge in place when a new width in the same columns moves it`() {
         RuntimeEnvironment.setQualifiers("w960dp-h600dp-xhdpi")
         RuntimeEnvironment.setFontScale(2f)
