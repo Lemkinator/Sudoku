@@ -215,15 +215,6 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `a scaled transform maps taps through its inverse`() {
-        view.transform.setScale(2f, 2f)
-
-        tap(900f, 900f)
-
-        clicked shouldBe 40
-    }
-
-    @Test
     fun `the view reports its board geometry after layout`() {
         view.geometry?.size shouldBe SudokuSize.NINE
         view.geometry?.metrics?.side shouldBe SIDE.toFloat()

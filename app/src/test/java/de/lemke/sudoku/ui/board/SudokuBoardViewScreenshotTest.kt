@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui.board
 
+import android.os.Looper
 import android.util.TypedValue
 import android.view.ViewGroup.LayoutParams
 import android.widget.FrameLayout
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -45,6 +47,7 @@ class SudokuBoardViewScreenshotTest {
     private fun capture(
         render: BoardRender,
         fileName: String,
+        gesture: TouchSender.() -> Unit = {},
     ) {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
         val side = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, BOARD_DP, activity.resources.displayMetrics).toInt()
@@ -53,6 +56,8 @@ class SudokuBoardViewScreenshotTest {
         val frame = FrameLayout(activity)
         frame.addView(view, FrameLayout.LayoutParams(side, side))
         activity.setContentView(frame, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
+        shadowOf(Looper.getMainLooper()).idle()
+        TouchSender(view).gesture()
         view.captureRoboImage("src/test/screenshots/$fileName")
     }
 
@@ -133,16 +138,25 @@ class SudokuBoardViewScreenshotTest {
     }
 
     @Test
-    fun board_16x16_corners() {
-        val board = fresh(SudokuSize.SIXTEEN)
-        val corners = listOf(0, 1, 16, 14, 15, 31, 224, 240, 241, 239, 254, 255)
-        val noted = corners.fold(board) { b, index -> b.with(index, Cell(b[index].solution, notes = NoteMask.of(1, 2, 3, 4, 5))) }
-        capture(BoardRender(noted, selected = 0), "board_16x16_corners.png")
-    }
+    fun board_16x16_corners() = capture(corners16(), "board_16x16_corners.png")
+
+    @Test
+    fun board_16x16_zoomed() =
+        capture(corners16(), "board_16x16_zoomed.png") {
+            pinchOpen()
+            drag(100f, 100f, dx = 800f, dy = 800f)
+        }
 
     @Test
     @Config(qualifiers = "+night")
     fun board_9x9_dark() = capture(BoardRender(notes9()), "board_9x9_dark.png")
+
+    private fun corners16(): BoardRender {
+        val board = fresh(SudokuSize.SIXTEEN)
+        val corners = listOf(0, 1, 16, 14, 15, 31, 224, 240, 241, 239, 254, 255)
+        val noted = corners.fold(board) { b, index -> b.with(index, Cell(b[index].solution, notes = NoteMask.of(1, 2, 3, 4, 5))) }
+        return BoardRender(noted, selected = 0)
+    }
 
     private fun states9(): BoardRender {
         val board = fresh(SudokuSize.NINE)

@@ -113,23 +113,28 @@ class BoardGeometry(
         x: Float,
         y: Float,
     ): Int? {
-        if (!isOnBoard(x, y)) return null
+        if (!isInSquare(x, y)) return null
         val col = (0 until size.value).first { x < edge(it + 1) }
         val row = (0 until size.value).first { y < edge(it + 1) }
         return row * size.value + col
     }
 
-    private fun isOnBoard(
+    /** Whether the point lies inside the rounded outline of the board. */
+    fun contains(
         x: Float,
         y: Float,
     ): Boolean {
+        if (!isInSquare(x, y)) return false
         val side = metrics.side
-        val isOutside = x < 0f || y < 0f || x >= side || y >= side
-        if (isOutside) return false
         val dx = x - x.coerceIn(cornerRadius, side - cornerRadius)
         val dy = y - y.coerceIn(cornerRadius, side - cornerRadius)
         return dx * dx + dy * dy <= cornerRadius * cornerRadius
     }
+
+    private fun isInSquare(
+        x: Float,
+        y: Float,
+    ): Boolean = x >= 0f && y >= 0f && x < metrics.side && y < metrics.side
 
     private fun arcInset(distanceFromCorner: Float): Float =
         when {

@@ -188,6 +188,34 @@ class BoardAccessibilityHelperTest {
         bounds shouldBe Rect(200, 100, 300, 200)
     }
 
+    private fun boundsInParent(id: Int): Rect = Rect().also(node(id)::getBoundsInParent)
+
+    private fun showSixteen() {
+        val solution = List(256) { (4 * (it / 16 % 4) + it / 16 / 4 + it % 16) % 16 + 1 }
+        view.render = BoardRender(Board.of(SudokuSize.SIXTEEN, solution, emptySet()))
+    }
+
+    @Test
+    fun `cell bounds follow the zoom`() {
+        showSixteen()
+        boundsInParent(136) shouldBe Rect(200, 200, 225, 225)
+
+        TouchSender(view).pinchOpen()
+
+        boundsInParent(136) shouldBe Rect(200, 200, 250, 250)
+    }
+
+    @Test
+    fun `zooming invalidates the whole tree`() {
+        showSixteen()
+        TouchSender(view).pinchOpen()
+        val parent = watchParent()
+
+        view.resetZoom()
+
+        parent.sourceViews shouldBe listOf(ExploreByTouchHelper.HOST_ID)
+    }
+
     @Test
     fun `hovering a cell finds its virtual view and hovering the cut corner finds none`() {
         val manager = shadowOf(context.getSystemService(AccessibilityManager::class.java))

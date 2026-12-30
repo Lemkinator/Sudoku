@@ -22,7 +22,6 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
@@ -32,12 +31,16 @@ import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewOutlineProvider
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.graphics.withScale
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.toSudokuDigitChar
@@ -80,8 +83,6 @@ class SudokuBoardView @JvmOverloads constructor(
     private val ringPath = Path()
     private val borderRect = RectF()
     private val cellRect = RectF()
-    private val inverse = Matrix()
-    private val touchPoint = FloatArray(2)
     private val valueChar = CharArray(1)
     private val animations = mutableListOf<RunningAnimation>()
     private val animationInterpolator = AccelerateDecelerateInterpolator()
@@ -107,8 +108,7 @@ class SudokuBoardView @JvmOverloads constructor(
                 override fun onDown(e: MotionEvent): Boolean = true
 
                 override fun onSingleTapUp(e: MotionEvent): Boolean {
-                    val index = cellAt(e.x, e.y)
-                    if (index != NO_CELL) {
+                    cellAt(e.x, e.y)?.let { index ->
                         performClick()
                         onCellClick?.invoke(index)
                     }
@@ -116,17 +116,44 @@ class SudokuBoardView @JvmOverloads constructor(
                 }
 
                 override fun onLongPress(e: MotionEvent) {
-                    val index = cellAt(e.x, e.y)
-                    if (index != NO_CELL) {
+                    cellAt(e.x, e.y)?.let { index ->
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         onCellLongClick?.invoke(index)
                     }
+                }
+
+                override fun onScroll(
+                    e1: MotionEvent?,
+                    e2: MotionEvent,
+                    distanceX: Float,
+                    distanceY: Float,
+                ): Boolean {
+                    changeZoom { side -> pannedBy(-distanceX, -distanceY, side) }
+                    return true
                 }
             },
         ).apply {
             // The simple listener is a double tap listener too, and a detected double tap swallows the second tap.
             setOnDoubleTapListener(null)
         }
+
+    private val scaleGestureDetector =
+        ScaleGestureDetector(
+            context,
+            object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                override fun onScale(detector: ScaleGestureDetector): Boolean {
+                    changeZoom { side -> scaledBy(detector.scaleFactor, detector.focusX, detector.focusY, side) }
+                    return true
+                }
+            },
+        ).apply {
+            isQuickScaleEnabled = false
+            isStylusScaleEnabled = false
+        }
+
+    private val accessibilityManager = context.getSystemService(AccessibilityManager::class.java)
+
+    private val touchExplorationListener = TouchExplorationStateChangeListener { enabled -> if (enabled) resetZoom() }
 
     var onCellClick: ((Int) -> Unit)? = null
 
@@ -144,7 +171,13 @@ class SudokuBoardView @JvmOverloads constructor(
             accessibilityHelper.onRenderChanged(previous, value)
         }
 
-    internal val transform = Matrix()
+    internal var zoom = BoardZoom()
+        private set(value) {
+            if (value == field) return
+            field = value
+            invalidate()
+            accessibilityHelper.invalidateRoot()
+        }
 
     val isAnimating: Boolean get() = animations.isNotEmpty()
 
@@ -195,35 +228,44 @@ class SudokuBoardView @JvmOverloads constructor(
     override fun dispatchHoverEvent(event: MotionEvent): Boolean =
         accessibilityHelper.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        accessibilityManager.addTouchExplorationStateChangeListener(touchExplorationListener)
+    }
+
     override fun onDetachedFromWindow() {
+        accessibilityManager.removeTouchExplorationStateChangeListener(touchExplorationListener)
         animations.toList().forEach { it.animator.cancel() }
         super.onDetachedFromWindow()
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    override fun onTouchEvent(event: MotionEvent): Boolean = gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val size = geometry?.size
+        if (size != null && size.isZoomable && !accessibilityManager.isTouchExplorationEnabled) scaleGestureDetector.onTouchEvent(event)
+        return gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+    }
 
     override fun onDraw(canvas: Canvas) {
         val render = render ?: return
         val geometry = geometry ?: return
         val metrics = geometry.metrics
-        canvas.concat(transform)
         canvas.withClip(boardPath) {
             fillPaint.color = colors.board
             drawPath(boardPath, fillPaint)
-            for (index in 0 until render.board.size.cellCount) drawTone(this, geometry, render.toneOf(index), index)
-            drawLines(this, geometry, render.board.size.blockSize)
-            for (index in 0 until render.board.size.cellCount) {
-                drawValue(this, geometry, render, index)
-                drawNotes(this, render, index)
+            withTranslation(zoom.offsetX, zoom.offsetY) {
+                scale(zoom.scale, zoom.scale)
+                drawCells(this, geometry, render)
             }
-            render.selected?.let { drawRing(this, geometry, render, it) }
-            for (index in 0 until render.board.size.cellCount) drawPulsedCell(this, geometry, render, index)
         }
         borderPaint.color = colors.line
         borderPaint.strokeWidth = metrics.border
         val borderRadius = geometry.cornerRadius - metrics.border * HALF
         canvas.drawRoundRect(borderRect, borderRadius, borderRadius, borderPaint)
+    }
+
+    fun resetZoom() {
+        zoom = BoardZoom()
     }
 
     fun animateCells(
@@ -262,6 +304,11 @@ class SudokuBoardView @JvmOverloads constructor(
         animator.start()
     }
 
+    private fun changeZoom(change: BoardZoom.(side: Float) -> BoardZoom) {
+        val geometry = geometry ?: return
+        zoom = zoom.change(geometry.metrics.side)
+    }
+
     private fun updatePeaks() {
         val blockSize = (geometry ?: return).size.blockSize
         cellPeaks.fill(0f)
@@ -279,6 +326,7 @@ class SudokuBoardView @JvmOverloads constructor(
     }
 
     private fun rebuildGeometry() {
+        resetZoom()
         val board = render?.board
         val side = min(width, height).toFloat()
         if (board == null || side <= 0f) {
@@ -333,6 +381,22 @@ class SudokuBoardView @JvmOverloads constructor(
                     )
                 }
             }
+    }
+
+    private fun drawCells(
+        canvas: Canvas,
+        geometry: BoardGeometry,
+        render: BoardRender,
+    ) {
+        val cellCount = render.board.size.cellCount
+        for (index in 0 until cellCount) drawTone(canvas, geometry, render.toneOf(index), index)
+        drawLines(canvas, geometry, render.board.size.blockSize)
+        for (index in 0 until cellCount) {
+            drawValue(canvas, geometry, render, index)
+            drawNotes(canvas, render, index)
+        }
+        render.selected?.let { drawRing(canvas, geometry, render, it) }
+        for (index in 0 until cellCount) drawPulsedCell(canvas, geometry, render, index)
     }
 
     private fun drawTone(
@@ -466,13 +530,9 @@ class SudokuBoardView @JvmOverloads constructor(
     internal fun cellAt(
         x: Float,
         y: Float,
-    ): Int {
-        val geometry = geometry ?: return NO_CELL
-        transform.invert(inverse)
-        touchPoint[0] = x
-        touchPoint[1] = y
-        inverse.mapPoints(touchPoint)
-        return geometry.indexAt(touchPoint[0], touchPoint[1]) ?: NO_CELL
+    ): Int? {
+        val geometry = geometry ?: return null
+        return if (geometry.contains(x, y)) geometry.indexAt(zoom.toBoardX(x), zoom.toBoardY(y)) else null
     }
 
     @SuppressLint("PrivateResource")
