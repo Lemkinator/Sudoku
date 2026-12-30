@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.fragments
 
 import android.os.Bundle
+import android.text.format.DateFormat.is24HourFormat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -60,7 +61,15 @@ class TabStatistics : Fragment() {
             val statistics = state.statistics ?: return@collectState
             val started = statistics.wins.whole > 0
             page.cards =
-                if (started) statistics.cards(state.selection, WeekFields.of(Locale.getDefault()).firstDayOfWeek) else emptyList()
+                if (started) {
+                    statistics.cards(
+                        selection = state.selection,
+                        firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
+                        is24Hour = is24HourFormat(requireContext()),
+                    )
+                } else {
+                    emptyList()
+                }
             // Showing the empty view again would restart its animation.
             if (binding.noEntryView.isVisible == started) {
                 binding.noEntryView.updateVisibility(!started, binding.statisticsPage.root)

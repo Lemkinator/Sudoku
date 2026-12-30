@@ -405,7 +405,7 @@ internal fun StatisticsItemWhenBinding.render(
     when (card.playTime) {
         PlayTime.HOUR -> {
             val hour = card.byHour.indexOf(card.byHour.max())
-            val hours = context.formatHours()
+            val hours = formatHours(card.is24Hour)
             label.setText(R.string.most_solved_between)
             value.text = context.getString(R.string.hour_range, hours[hour], hours[hour + 1])
             chart.chart = context.hourChart(card.byHour, hours)

@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.statistics
 
 import android.os.Looper
+import android.text.format.DateFormat.is24HourFormat
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -110,8 +111,9 @@ internal class StatisticsPageHost(
     fun show(
         statistics: Statistics,
         selection: StatisticsSelection = StatisticsSelection(),
+        is24Hour: Boolean = is24HourFormat(activity),
     ) {
-        page.cards = statistics.cards(selection, DayOfWeek.MONDAY)
+        page.cards = statistics.cards(selection, DayOfWeek.MONDAY, is24Hour)
         layOut()
     }
 

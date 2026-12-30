@@ -364,6 +364,18 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `names the hours again when the time format changes`() {
+        val host = host()
+
+        host.show(mockupStatistics, is24Hour = true)
+
+        val bars = (host.view(PLAY_TIMES, R.id.chart) as BarChartView).chart!!.bars
+        host.text(PLAY_TIMES, R.id.value) shouldBe "20:00 and 21:00"
+        bars[23].description shouldBe "23:00 to 00:00: 9 solved"
+        bars.mapNotNull { it.label } shouldBe listOf("00:00", "06:00", "12:00", "18:00")
+    }
+
+    @Test
     fun `names the weekday with most solved games`() {
         val card = host(StatisticsSelection(playTime = PlayTime.WEEKDAY)).card(PLAY_TIMES)
 
@@ -1245,7 +1257,7 @@ class StatisticsPageTest {
     }
 
     private fun StatisticsPageHost.fill(selection: StatisticsSelection = StatisticsSelection()) {
-        page.cards = mockupStatistics.cards(selection, DayOfWeek.MONDAY)
+        page.cards = mockupStatistics.cards(selection, DayOfWeek.MONDAY, is24Hour = false)
     }
 
     @Test
@@ -1522,7 +1534,7 @@ class StatisticsPageTest {
         val newWins = mockupStatistics.activity + (mockupStatistics.today to mapOf(Difficulty.EASY to 9))
 
         listOf(mockupStatistics, mockupStatistics.copy(activity = newWins)).forEach { statistics ->
-            host.page.cards = statistics.cards(month, DayOfWeek.MONDAY)
+            host.page.cards = statistics.cards(month, DayOfWeek.MONDAY, is24Hour = false)
             frames(1)
             val shownAtOnce = host.barPixels()
             finishAnimations()
