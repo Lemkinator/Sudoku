@@ -32,6 +32,7 @@ import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.GetSudokuSummaryUseCase
 import de.lemke.sudoku.domain.GetSudokuUseCase
 import de.lemke.sudoku.domain.ImportSudokuUseCase
+import de.lemke.sudoku.domain.IsBackupFileUseCase
 import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
@@ -78,6 +79,7 @@ class MainViewModelTest {
 
     private fun newViewModel(): MainViewModel =
         MainViewModel(
+            IsBackupFileUseCase(sudokuDocuments, dispatcher),
             ImportSudokuUseCase(
                 sudokuDocuments,
                 GetSudokuUseCase(sudokusRepository, dispatcher),
@@ -140,6 +142,19 @@ class MainViewModelTest {
         viewModel.onFileOpened(uri)
         idleMainLooper()
         viewModel.importedSudoku.value shouldBe ImportedSudoku.Failed
+    }
+
+    @Test
+    fun `onFileOpened hands a backup on once and saves nothing`() {
+        sudokuDocuments.addDocument(uri, byteArrayOf(0x50, 0x4B, 0x03, 0x04))
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        viewModel.importedSudoku.value shouldBe ImportedSudoku.Backup(Uri.parse("content://files/opened.sudoku"))
+        viewModel.onImportedSudokuHandled(ImportedSudoku.Backup(uri))
+        viewModel.onFileOpened(uri)
+        idleMainLooper()
+        viewModel.importedSudoku.value shouldBe ImportedSudoku.Idle
+        savedIds shouldBe emptyList()
     }
 
     @Test

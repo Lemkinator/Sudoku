@@ -23,6 +23,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
 import de.lemke.sudoku.domain.ImportSudokuUseCase
+import de.lemke.sudoku.domain.IsBackupFileUseCase
 import de.lemke.sudoku.domain.ReminderEvent
 import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
 import de.lemke.sudoku.domain.model.PlayGamesSync
@@ -32,7 +33,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-/** The import of a sudoku file opened with the app. The activity opens or reports a [Result] and then reports it handled. */
+/**
+ * What became of a file opened with the app: a single game is imported, a backup is left to the settings.
+ * The activity opens or reports a [Result] and then reports it handled.
+ */
 sealed interface ImportedSudoku {
     sealed interface Result : ImportedSudoku
 
@@ -42,11 +46,14 @@ sealed interface ImportedSudoku {
 
     data class Imported(val sudokuId: SudokuId) : Result
 
+    data class Backup(val file: Uri) : Result
+
     data object Failed : Result
 }
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
+    private val isBackupFile: IsBackupFileUseCase,
     private val importSudoku: ImportSudokuUseCase,
     private val updateDailyReminder: UpdateDailyReminderUseCase,
     private val calculatePlayGamesSync: CalculatePlayGamesSyncUseCase,
@@ -69,7 +76,12 @@ class MainViewModel @Inject constructor(
         importingFile = uriString
         importedSudoku.value = ImportedSudoku.Importing
         viewModelScope.launch {
-            val result = importSudoku(uri)?.let { ImportedSudoku.Imported(it.info.id) } ?: ImportedSudoku.Failed
+            val result =
+                if (isBackupFile(uri)) {
+                    ImportedSudoku.Backup(uri)
+                } else {
+                    importSudoku(uri)?.let { ImportedSudoku.Imported(it.info.id) } ?: ImportedSudoku.Failed
+                }
             savedStateHandle[KEY_OPENED_FILE] = uriString
             importingFile = null
             importedSudoku.value = result

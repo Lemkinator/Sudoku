@@ -17,8 +17,6 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
-import android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY
-import android.net.Uri
 import android.os.Bundle
 import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
@@ -44,11 +42,13 @@ import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
 import de.lemke.commonutils.ui.utils.popOverOrStartActivity
+import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
-import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.commonutils.ui.utils.singleLaunchActivities
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
+import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.BuildConfig
 import de.lemke.sudoku.R
@@ -65,6 +65,7 @@ import de.lemke.sudoku.ui.utils.PlayGamesScreen
 import de.lemke.sudoku.ui.utils.PlayGamesScreenLaunch
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
 import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
+import de.lemke.sudoku.ui.utils.stackAboveMain
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import javax.inject.Inject
@@ -116,7 +117,7 @@ class MainActivity : AppCompatActivity() {
         initDrawer()
         initTabs()
         initFragments()
-        intent.openedFileUri()?.let(viewModel::onFileOpened)
+        intent.tappedFile?.let(viewModel::onFileOpened)
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }
         lifecycleScope.launch {
@@ -124,13 +125,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** The opened file, unless the system relaunched the task from recents with the original intent. */
-    private fun Intent.openedFileUri(): Uri? = data?.takeIf { flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
-
     private fun renderImportProgress(importedSudoku: ImportedSudoku) {
         when (importedSudoku) {
             ImportedSudoku.Importing -> showImportProgress()
-            ImportedSudoku.Idle, is ImportedSudoku.Imported, ImportedSudoku.Failed -> dismissImportProgress()
+            ImportedSudoku.Idle, is ImportedSudoku.Result -> dismissImportProgress()
         }
     }
 
@@ -153,18 +151,24 @@ class MainActivity : AppCompatActivity() {
         val handled =
             when (result) {
                 is ImportedSudoku.Imported -> {
-                    singleLaunchActivity(
-                        Intent(this, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value),
-                    )
+                    openAboveMain(Intent(this, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, result.sudokuId.value))
+                }
+
+                is ImportedSudoku.Backup -> {
+                    openAboveMain(Intent(this, SettingsActivity::class.java).putTappedFile(this, result.file))
                 }
 
                 ImportedSudoku.Failed -> {
                     toast(R.string.error_import_failed)
+                    if (!isTaskRoot) finish()
                     true
                 }
             }
         if (handled) viewModel.onImportedSudokuHandled(result)
     }
+
+    /** Opens [target] in a new task: a game screen that stays open would save its old state over the imported data. */
+    private fun openAboveMain(target: Intent): Boolean = singleLaunchActivities(stackAboveMain(target).intents).also { if (it) finish() }
 
     private fun initDrawer() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)

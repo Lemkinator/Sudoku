@@ -23,13 +23,16 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.Preference
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.RecordingDocumentsProvider
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.receivePickerResult
+import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.sudoku.R
 import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.database.GameDao
@@ -96,8 +99,14 @@ class SettingsBackupTest {
         backupFile.delete()
     }
 
-    private fun launch(block: (SettingsActivity) -> Unit) {
-        ActivityScenario.launch(SettingsActivity::class.java).use { scenario ->
+    private val context get() = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+
+    private fun launch(
+        tappedFile: Uri? = null,
+        block: (SettingsActivity) -> Unit,
+    ) {
+        val intent = Intent(context, SettingsActivity::class.java).putTappedFile(context, tappedFile)
+        ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->
             idleMainLooper()
             scenario.onActivity(block)
         }
@@ -225,6 +234,54 @@ class SettingsBackupTest {
 
             storedGames() shouldBe inFile
         }
+
+    @Test
+    fun `a tapped backup shows its preview and is merged only after the choice`() {
+        val provider = RecordingDocumentsProvider.create(context)
+        store(*twoGames())
+        val before = storedGames()
+        launch { activity -> activity.exportTo(provider.file) }
+        runBlocking { gameDao.deleteAll() }
+
+        launch(tappedFile = provider.uri) {
+            latestDialog().message() shouldContain "Sudokus: 2 entries"
+            storedGames().shouldBeEmpty()
+
+            latestDialog().click(AlertDialog.BUTTON_POSITIVE)
+
+            storedGames() shouldBe before
+        }
+    }
+
+    @Test
+    fun `a recreated settings screen does not read the tapped file again`() {
+        val provider = RecordingDocumentsProvider.create(context)
+        store(*twoGames())
+        launch { activity -> activity.exportTo(provider.file) }
+        val intent = Intent(context, SettingsActivity::class.java).putTappedFile(context, provider.uri)
+        ActivityScenario.launch<SettingsActivity>(intent).use { scenario ->
+            idleMainLooper()
+            latestDialog().click(AlertDialog.BUTTON_NEGATIVE)
+            val shownDialogs = ShadowDialog.getShownDialogs().size
+
+            scenario.recreate()
+            idleMainLooper()
+
+            ShadowDialog.getShownDialogs().size shouldBe shownDialogs
+        }
+    }
+
+    @Test
+    fun `a tapped zip that is no export is refused`() {
+        val provider = RecordingDocumentsProvider.create(context)
+        ZipOutputStream(provider.file.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("holiday.txt"))
+            zip.write("sun".encodeToByteArray())
+            zip.closeEntry()
+        }
+
+        launch(tappedFile = provider.uri) { latestDialog().message() shouldBe "This file is not a valid export." }
+    }
 
     private fun rewriteBackup(transform: (name: String, bytes: ByteArray) -> ByteArray?) {
         val entries = ZipFile(backupFile).use { zip -> zip.entries().toList().map { it.name to zip.getInputStream(it).readBytes() } }

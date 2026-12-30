@@ -17,6 +17,7 @@
 package de.lemke.sudoku.data
 
 import android.net.Uri
+import java.io.DataInputStream
 import java.io.FileNotFoundException
 
 /** Serves the documents added for a [Uri]. */
@@ -31,4 +32,6 @@ class FakeSudokuDocuments : SudokuDocuments {
     }
 
     override fun readBytes(uri: Uri): ByteArray = documents[uri] ?: throw FileNotFoundException("No content for $uri")
+
+    override fun isZip(uri: Uri): Boolean = DataInputStream(readBytes(uri).inputStream()).use { it.readInt() == 0x504B0304 }
 }

@@ -155,7 +155,7 @@ Mappers in `data/database/GameEntityMapper.kt`. Lists, statistics, Play Games sy
 DAO code (`di/SudokusRepositoryModule.kt`).
 
 **Boundaries:** framework and Play Games calls sit behind interfaces with a `Default*` implementation bound in `di/`:
-`SudokuDocuments` (picked documents), `SudokuShareFiles` (shared sudoku files), `DailyNotifications`
+`SudokuDocuments` (opened documents, also tells a zip), `SudokuShareFiles` (shared sudoku files), `DailyNotifications`
 (notification channel, alarm and permission state), `TodaysDailyIntent` (the content intent of the daily notification), `GamesSignIn`, `PlayGamesIntentProvider` and `PlayGamesSyncApplier`.
 Use cases and ViewModels take no `Context`.
 
@@ -205,7 +205,7 @@ absolute, so applying it twice changes nothing. A game that a `.sudoku` file bro
 in-app review with it; `MainViewModel.onScreenReady` offers it once per ViewModel. `PlayGamesSyncer` applies it only after the silent
 sign-in check succeeds.
 
-**Shared games:** a tapped `.sudoku` file goes through `ImportSudokuUseCase`. A game that is already in the app opens as stored and nothing
+**Shared games:** a tapped `.sudoku` file (`MainActivity`, `VIEW` filter) goes through `ImportSudokuUseCase`. A game that is already in the app opens as stored and nothing
 is saved, so its progress stays; only a stored game with an unreadable board gets replaced by the file.
 
 **Backup:** `di/BackupModule` binds `SudokuBackupSection` (the `sudokus` section, `.sudokubackup` files; `.sudoku` names a shared single game, a protobuf-wire message written by `SudokuFileCodec`) into common-utils' backup. The section is version 2 and reads no older one: an entry holds the Base64 of the stored board blob, which
@@ -215,6 +215,8 @@ restore runs inside `QueueSudokuSaveUseCase.exclusive`, so no queued game save i
 of the release workflow, and the owner's `~/.gradle/gradle.properties`) into `BuildConfig`. Without it a build signs with the
 public local key, so such builds and release builds cannot read each other's backups. The signature stops edits to a backup outside the app, not a determined attacker, because the key ships in the release APK.
 Never commit or print the release key.
+A tapped file that starts like a zip opens the settings with its preview, every other one counts as a single game; name and type decide
+nothing. Both open through `stackAboveMain` in a new task: a game screen left open would save its old state over the imported data.
 
 ## Notable Dependencies
 
