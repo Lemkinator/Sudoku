@@ -35,6 +35,11 @@ With `PRECOMMIT_GRADLE` set to the build-queue wrapper, exit 75 (wait limit ran 
 and the hook exits with that same code: 75 prints a retry message, 76 prints that the queue reported an error and that the
 `[build-queue]` line above names the cause. Any other failure exits 1 with a `./gradlew spotlessApply` reminder.
 
+## Release Notes
+
+`release-notes/<versionName>/whatsnew-<language>` (`en-US`, `de-DE`, `es-ES`; UTF-8, up to 500 characters) is the Play "What's new"
+text of that version. A missing or blank `en-US` or `de-DE` file gets the default "Automated Upload" text.
+
 ## Private Dependencies (Required for Build)
 
 Two private GitHub Maven repos are used:
