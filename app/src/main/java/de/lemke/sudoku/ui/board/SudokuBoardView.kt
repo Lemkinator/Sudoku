@@ -123,7 +123,10 @@ class SudokuBoardView @JvmOverloads constructor(
                     }
                 }
             },
-        )
+        ).apply {
+            // The simple listener is a double tap listener too, and a detected double tap swallows the second tap.
+            setOnDoubleTapListener(null)
+        }
 
     var onCellClick: ((Int) -> Unit)? = null
 

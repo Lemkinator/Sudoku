@@ -133,6 +133,19 @@ class SudokuBoardViewTest {
     }
 
     @Test
+    fun `a quick second tap on the next cell is reported too`() {
+        val clicks = mutableListOf<Int>()
+        view.onCellClick = { clicks += it }
+        val touch = TouchSender(view)
+
+        touch.tap(450f, 450f)
+        touch.pause(100)
+        touch.tap(550f, 450f)
+
+        clicks shouldBe listOf(40, 41)
+    }
+
+    @Test
     fun `a tap in the cut corner reports nothing`() {
         tap(5f, 5f)
 
