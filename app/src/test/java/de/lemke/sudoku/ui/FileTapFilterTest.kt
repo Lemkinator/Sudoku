@@ -41,6 +41,8 @@ class FileTapFilterTest {
         return offersMainActivity(view)
     }
 
+    private fun isOfferedForShare(type: String): Boolean = offersMainActivity(Intent(Intent.ACTION_SEND).setType(type))
+
     private fun offersMainActivity(intent: Intent): Boolean =
         context.packageManager
             .queryIntentActivities(intent.setPackage(context.packageName), MATCH_DEFAULT_ONLY)
@@ -66,5 +68,24 @@ class FileTapFilterTest {
     @Test
     fun `the app is not offered for a file address`() {
         isOffered("file:///sdcard/Download/a.sudoku", "application/octet-stream") shouldBe false
+    }
+
+    @Test
+    fun `the app is offered for a shared file of unknown type only`() {
+        isOfferedForShare("application/octet-stream") shouldBe true
+        isOfferedForShare("image/jpeg") shouldBe false
+        isOfferedForShare("application/pdf") shouldBe false
+        isOfferedForShare("application/zip") shouldBe false
+    }
+
+    @Test
+    fun `the app is not offered in the share sheet of its own sudoku files`() {
+        isOfferedForShare("application/sudoku") shouldBe false
+    }
+
+    @Test
+    fun `the app is not offered for several shared files`() {
+        val share = Intent(Intent.ACTION_SEND_MULTIPLE).setType("application/octet-stream")
+        offersMainActivity(share) shouldBe false
     }
 }

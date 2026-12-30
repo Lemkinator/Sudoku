@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.os.Bundle
 import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
@@ -64,6 +65,7 @@ import de.lemke.sudoku.ui.utils.PlayGamesIntentProvider
 import de.lemke.sudoku.ui.utils.PlayGamesScreen
 import de.lemke.sudoku.ui.utils.PlayGamesScreenLaunch
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
+import de.lemke.sudoku.ui.utils.finishOtherTasks
 import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
 import de.lemke.sudoku.ui.utils.stackAboveMain
 import dev.oneuiproject.oneui.dialog.ProgressDialog
@@ -160,7 +162,7 @@ class MainActivity : AppCompatActivity() {
 
                 ImportedSudoku.Failed -> {
                     toast(R.string.error_import_failed)
-                    if (!isTaskRoot) finish()
+                    if (!isTaskRoot || intent.flags and FLAG_ACTIVITY_NEW_DOCUMENT != 0) finish()
                     true
                 }
             }
@@ -168,7 +170,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Opens [target] in a new task: a game screen that stays open would save its old state over the imported data. */
-    private fun openAboveMain(target: Intent): Boolean = singleLaunchActivities(stackAboveMain(target).intents).also { if (it) finish() }
+    private fun openAboveMain(target: Intent): Boolean {
+        // Before the start, which can land in one of the other tasks.
+        finishOtherTasks()
+        return singleLaunchActivities(stackAboveMain(target).intents).also { if (it) finish() }
+    }
 
     private fun initDrawer() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)

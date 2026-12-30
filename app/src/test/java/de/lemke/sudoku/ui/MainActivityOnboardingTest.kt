@@ -74,4 +74,15 @@ class MainActivityOnboardingTest {
         started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
         started.tappedFile shouldBe file
     }
+
+    @Test
+    fun `a shared file waits for the onboarding`() {
+        val file = Uri.parse("content://files/document/42")
+        val share = mainIntent(Intent.ACTION_SEND).setType("application/octet-stream").putExtra(Intent.EXTRA_STREAM, file)
+
+        val started = startedOnFirstLaunch(share)
+
+        started.component?.className shouldBe CommonUtilsOOBEActivity::class.java.name
+        started.tappedFile shouldBe file
+    }
 }

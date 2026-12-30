@@ -91,6 +91,11 @@
                 <data android:mimeType="application/sudoku" />
                 <data android:scheme="content" />
             </intent-filter>
+            <intent-filter android:label="@string/import_file">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
         </activity>
 
         <provider

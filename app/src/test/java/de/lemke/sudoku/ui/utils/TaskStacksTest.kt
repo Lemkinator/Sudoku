@@ -16,6 +16,10 @@
 
 package de.lemke.sudoku.ui.utils
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.ActivityManager.AppTask
+import android.app.ActivityManager.RecentTaskInfo
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
@@ -25,8 +29,11 @@ import de.lemke.sudoku.ui.SettingsActivity
 import io.kotest.matchers.shouldBe
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAppTask
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36])
@@ -44,5 +51,20 @@ class TaskStacksTest {
         main.categories shouldBe setOf("android.intent.category.LAUNCHER")
         val newTaskFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME
         main.flags and newTaskFlags shouldBe newTaskFlags
+    }
+
+    @Suppress("DEPRECATION")
+    private fun appTask(taskId: Int): AppTask =
+        ShadowAppTask.newInstance().also { task -> shadowOf(task).setTaskInfo(RecentTaskInfo().apply { id = taskId }) }
+
+    @Test
+    fun `every task but the one of the screen closes, also one that is not running or gives no info`() {
+        val activity = Robolectric.buildActivity(Activity::class.java).create().get()
+        val tasks = listOf(activity.taskId, activity.taskId + 1, -1).map(::appTask) + ShadowAppTask.newInstance()
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
+
+        activity.finishOtherTasks()
+
+        tasks.map { shadowOf(it).isFinishedAndRemoved } shouldBe listOf(false, true, true, true)
     }
 }

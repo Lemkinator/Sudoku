@@ -16,6 +16,9 @@
 
 package de.lemke.sudoku.ui
 
+import android.app.ActivityManager
+import android.app.ActivityManager.AppTask
+import android.app.ActivityManager.RecentTaskInfo
 import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.Lifecycle
@@ -76,6 +79,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.fakes.RoboMenuItem
 import org.robolectric.shadows.ShadowActivity.IntentForResult
+import org.robolectric.shadows.ShadowAppTask
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
@@ -288,6 +292,22 @@ class MainActivityMenuTest {
             .setAction(Intent.ACTION_VIEW)
             .setDataAndType(file, "application/octet-stream")
 
+    private fun sharedFileIntent(): Intent =
+        Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .setAction(Intent.ACTION_SEND)
+            .setType("application/octet-stream")
+            .putExtra(Intent.EXTRA_STREAM, provider.uri)
+
+    /** Another task of the app; Robolectric answers 0 for the task id of an activity. */
+    @Suppress("DEPRECATION")
+    private fun addOtherTask(): AppTask {
+        val task = ShadowAppTask.newInstance()
+        shadowOf(task).setTaskInfo(RecentTaskInfo().apply { id = 7 })
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(task))
+        return task
+    }
+
     private fun serveSudoku(): Sudoku {
         val sudoku = testSudoku(size = SudokuSize.FOUR, difficulty = Difficulty.VERY_EASY, completed = true)
         provider.file.writeBytes(SudokuFileCodec.encode(sudoku, ZoneId.systemDefault()))
@@ -353,6 +373,45 @@ class MainActivityMenuTest {
             val target = activity.startedAboveMain()
             target.component?.className shouldBe SettingsActivity::class.java.name
             target.tappedFile shouldBe provider.uri
+        }
+    }
+
+    @Test
+    fun `a shared backup closes the other tasks and opens the settings with that file`() {
+        serveBackupStart()
+        val otherTask = addOtherTask()
+        openFile(sharedFileIntent()) { activity ->
+            val target = activity.startedAboveMain()
+            target.component?.className shouldBe SettingsActivity::class.java.name
+            target.tappedFile shouldBe provider.uri
+            shadowOf(otherTask).isFinishedAndRemoved.shouldBeTrue()
+        }
+    }
+
+    @Test
+    fun `a shared sudoku file opens the imported sudoku above the main screen`() {
+        val sudoku = serveSudoku()
+        openFile(sharedFileIntent()) { activity -> activity.startedAboveMain().shouldOpen(sudoku) }
+    }
+
+    @Test
+    fun `a foreign file shared into a task of its own shows the toast, closes that task and keeps the others`() {
+        serveForeignFile()
+        val otherTask = addOtherTask()
+        openFile(sharedFileIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)) { activity ->
+            shouldShowImportFailed()
+            shadowOf(activity).nextStartedActivity shouldBe null
+            activity.isFinishing.shouldBeTrue()
+            shadowOf(otherTask).isFinishedAndRemoved.shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `a foreign file shared without a task of its own keeps the main screen`() {
+        serveForeignFile()
+        openFile(sharedFileIntent()) { activity ->
+            shouldShowImportFailed()
+            activity.isFinishing.shouldBeFalse()
         }
     }
 

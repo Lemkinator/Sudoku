@@ -16,6 +16,9 @@
 
 package de.lemke.sudoku.ui.utils
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.ActivityManager.AppTask
 import android.app.TaskStackBuilder
 import android.content.ComponentName
 import android.content.Context
@@ -29,3 +32,12 @@ internal fun Context.stackAboveMain(target: Intent): TaskStackBuilder =
         // The task keeps this as its base intent. Unless it equals the launcher's, the app icon stacks a second MainActivity.
         .addNextIntent(Intent.makeMainActivity(ComponentName(this, MainActivity::class.java)))
         .addNextIntent(target)
+
+/** Closes every other task of this app: a share opens its own task, and a game left open elsewhere would save its old state. */
+internal fun Activity.finishOtherTasks() {
+    getSystemService(ActivityManager::class.java).appTasks.filter { it.id != taskId }.forEach { it.finishAndRemoveTask() }
+}
+
+// Its replacement `taskInfo.taskId` needs API 29.
+@Suppress("DEPRECATION")
+private val AppTask.id: Int? get() = taskInfo?.id
