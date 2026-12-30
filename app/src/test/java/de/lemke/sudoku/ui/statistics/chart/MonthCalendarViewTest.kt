@@ -28,6 +28,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.R
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -38,6 +39,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 private const val COLUMN = 100
 private const val WIDTH = 7 * COLUMN
@@ -173,6 +175,32 @@ class MonthCalendarViewTest {
         view.draw(Canvas(bitmap))
 
         bitmap.sameAs(Bitmap.createBitmap(WIDTH, WIDTH, Bitmap.Config.ARGB_8888)) shouldBe true
+    }
+
+    private fun MonthCalendarView.pixelsOfDay(
+        day: Int,
+        color: Int,
+    ): Int {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        draw(Canvas(bitmap))
+        val cell = bounds(day)
+        return (cell.left until cell.right).sumOf { x -> (cell.top until cell.bottom).count { bitmap.getPixel(x, it) == color } }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-night-xhdpi")
+    fun `draws the digit of a solved day like a normal one until its disc covers it`() {
+        val normal = context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
+        val onAccent = context.getColor(R.color.on_primary_color)
+        val grown = view(month())
+        val waiting = view(month())
+
+        waiting.growWhenShown({ true }) {}
+
+        waiting.pixelsOfDay(6, normal) shouldBeGreaterThan 0
+        waiting.pixelsOfDay(6, onAccent) shouldBe 0
+        grown.pixelsOfDay(6, onAccent) shouldBeGreaterThan 0
+        grown.pixelsOfDay(6, normal) shouldBe 0
     }
 
     @Test
