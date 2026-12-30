@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui.statistics.chart
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -201,6 +202,34 @@ class MonthCalendarViewTest {
         waiting.pixelsOfDay(6, onAccent) shouldBe 0
         grown.pixelsOfDay(6, onAccent) shouldBeGreaterThan 0
         grown.pixelsOfDay(6, normal) shouldBe 0
+    }
+
+    private fun MonthCalendarView.numbersDrawn(): List<String> {
+        val numbers = mutableListOf<String>()
+        val canvas =
+            object : Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)) {
+                override fun drawText(
+                    text: String,
+                    x: Float,
+                    y: Float,
+                    paint: Paint,
+                ) {
+                    numbers += text
+                }
+            }
+        draw(canvas)
+        return numbers
+    }
+
+    @Test
+    fun `draws the number of a solved day once while its disc is absent or full`() {
+        val grown = view(month())
+        val waiting = view(month())
+
+        waiting.growWhenShown({ true }) {}
+
+        grown.numbersDrawn().count { it == "6" } shouldBe 1
+        waiting.numbersDrawn().count { it == "6" } shouldBe 1
     }
 
     @Test

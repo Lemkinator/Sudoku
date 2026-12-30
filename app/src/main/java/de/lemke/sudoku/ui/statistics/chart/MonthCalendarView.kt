@@ -225,14 +225,27 @@ class MonthCalendarView @JvmOverloads constructor(
     ) {
         // Today's disc gives up the gap, so its ring stays inside the cell.
         val radius = (disc * HALF - if (day.isToday) TODAY_GAP_DP * density else 0f) * progress
-        canvas.drawCircle(day.cell.centerX, day.cell.centerY, radius, discPaint)
-        discArea.rewind()
-        discArea.addCircle(day.cell.centerX, day.cell.centerY, radius, Path.Direction.CW)
-        canvas.withSave {
-            clipOutPath(discArea)
-            drawNumber(this, day, secondary, Typeface.DEFAULT_BOLD)
+        when (progress) {
+            0f -> {
+                drawNumber(canvas, day, secondary, Typeface.DEFAULT_BOLD)
+            }
+
+            1f -> {
+                canvas.drawCircle(day.cell.centerX, day.cell.centerY, radius, discPaint)
+                drawNumber(canvas, day, onAccent, Typeface.DEFAULT_BOLD)
+            }
+
+            else -> {
+                canvas.drawCircle(day.cell.centerX, day.cell.centerY, radius, discPaint)
+                discArea.rewind()
+                discArea.addCircle(day.cell.centerX, day.cell.centerY, radius, Path.Direction.CW)
+                canvas.withSave {
+                    clipOutPath(discArea)
+                    drawNumber(this, day, secondary, Typeface.DEFAULT_BOLD)
+                }
+                canvas.withClip(discArea) { drawNumber(this, day, onAccent, Typeface.DEFAULT_BOLD) }
+            }
         }
-        canvas.withClip(discArea) { drawNumber(this, day, onAccent, Typeface.DEFAULT_BOLD) }
     }
 
     private fun drawNumber(
