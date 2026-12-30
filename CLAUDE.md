@@ -11,10 +11,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
 ./gradlew :engine:test --tests '*LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
-./gradlew connectedAndroidTest   # Run instrumented tests (device required)
+./gradlew connectedAndroidTest   # Instrumented tests on every connected device, or on ANDROID_SERIAL
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
 ./gradlew buildHealth            # Dependency analysis (unused and misconfigured dependencies)
 ```
+
+Without `ANDROID_SERIAL`, a connected-device task runs on every connected device. It uninstalls the app afterwards, data
+included. Set `ANDROID_SERIAL` to a test phone.
 
 Debug builds append `.debug` to the app ID — can be installed alongside release.
 
@@ -69,7 +72,7 @@ not a foreground shell with a short timeout; it takes ~9-10 minutes:
 
 Run macrobenchmarks manually on a **connected physical device**, never the GMD (the library flags an
 emulator as an `EMULATOR` error condition) — never in CI, only after touching the startup path or a
-benchmarked journey:
+benchmarked journey. Set `ANDROID_SERIAL` to a test phone: the run uses the application ID of the installed release app.
 
 ```bash
 ./gradlew :benchmarks:connectedBenchmarkReleaseAndroidTest
