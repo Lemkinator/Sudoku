@@ -101,6 +101,8 @@ internal fun formatWeekday(day: LocalDate): String {
 
 internal fun formatDate(day: LocalDate): String = day.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG))
 
-/** The full [hour] in the 12 or 24 hour form of the phone. */
-internal fun Context.formatHour(hour: Int): String =
-    DateFormat.getTimeFormat(this).format(Date(GregorianCalendar(ANY_YEAR, 0, 1, hour % HOURS_PER_DAY, 0).timeInMillis))
+/** The full hours of a day up to the midnight that ends it, in the 12 or 24 hour form of the phone. */
+internal fun Context.formatHours(): List<String> {
+    val format = DateFormat.getTimeFormat(this)
+    return (0..HOURS_PER_DAY).map { format.format(Date(GregorianCalendar(ANY_YEAR, 0, 1, it % HOURS_PER_DAY, 0).timeInMillis)) }
+}

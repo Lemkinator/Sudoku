@@ -123,13 +123,17 @@ private fun Context.accentBars(
     return BarChart(bars, showAxis = false)
 }
 
-internal fun Context.hourChart(byHour: List<Int>): BarChart =
+/** The wins per hour of the day, named by [hours]. */
+internal fun Context.hourChart(
+    byHour: List<Int>,
+    hours: List<String>,
+): BarChart =
     accentBars(
         counts = byHour,
         stressed = byHour.indexOf(byHour.max()),
-        label = { hour -> formatHour(hour).takeIf { hour % LABELLED_HOURS == 0 } },
+        label = { hour -> hours[hour].takeIf { hour % LABELLED_HOURS == 0 } },
         value = { null },
-        description = { hour -> solvedEntry(getString(R.string.range_from_to, formatHour(hour), formatHour(hour + 1)), byHour[hour]) },
+        description = { hour -> solvedEntry(getString(R.string.range_from_to, hours[hour], hours[hour + 1]), byHour[hour]) },
     )
 
 /** The weekdays in the order of a week that starts on [firstDayOfWeek]. */
