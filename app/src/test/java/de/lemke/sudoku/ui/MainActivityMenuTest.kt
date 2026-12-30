@@ -341,7 +341,7 @@ class MainActivityMenuTest {
         val target = shadowOf(this).nextStartedActivity.shouldNotBeNull()
         val main = shadowOf(this).nextStartedActivity.shouldNotBeNull()
         main.component?.className shouldBe MainActivity::class.java.name
-        val newTaskFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME
+        val newTaskFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME
         main.flags and newTaskFlags shouldBe newTaskFlags
         shadowOf(this).nextStartedActivity shouldBe null
         isFinishing.shouldBeTrue()

@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.os.Bundle
 import android.view.MenuItem
@@ -185,7 +186,10 @@ class MainActivity : AppCompatActivity() {
     private fun openAboveMain(target: Intent): Boolean {
         // Before the start, which can land in one of the other tasks.
         finishOtherTasks()
-        return singleLaunchActivities(stackAboveMain(target).intents).also { if (it) finish() }
+        val intents = stackAboveMain(target).intents
+        // A reused task keeps the intent it was created with, here the shared file, and the app icon would stack a second MainActivity.
+        intents.first().addFlags(FLAG_ACTIVITY_MULTIPLE_TASK)
+        return singleLaunchActivities(intents).also { if (it) finishAndRemoveTask() }
     }
 
     private fun initDrawer() {
