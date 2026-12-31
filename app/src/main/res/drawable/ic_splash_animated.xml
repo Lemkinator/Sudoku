@@ -18,6 +18,7 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedResources">
+
     <aapt:attr name="android:drawable">
         <vector
             android:width="108dp"
@@ -26,300 +27,157 @@
             android:viewportHeight="108">
             <group
                 android:name="squircle"
-                android:pivotX="58"
-                android:pivotY="58"
                 android:scaleX="0.54"
-                android:scaleY="0.54">
+                android:scaleY="0.54"
+                android:translateX="27"
+                android:translateY="27">
                 <path
                     android:fillColor="@color/primary_color"
-                    android:pathData="M99,50C99,6.935,77.063,1,50,1 C22.935,1,1,6.935,1,50c0,43.063,21.935,49,49,49C77.063,99,99,93.063,99,50z" />
+                    android:pathData="M99,50C99,6.935,77.063,1,50,1C22.935,1,1,6.935,1,50c0,43.063,21.935,49,49,49C77.063,99,99,93.063,99,50z" />
             </group>
             <group
                 android:name="foreground"
-                android:pivotX="50"
-                android:pivotY="50"
-                android:scaleX="0.9"
-                android:scaleY="0.9"
-                android:translateX="-0"
-                android:translateY="0">
+                android:scaleX="0.735"
+                android:scaleY="0.735"
+                android:translateX="14.31"
+                android:translateY="14.31">
                 <group
-                    android:pivotX="2500"
-                    android:pivotY="2500"
-                    android:scaleX="0.008"
-                    android:scaleY="0.008"
-                    android:translateX="-2446"
-                    android:translateY="-2446">
-                    <group
-                        android:name="grid"
-                        android:pivotX="2500"
-                        android:pivotY="2500">
-                        <path
-                            android:fillColor="#ffffff"
-                            android:pathData="M1813.5,833.7c-51.9,7.2 -95.5,35 -122.2,77.8 -10.2,16.3 -17.8,35 -22.6,55.7l-2.2,9.3 -0.2,344.7 -0.3,344.8 -344.8,0.3 -344.7,0.2 -9.3,2.2c-62.1,14.4 -107.7,55.5 -126.5,113.8 -7.3,22.5 -7.2,21.7 -7.2,92.5 0,70.8 -0.1,70 7.2,92.5 18.8,58.3 64.4,99.4 126.5,113.8l9.3,2.2 344.8,0.2 344.7,0.3 0,416 0,416 -344.7,0.3 -344.8,0.2 -9.3,2.2c-62.1,14.4 -107.7,55.5 -126.5,113.8 -7.3,22.5 -7.2,21.7 -7.2,92.5 0,70.8 -0.1,70 7.2,92.5 18.8,58.3 64.4,99.4 126.5,113.8l9.3,2.2 344.7,0.2 344.8,0.3 0.3,344.8 0.2,344.7 2.2,9.3c14.4,62.1 55.5,107.7 113.8,126.5 22.5,7.3 21.7,7.2 92.5,7.2 70.8,-0 70,0.1 92.5,-7.2 58.3,-18.8 99.4,-64.4 113.8,-126.5l2.2,-9.3 0.2,-344.7 0.3,-344.8 416,-0 416,-0 0.3,344.8 0.2,344.7 2.2,9.3c14.4,62.1 55.5,107.7 113.8,126.5 22.5,7.3 21.7,7.2 92.5,7.2 70.8,-0 70,0.1 92.5,-7.2 58.3,-18.8 99.4,-64.4 113.8,-126.5l2.2,-9.3 0.2,-344.7 0.3,-344.8 344.8,-0.3 344.7,-0.2 9.3,-2.2c62.1,-14.4 107.7,-55.5 126.5,-113.8 7.3,-22.5 7.2,-21.7 7.2,-92.5 0,-70.8 0.1,-70 -7.2,-92.5 -18.8,-58.3 -64.4,-99.4 -126.5,-113.8l-9.3,-2.2 -344.7,-0.2 -344.8,-0.3 0,-416 0,-416 344.8,-0.3 344.7,-0.2 9.3,-2.2c62.1,-14.4 107.7,-55.5 126.5,-113.8 7.3,-22.5 7.2,-21.7 7.2,-92.5 0,-70.8 0.1,-70 -7.2,-92.5 -18.8,-58.3 -64.4,-99.4 -126.5,-113.8l-9.3,-2.2 -344.7,-0.2 -344.8,-0.3 -0.3,-344.8 -0.2,-344.7 -2.2,-9.3c-14.4,-62.1 -55.5,-107.7 -113.8,-126.5 -22.5,-7.3 -21.7,-7.2 -92.5,-7.2 -70.8,-0 -70,-0.1 -92.5,7.2 -58.3,18.8 -99.4,64.4 -113.8,126.5l-2.2,9.3 -0.2,344.7 -0.3,344.8 -416,-0 -416,-0 -0.3,-344.8 -0.2,-344.7 -2.2,-9.3c-15.9,-68.4 -63.5,-116 -131.5,-131.5 -8.9,-2 -12.2,-2.1 -71.3,-2.3 -34.1,-0.1 -63.3,-0 -65,0.3zM2916,2500l0,416 -416,-0 -416,-0 0,-416 0,-416 416,-0 416,-0 0,416z" />
-                    </group>
-                </group>
-                <group
-                    android:pivotX="12.12"
-                    android:pivotY="12.12"
-                    android:scaleX="2.3"
-                    android:scaleY="2.3"
-                    android:translateX="42.12"
-                    android:translateY="42.12">
+                    android:name="all"
+                    android:pivotX="54"
+                    android:pivotY="54">
                     <group
                         android:name="frame"
-                        android:pivotX="12.12"
-                        android:pivotY="12.12">
+                        android:pivotX="54"
+                        android:pivotY="54">
                         <path
-                            android:fillColor="#99ffffff"
-                            android:pathData="M5.5,15.75L5.5,8.5C5.5,6.846 6.846,5.5 8.5,5.5L15.75,5.5C17.404,5.5 18.75,6.846 18.75,8.5L18.75,15.75C18.75,17.404 17.404,18.75 15.75,18.75L8.5,18.75C6.846,18.75 5.5,17.404 5.5,15.75M20.25,15.75L20.25,8.5C20.25,6.02 18.231,4 15.75,4L8.5,4C6.019,4 4,6.02 4,8.5L4,15.75C4,18.231 6.019,20.25 8.5,20.25L15.75,20.25C18.231,20.25 20.25,18.231 20.25,15.75" />
-                        <path
-                            android:name="tracer"
-                            android:fillColor="#00000000"
-                            android:pathData="M 12.125 4.75 H 15.7 A 3.8 3.8 0 0 1 19.5 8.55 V 15.7 A 3.8 3.8 0 0 1 15.7 19.5 H 8.55 A 3.8 3.8 0 0 1 4.75 15.7 V 8.55 A 3.8 3.8 0 0 1 8.55 4.75 Z"
-                            android:strokeWidth="1.4"
-                            android:strokeColor="#FFFFFF"
+                            android:name="frameLine"
+                            android:pathData="M43.7,31.7L64.3,31.7A12,12 0 0 1 76.3,43.7L76.3,64.3A12,12 0 0 1 64.3,76.3L43.7,76.3A12,12 0 0 1 31.7,64.3L31.7,43.7A12,12 0 0 1 43.7,31.7Z"
+                            android:strokeWidth="4.2"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
-                            android:trimPathEnd="0" />
+                            android:strokeAlpha="0.5" />
+                        <path
+                            android:name="light"
+                            android:pathData="M43.7,31.7L64.3,31.7A12,12 0 0 1 76.3,43.7L76.3,64.3A12,12 0 0 1 64.3,76.3L43.7,76.3A12,12 0 0 1 31.7,64.3L31.7,43.7A12,12 0 0 1 43.7,31.7Z"
+                            android:strokeWidth="4.2"
+                            android:strokeColor="#FFFFFFFF"
+                            android:strokeLineCap="round"
+                            android:strokeLineJoin="round"
+                            android:strokeAlpha="0"
+                            android:trimPathStart="0"
+                            android:trimPathEnd="0.15" />
+                        <path
+                            android:name="light2"
+                            android:pathData="M43.7,31.7L64.3,31.7A12,12 0 0 1 76.3,43.7L76.3,64.3A12,12 0 0 1 64.3,76.3L43.7,76.3A12,12 0 0 1 31.7,64.3L31.7,43.7A12,12 0 0 1 43.7,31.7Z"
+                            android:strokeWidth="4.2"
+                            android:strokeColor="#FFFFFFFF"
+                            android:strokeLineCap="round"
+                            android:strokeLineJoin="round"
+                            android:strokeAlpha="0"
+                            android:trimPathStart="0"
+                            android:trimPathEnd="0.1" />
+                    </group>
+                    <group
+                        android:name="grid"
+                        android:pivotX="54"
+                        android:pivotY="54">
+                        <path
+                            android:name="gridLines"
+                            android:pathData="M47.2,38.5L47.2,69.5M60.8,38.5L60.8,69.5M38.5,47.2L69.5,47.2M38.5,60.8L69.5,60.8"
+                            android:strokeWidth="5.4"
+                            android:strokeColor="#FFFFFFFF"
+                            android:strokeLineCap="round"
+                            android:strokeLineJoin="round" />
+                    </group>
+                    <group
+                        android:name="digits">
                         <path
                             android:name="digit5"
-                            android:fillColor="#00000000"
-                            android:pathData="M 12.675 11.125 L 11.675 11.125 L 11.575 12.025 C 12.025 11.775 12.775 11.875 12.775 12.575 C 12.775 13.225 11.925 13.325 11.525 12.925"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M55.444 50.975L52.694 50.975L52.419 53.45C53.656 52.763 55.719 53.038 55.719 54.962C55.719 56.75 53.381 57.025 52.281 55.925"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit4"
-                            android:fillColor="#00000000"
-                            android:pathData="M 7.665 8.365 L 7.665 6.365 L 6.715 7.765 L 8.065 7.765"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M39.956 41.95L39.956 36.45L37.344 40.3L41.056 40.3"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit6"
-                            android:fillColor="#00000000"
-                            android:pathData="M 17.385 15.985 C 16.585 15.785 16.235 16.585 16.235 17.285 C 16.235 17.985 17.535 17.985 17.535 17.285 C 17.535 16.685 16.685 16.585 16.285 17.235"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M70.175 66.325C67.975 65.775 67.013 67.975 67.013 69.9C67.013 71.825 70.588 71.825 70.588 69.9C70.588 68.25 68.25 67.975 67.15 69.763"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit2"
-                            android:fillColor="#00000000"
-                            android:pathData="M 16.285 6.865 C 16.285 6.315 17.485 6.315 17.485 6.915 C 17.485 7.365 16.285 7.815 16.285 8.365 L 17.485 8.365"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M67.15 37.894C67.15 36.381 70.45 36.381 70.45 38.031C70.45 39.269 67.15 40.506 67.15 42.019L70.45 42.019"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit8"
-                            android:fillColor="#00000000"
-                            android:pathData="M 7.365 16.885 C 6.765 16.785 6.765 15.885 7.365 15.885 C 7.965 15.885 7.965 16.785 7.365 16.885 C 6.665 16.985 6.665 17.885 7.365 17.885 C 8.065 17.885 8.065 16.985 7.365 16.885"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M39.2 68.8C37.55 68.525 37.55 66.05 39.2 66.05C40.85 66.05 40.85 68.525 39.2 68.8C37.275 69.075 37.275 71.55 39.2 71.55C41.125 71.55 41.125 69.075 39.2 68.8"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit9"
-                            android:fillColor="#00000000"
-                            android:pathData="M 12.725 7.015 C 12.725 6.265 11.525 6.265 11.525 6.965 C 11.525 7.515 12.625 7.565 12.725 7.015 L 12.725 7.665 C 12.675 8.265 12.225 8.465 11.725 8.365"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M55.65 38.238C55.65 36.175 52.35 36.175 52.35 38.1C52.35 39.613 55.375 39.75 55.65 38.238L55.65 40.025C55.513 41.675 54.275 42.225 52.9 41.95"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit1"
-                            android:fillColor="#00000000"
-                            android:pathData="M 11.775 16.335 L 12.225 15.885 L 12.225 17.885"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M53.381 67.287L54.619 66.05L54.619 71.55"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit3"
-                            android:fillColor="#00000000"
-                            android:pathData="M 6.815 11.375 C 6.965 11.025 7.965 11.025 7.965 11.625 C 7.965 12.025 7.365 12.125 7.165 12.125 C 7.865 12.125 8.015 12.275 8.015 12.625 C 8.015 13.225 6.965 13.275 6.765 12.875"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M37.619 51.869C38.031 50.906 40.781 50.906 40.781 52.556C40.781 53.656 39.131 53.931 38.581 53.931C40.506 53.931 40.919 54.344 40.919 55.306C40.919 56.956 38.031 57.094 37.481 55.994"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                         <path
                             android:name="digit7"
-                            android:fillColor="#00000000"
-                            android:pathData="M 16.285 11.125 L 17.485 11.125 L 16.735 13.125"
-                            android:strokeWidth="0.55"
-                            android:strokeColor="#FFFFFF"
+                            android:pathData="M67.15 51.25L70.45 51.25L68.388 56.75"
+                            android:strokeWidth="1.6"
+                            android:strokeColor="#FFFFFFFF"
                             android:strokeLineCap="round"
                             android:strokeLineJoin="round"
-                            android:trimPathEnd="0" />
-                        <path
-                            android:name="tracer2"
-                            android:fillColor="#00000000"
-                            android:pathData="M 12.125 4.75 H 15.7 A 3.8 3.8 0 0 1 19.5 8.55 V 15.7 A 3.8 3.8 0 0 1 15.7 19.5 H 8.55 A 3.8 3.8 0 0 1 4.75 15.7 V 8.55 A 3.8 3.8 0 0 1 8.55 4.75 Z"
-                            android:strokeWidth="1.4"
-                            android:strokeColor="#FFFFFF"
-                            android:strokeLineCap="round"
-                            android:strokeLineJoin="round"
+                            android:trimPathStart="0"
                             android:trimPathEnd="0" />
                     </group>
                 </group>
             </group>
         </vector>
     </aapt:attr>
-
-    <target android:name="grid">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="2000"
-                android:interpolator="@android:interpolator/linear"
-                android:repeatCount="-1"
-                android:repeatMode="restart">
-                <propertyValuesHolder android:propertyName="rotation">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-9" />
-                    <keyframe android:fraction="0.13" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="100" />
-                    <keyframe android:fraction="0.2" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="88" />
-                    <keyframe android:fraction="0.25" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="91" />
-                    <keyframe android:fraction="0.3" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="90" />
-                    <keyframe android:fraction="0.75" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="91" />
-                    <keyframe android:fraction="0.88" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="89.2" />
-                    <keyframe android:fraction="0.95" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="90" />
-                    <keyframe android:fraction="0.9995" android:interpolator="@android:interpolator/linear" android:value="90" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="scaleX">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.94" />
-                    <keyframe android:fraction="0.11" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.025" />
-                    <keyframe android:fraction="0.19" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.98" />
-                    <keyframe android:fraction="0.26" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.01" />
-                    <keyframe android:fraction="0.32" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="1" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="scaleY">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.94" />
-                    <keyframe android:fraction="0.11" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.025" />
-                    <keyframe android:fraction="0.19" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.98" />
-                    <keyframe android:fraction="0.26" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.01" />
-                    <keyframe android:fraction="0.32" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="1" />
-                </propertyValuesHolder>
-            </objectAnimator>
-        </aapt:attr>
-    </target>
-
-    <target android:name="frame">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="2000"
-                android:interpolator="@android:interpolator/linear"
-                android:repeatCount="-1"
-                android:repeatMode="restart">
-                <propertyValuesHolder android:propertyName="rotation">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="3" />
-                    <keyframe android:fraction="0.12" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-4" />
-                    <keyframe android:fraction="0.2" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.8" />
-                    <keyframe android:fraction="0.27" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-0.5" />
-                    <keyframe android:fraction="0.33" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="scaleX">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.97" />
-                    <keyframe android:fraction="0.12" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.08" />
-                    <keyframe android:fraction="0.2" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.985" />
-                    <keyframe android:fraction="0.27" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.015" />
-                    <keyframe android:fraction="0.33" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.54" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.045" />
-                    <keyframe android:fraction="0.62" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.99" />
-                    <keyframe android:fraction="0.7" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.85" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.012" />
-                    <keyframe android:fraction="0.95" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="1" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="scaleY">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.04" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.97" />
-                    <keyframe android:fraction="0.12" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.08" />
-                    <keyframe android:fraction="0.2" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.985" />
-                    <keyframe android:fraction="0.27" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.015" />
-                    <keyframe android:fraction="0.33" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.54" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1.045" />
-                    <keyframe android:fraction="0.62" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.99" />
-                    <keyframe android:fraction="0.7" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.85" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.012" />
-                    <keyframe android:fraction="0.95" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="1" />
-                </propertyValuesHolder>
-            </objectAnimator>
-        </aapt:attr>
-    </target>
-
-    <target android:name="tracer">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="2000"
-                android:interpolator="@android:interpolator/linear"
-                android:repeatCount="-1"
-                android:repeatMode="restart">
-                <propertyValuesHolder android:propertyName="trimPathEnd">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.06" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.12" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.15" />
-                    <keyframe android:fraction="0.38" android:interpolator="@android:interpolator/linear" android:value="0.15" />
-                    <keyframe android:fraction="0.46" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="trimPathOffset">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.06" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.46" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.4605" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-            </objectAnimator>
-        </aapt:attr>
-    </target>
-
-    <target android:name="tracer2">
-        <aapt:attr name="android:animation">
-            <objectAnimator
-                android:duration="2000"
-                android:interpolator="@android:interpolator/linear"
-                android:repeatCount="-1"
-                android:repeatMode="restart">
-                <propertyValuesHolder android:propertyName="trimPathEnd">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.54" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.1" />
-                    <keyframe android:fraction="0.64" android:interpolator="@android:interpolator/linear" android:value="0.1" />
-                    <keyframe android:fraction="0.7" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-                <propertyValuesHolder android:propertyName="trimPathOffset">
-                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.7" android:interpolator="@android:interpolator/linear_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7005" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
-                </propertyValuesHolder>
-            </objectAnimator>
-        </aapt:attr>
-    </target>
 
     <target android:name="digit5">
         <aapt:attr name="android:animation">
@@ -330,23 +188,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.27" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.335" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.66" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.6605" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.135" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.245" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.83" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8305" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.6" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.66" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.6605" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.72" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.83" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.8305" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit4">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -356,23 +213,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.292" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.357" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.672" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.6725" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.157" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.267" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.846" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8465" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.612" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.672" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.6725" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.736" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.846" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.8465" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit6">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -382,23 +238,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.314" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.379" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.684" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.6845" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.179" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.289" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.862" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8625" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.624" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.684" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.6845" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.752" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.862" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.8625" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit2">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -408,23 +263,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.336" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.401" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.696" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.6965" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.201" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.311" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.878" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8785" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.636" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.696" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.6965" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.768" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.878" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.8785" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit8">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -434,23 +288,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.358" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.423" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.708" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.7085" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.223" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.333" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.894" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8945" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.648" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.708" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7085" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.784" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.894" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.8945" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit9">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -460,23 +313,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.38" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.445" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.72" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.7205" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.245" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.355" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.91" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.9105" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.66" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.72" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7205" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.8" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.91" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.9105" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit1">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -486,23 +338,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.402" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.467" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.732" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.7325" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.267" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.377" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.926" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.9265" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.672" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.732" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7325" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.816" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.926" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.9265" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit3">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -512,23 +363,22 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.424" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.489" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.744" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.7445" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.289" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.399" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.942" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.9425" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.684" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.744" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7445" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.832" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.942" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.9425" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
     </target>
-
     <target android:name="digit7">
         <aapt:attr name="android:animation">
             <objectAnimator
@@ -538,18 +388,171 @@
                 android:repeatMode="restart">
                 <propertyValuesHolder android:propertyName="trimPathEnd">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.446" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.511" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.756" android:interpolator="@android:interpolator/linear" android:value="1" />
-                    <keyframe android:fraction="0.7565" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.311" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.421" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.958" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.9585" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
                 </propertyValuesHolder>
                 <propertyValuesHolder android:propertyName="trimPathStart">
                     <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.696" android:interpolator="@android:interpolator/linear" android:value="0" />
-                    <keyframe android:fraction="0.756" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
-                    <keyframe android:fraction="0.7565" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.848" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.958" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.9585" android:interpolator="@android:interpolator/linear" android:value="0" />
                     <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="grid">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2000"
+                android:interpolator="@android:interpolator/linear"
+                android:repeatCount="-1"
+                android:repeatMode="restart">
+                <propertyValuesHolder android:propertyName="rotation">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.06" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-9" />
+                    <keyframe android:fraction="0.185" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="98" />
+                    <keyframe android:fraction="0.265" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="88.5" />
+                    <keyframe android:fraction="0.33" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="90.8" />
+                    <keyframe android:fraction="0.4" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="90" />
+                    <keyframe android:fraction="0.59" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="89" />
+                    <keyframe android:fraction="0.82" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="91" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="90" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="scaleX">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.06" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.94" />
+                    <keyframe android:fraction="0.165" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.025" />
+                    <keyframe android:fraction="0.25" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.98" />
+                    <keyframe android:fraction="0.325" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.01" />
+                    <keyframe android:fraction="0.4" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.55" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.018" />
+                    <keyframe android:fraction="0.75" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0.995" />
+                    <keyframe android:fraction="0.88" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.01" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="scaleY">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.06" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.94" />
+                    <keyframe android:fraction="0.165" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.025" />
+                    <keyframe android:fraction="0.25" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.98" />
+                    <keyframe android:fraction="0.325" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.01" />
+                    <keyframe android:fraction="0.4" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.55" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.018" />
+                    <keyframe android:fraction="0.75" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0.995" />
+                    <keyframe android:fraction="0.88" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.01" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="frame">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2000"
+                android:interpolator="@android:interpolator/linear"
+                android:repeatCount="-1"
+                android:repeatMode="restart">
+                <propertyValuesHolder android:propertyName="rotation">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/decelerate_quad" android:value="0.66" />
+                    <keyframe android:fraction="0.155" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-4" />
+                    <keyframe android:fraction="0.245" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.8" />
+                    <keyframe android:fraction="0.325" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="-0.6" />
+                    <keyframe android:fraction="0.575" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0.7" />
+                    <keyframe android:fraction="0.9" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="-1.2" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_quad" android:value="0" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="scaleX">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/decelerate_quad" android:value="0.99" />
+                    <keyframe android:fraction="0.155" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.07" />
+                    <keyframe android:fraction="0.245" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.985" />
+                    <keyframe android:fraction="0.32" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.015" />
+                    <keyframe android:fraction="0.4" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.545" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.04" />
+                    <keyframe android:fraction="0.665" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0.99" />
+                    <keyframe android:fraction="0.89" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.02" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_quad" android:value="1" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="scaleY">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/decelerate_quad" android:value="0.99" />
+                    <keyframe android:fraction="0.155" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.07" />
+                    <keyframe android:fraction="0.245" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="0.985" />
+                    <keyframe android:fraction="0.32" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1.015" />
+                    <keyframe android:fraction="0.4" android:interpolator="@android:interpolator/fast_out_slow_in" android:value="1" />
+                    <keyframe android:fraction="0.545" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.04" />
+                    <keyframe android:fraction="0.665" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0.99" />
+                    <keyframe android:fraction="0.89" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1.02" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/accelerate_quad" android:value="1" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="light">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2000"
+                android:interpolator="@android:interpolator/linear"
+                android:repeatCount="-1"
+                android:repeatMode="restart">
+                <propertyValuesHolder android:propertyName="strokeAlpha">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.12" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1" />
+                    <keyframe android:fraction="0.395" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.48" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="trimPathStart">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.48" android:interpolator="@android:interpolator/linear" android:value="0.85" />
+                    <keyframe android:fraction="0.4805" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="trimPathEnd">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0.15" />
+                    <keyframe android:fraction="0.055" android:interpolator="@android:interpolator/linear" android:value="0.15" />
+                    <keyframe android:fraction="0.48" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.4805" android:interpolator="@android:interpolator/linear" android:value="0.15" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0.15" />
+                </propertyValuesHolder>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+    <target android:name="light2">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="2000"
+                android:interpolator="@android:interpolator/linear"
+                android:repeatCount="-1"
+                android:repeatMode="restart">
+                <propertyValuesHolder android:propertyName="strokeAlpha">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.565" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="1" />
+                    <keyframe android:fraction="0.72" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.81" android:interpolator="@android:interpolator/accelerate_decelerate" android:value="0" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="trimPathStart">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="0.81" android:interpolator="@android:interpolator/linear" android:value="0.9" />
+                    <keyframe android:fraction="0.8105" android:interpolator="@android:interpolator/linear" android:value="0" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0" />
+                </propertyValuesHolder>
+                <propertyValuesHolder android:propertyName="trimPathEnd">
+                    <keyframe android:fraction="0" android:interpolator="@android:interpolator/linear" android:value="0.1" />
+                    <keyframe android:fraction="0.5" android:interpolator="@android:interpolator/linear" android:value="0.1" />
+                    <keyframe android:fraction="0.81" android:interpolator="@android:interpolator/linear" android:value="1" />
+                    <keyframe android:fraction="0.8105" android:interpolator="@android:interpolator/linear" android:value="0.1" />
+                    <keyframe android:fraction="1" android:interpolator="@android:interpolator/linear" android:value="0.1" />
                 </propertyValuesHolder>
             </objectAnimator>
         </aapt:attr>
