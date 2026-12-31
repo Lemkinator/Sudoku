@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -27,6 +28,7 @@ import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.sudoku.di.ClockModule
 import java.time.Clock
 import java.time.ZoneId
@@ -60,6 +62,7 @@ class DailySudokuActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         settings.bypassOobe()
     }
 

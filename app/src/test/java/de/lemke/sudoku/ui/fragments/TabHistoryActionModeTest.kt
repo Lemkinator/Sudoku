@@ -58,6 +58,7 @@ import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.MainTab
 import de.lemke.sudoku.ui.SudokuActivity
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import dev.oneuiproject.oneui.dialog.ProgressDialog
@@ -142,7 +143,7 @@ class TabHistoryActionModeTest {
 
     private fun launch(block: (TabHistory) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             scenario.onActivity { activity ->
                 val fragment =
@@ -155,10 +156,10 @@ class TabHistoryActionModeTest {
     }
 
     private fun TabHistory.clickSelectAll() {
-        requireActivity().findViewById<View>(designR.id.toolbarlayout_selectall).performClick()
+        requireActivity().findViewById<View>(designR.id.tbl_action_mode_selectall).performClick()
         awaitMainLooperUntil {
             requireActivity()
-                .findViewById<ViewGroup>(designR.id.tbl_footer_parent)
+                .findViewById<ViewGroup>(R.id.drawerLayout)
                 .descendants
                 .filterIsInstance<BottomNavigationView>()
                 .any { it.menu.findItem(R.id.menuButtonDelete) != null }
@@ -166,8 +167,8 @@ class TabHistoryActionModeTest {
     }
 
     private fun TabHistory.bottomActionModeBar(): BottomNavigationView {
-        val footer = requireActivity().findViewById<ViewGroup>(designR.id.tbl_footer_parent)
-        return footer.descendants.filterIsInstance<BottomNavigationView>().single()
+        val page = requireActivity().findViewById<ViewGroup>(R.id.drawerLayout)
+        return page.descendants.filterIsInstance<BottomNavigationView>().single()
     }
 
     private fun TabHistory.clickDelete() {
@@ -276,7 +277,7 @@ class TabHistoryActionModeTest {
     fun `leaving and returning to the app during a deletion keeps one progress dialog and dismisses it when the deletion ends`() {
         runBlocking { saveSudoku(historySudoku()) }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             scenario.onActivity { activity ->
                 val fragment =
@@ -530,7 +531,7 @@ class TabHistoryActionModeTest {
         val sudoku = historySudoku()
         runBlocking { saveSudoku(sudoku) }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             var selectedId = 0L
             scenario.onActivity { activity ->
@@ -554,7 +555,7 @@ class TabHistoryActionModeTest {
             idleMainLooper()
 
             scenario.onActivity { activity ->
-                activity.onTabItemSelected(0)
+                activity.selectTab(MainTab.HISTORY)
             }
             idleMainLooper()
             scenario.onActivity { activity ->

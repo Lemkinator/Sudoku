@@ -82,7 +82,7 @@ class SettingsViewModelTest {
             SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder),
             testBackupScreenDeps(
                 BackupEngine(
-                    setOf(SudokuBackupSection(database.gameDao())),
+                    setOf(SudokuBackupSection(database.gameDao(), Clock.systemDefaultZone())),
                     DirectBackupTransaction(),
                     BackupApp("sudoku", 1, BackupFileExtension(".sudokubackup")),
                     { "2026-10-30T12:00:00Z" },

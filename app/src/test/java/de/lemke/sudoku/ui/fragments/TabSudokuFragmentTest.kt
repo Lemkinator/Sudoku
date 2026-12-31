@@ -60,6 +60,7 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.DailySudokuActivity
 import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.MainTab
 import de.lemke.sudoku.ui.SudokuActivity
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.SudokuLevelActivity
@@ -459,10 +460,10 @@ class TabSudokuFragmentTest {
     fun `a sudoku saved while another tab shows reaches the continue button`() =
         launch { fragment ->
             val activity = fragment.requireActivity() as MainActivity
-            activity.onTabItemSelected(0)
+            activity.selectTab(MainTab.HISTORY)
             idleMainLooper()
             runBlocking { saveSudoku(formulaicSudoku()) }
-            activity.onTabItemSelected(1)
+            activity.selectTab(MainTab.SUDOKU)
             idleMainLooper()
             fragment
                 .requireView()
@@ -606,8 +607,8 @@ class TabSudokuFragmentTest {
             idleMainLooper()
 
             scenario.onActivity { activity ->
-                activity.onTabItemSelected(0)
-                activity.onTabItemSelected(1)
+                activity.selectTab(MainTab.HISTORY)
+                activity.selectTab(MainTab.SUDOKU)
             }
             idleMainLooper()
 
@@ -630,8 +631,8 @@ class TabSudokuFragmentTest {
             idleMainLooper()
 
             scenario.onActivity { activity ->
-                activity.onTabItemSelected(0)
-                activity.onTabItemSelected(1)
+                activity.selectTab(MainTab.HISTORY)
+                activity.selectTab(MainTab.SUDOKU)
             }
             idleMainLooper()
 

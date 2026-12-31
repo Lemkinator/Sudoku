@@ -20,9 +20,11 @@ import de.lemke.commonutils.di.DefaultDispatcher
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.GameInfo
 import de.lemke.sudoku.domain.model.GameMode
+import de.lemke.sudoku.domain.model.StampClock
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
+import java.time.Clock
 import java.time.LocalDateTime
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,6 +32,7 @@ import kotlinx.coroutines.withContext
 
 class GenerateSudokuLevelUseCase @Inject constructor(
     private val generateFields: GenerateFieldsUseCase,
+    @param:StampClock private val clock: Clock,
     @param:DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) {
     suspend operator fun invoke(
@@ -45,7 +48,7 @@ class GenerateSudokuLevelUseCase @Inject constructor(
                     in 201..500 -> Difficulty.HARD
                     else -> Difficulty.EXPERT
                 }
-            val now = LocalDateTime.now()
+            val now = LocalDateTime.now(clock)
             val mode = GameMode.Level(level)
             val puzzle = generateFields(size, difficulty, mode)
             return@withContext Sudoku(

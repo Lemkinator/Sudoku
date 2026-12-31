@@ -29,9 +29,9 @@ import androidx.activity.result.contract.ActivityResultContracts.RequestPermissi
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.lifecycleScope
@@ -53,6 +53,9 @@ import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
+import de.lemke.sudoku.ui.game.endAboveNavigationBar
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -77,7 +80,7 @@ private data class IntroDemo(
 )
 
 @AndroidEntryPoint
-class IntroActivity : AppCompatActivity() {
+class IntroActivity : AbsFloatingScrollActivity() {
     internal lateinit var binding: ActivityIntroBinding
     internal var animation: Job? = null
     private var animatedStep: IntroStep? = null
@@ -106,6 +109,17 @@ class IntroActivity : AppCompatActivity() {
         registerForSingleLaunchResult(RequestPermission()) { isGranted: Boolean ->
             viewModel.onNotificationPermissionResult(isGranted)
         }
+
+    override fun getLayout(): ToolbarLayout = binding.sudokuToolbarLayout
+
+    /** Null, because the board keeps its pans to itself. */
+    override fun getScrollingView(): SeslScrollable? = null
+
+    override fun onBottomOcclusionChanged(
+        bottomOcclusion: Int,
+        navBarInset: Int,
+        ablCurrentHeight: Int,
+    ) = binding.gameLayout.endAboveNavigationBar(navBarInset, ablCurrentHeight)
 
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {

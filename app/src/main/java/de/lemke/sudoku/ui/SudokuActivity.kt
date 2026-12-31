@@ -31,11 +31,11 @@ import androidx.activity.viewModels
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.DialogCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.CREATED
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.lifecycleScope
@@ -67,10 +67,13 @@ import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
+import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.ktx.setOnClickListenerWithProgress
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import de.lemke.commonutils.android.R as commonutilsAndroidR
@@ -80,7 +83,7 @@ import dev.oneuiproject.oneui.design.R as designR
 private const val GAME_BUTTONS_FADE_DURATION_MILLIS = 300L
 
 @AndroidEntryPoint
-class SudokuActivity : AppCompatActivity() {
+class SudokuActivity : AbsFloatingScrollActivity() {
     internal lateinit var binding: ActivitySudokuBinding
     private lateinit var loadingDialog: ProgressDialog
     private var shareDialog: AlertDialog? = null
@@ -126,6 +129,17 @@ class SudokuActivity : AppCompatActivity() {
     lateinit var inAppReview: InAppReview
 
     internal val viewModel: SudokuViewModel by viewModels()
+
+    override fun getLayout(): ToolbarLayout = binding.sudokuToolbarLayout
+
+    /** Null, because the board keeps its pans to itself. */
+    override fun getScrollingView(): SeslScrollable? = null
+
+    override fun onBottomOcclusionChanged(
+        bottomOcclusion: Int,
+        navBarInset: Int,
+        ablCurrentHeight: Int,
+    ) = binding.gameContent.endAboveNavigationBar(navBarInset, ablCurrentHeight)
 
     @SuppressLint("RestrictedApi")
     override fun onCreate(savedInstanceState: Bundle?) {

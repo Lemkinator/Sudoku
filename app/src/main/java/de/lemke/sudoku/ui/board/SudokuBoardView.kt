@@ -72,11 +72,7 @@ class SudokuBoardView @JvmOverloads constructor(
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint().apply { style = Paint.Style.STROKE }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val valuePaint =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.DEFAULT_BOLD
-        }
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val fontMetrics = Paint.FontMetrics()
@@ -472,6 +468,7 @@ class SudokuBoardView @JvmOverloads constructor(
         val peak = cellPeaks[index]
         val style = animationStyleOf(index)?.takeUnless { it.scalesCell }
         valuePaint.textSize = valueSizes[index]
+        valuePaint.typeface = if (cell.origin == CellOrigin.HINT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
         valuePaint.color =
             if (cell.error) {
                 colors.errorDigit

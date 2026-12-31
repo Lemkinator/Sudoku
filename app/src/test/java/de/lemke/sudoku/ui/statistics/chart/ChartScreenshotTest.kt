@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui.statistics.chart
 
+import android.content.Context
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup.LayoutParams
@@ -23,11 +24,14 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.toColorInt
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.sudoku.R
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -52,6 +56,9 @@ private val DARK = listOf("#0B9150", "#D28E05", "#42A0FE", "#E2559A", "#6F58E0")
 @Config(sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ChartScreenshotTest {
+    @Before
+    fun setup() = ApplicationProvider.getApplicationContext<Context>().startColorOnPrimaryCheck()
+
     /** Captures [views] below each other on the card color. */
     private fun capture(
         fileName: String,

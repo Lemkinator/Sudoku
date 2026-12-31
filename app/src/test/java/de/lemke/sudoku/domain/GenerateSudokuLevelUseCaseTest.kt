@@ -25,6 +25,7 @@ import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
+import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -32,7 +33,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 class GenerateSudokuLevelUseCaseTest : ShouldSpec(
     {
         val dispatcher = UnconfinedTestDispatcher()
-        val useCase = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher)
+        val useCase = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), Clock.systemUTC(), dispatcher)
 
         should("map every level-threshold boundary to its difficulty") {
             val cases =
@@ -58,7 +59,7 @@ class GenerateSudokuLevelUseCaseTest : ShouldSpec(
 
         should("store the difficulty of the puzzle and keep the wanted level") {
             val medium = PuzzleGenerator { size, _, mode -> TestPuzzleGenerator().generate(size, MEDIUM, mode) }
-            val wantingExpert = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, medium), dispatcher)
+            val wantingExpert = GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, medium), Clock.systemUTC(), dispatcher)
 
             val sudoku = wantingExpert(SudokuSize.NINE, 501)
 

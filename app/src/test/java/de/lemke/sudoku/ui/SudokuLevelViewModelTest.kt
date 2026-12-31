@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.UserSettings
 import io.kotest.core.spec.style.ShouldSpec
@@ -36,7 +37,7 @@ class SudokuLevelViewModelTest : ShouldSpec(
         beforeEach {
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
-            viewModel = SudokuLevelViewModel(userSettings)
+            viewModel = SudokuLevelViewModel(userSettings, SavedStateHandle())
         }
 
         afterEach { settingsScope.cancel() }

@@ -15,19 +15,17 @@
     limitations under the License.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="primary_color">#BF5B36</color>
-    <color name="primary_color_default">#BF5B36</color>
+    <color name="primary_color">#2F7F7A</color>
+    <color name="primary_color_default">#2F7F7A</color>
     <!-- No night value: Android skips a palette overlay value that fits the configuration worse than the app's own. -->
     <color name="primary_color_themed">@color/primary_color_default</color>
-    <color name="on_primary_color">#010102</color>
-    <color name="oui_des_btn_contained_primary_text" tools:ignore="UnusedResources">@color/on_primary_color</color>
 
-    <color name="board_given">#9A4324</color>
-    <color name="board_hint">#5F6068</color>
+    <color name="board_given">#276864</color>
+    <color name="board_hint">#55565E</color>
     <color name="board_tint">#EFEFF4</color>
-    <color name="board_peer">#F8E6DE</color>
-    <color name="board_same_digit">#EFC6B3</color>
-    <color name="board_ring">#BF5B36</color>
+    <color name="board_peer">#E1ECEE</color>
+    <color name="board_same_digit">#B8D4D4</color>
+    <color name="board_ring">#2F7F7A</color>
     <color name="board_error">#C4281F</color>
     <color name="board_error_digit">#FFFFFF</color>
 

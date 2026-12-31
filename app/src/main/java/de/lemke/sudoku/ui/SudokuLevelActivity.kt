@@ -19,17 +19,20 @@ package de.lemke.sudoku.ui
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.sudoku.databinding.ActivitySudokuLevelBinding
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
+import dev.oneuiproject.oneui.layout.ToolbarLayout
+import dev.oneuiproject.oneui.utils.TabPagerMediator
 
 @AndroidEntryPoint
-class SudokuLevelActivity : AppCompatActivity() {
+class SudokuLevelActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivitySudokuLevelBinding
     private val viewModel: SudokuLevelViewModel by viewModels()
 
@@ -39,11 +42,13 @@ class SudokuLevelActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.viewPagerLevel.adapter = ViewPager2AdapterTabLevelSubtabs(this)
         binding.viewPagerLevel.offscreenPageLimit = 2
-        TabLayoutMediator(binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
-            tab.text = SudokuSize.entries[position].getLocalString(resources)
-        }.attach()
         binding.viewPagerLevel.setCurrentItem(viewModel.currentLevelTab, false)
-        binding.viewPagerLevel.registerOnPageChangeCallback(
+        val tabPagerMediator =
+            TabPagerMediator(this, binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
+                tab.text = SudokuSize.entries[position].getLocalString(resources)
+            }
+        tabPagerMediator.synchronizeAppBar(binding.root, supportFragmentManager, viewModel.savedStateHandle)
+        tabPagerMediator.registerOnPageChangeCallback(
             object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     viewModel.currentLevelTab = position
@@ -51,6 +56,11 @@ class SudokuLevelActivity : AppCompatActivity() {
             },
         )
     }
+
+    override fun getLayout(): ToolbarLayout = binding.root
+
+    /** Null, because each page of the pager binds its own list. */
+    override fun getScrollingView(): SeslScrollable? = null
 }
 
 class ViewPager2AdapterTabLevelSubtabs(activity: AppCompatActivity) : FragmentStateAdapter(activity) {

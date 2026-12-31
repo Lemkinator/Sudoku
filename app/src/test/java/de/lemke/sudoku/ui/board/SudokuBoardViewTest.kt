@@ -40,10 +40,13 @@ import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
@@ -452,6 +455,30 @@ class SudokuBoardViewTest {
         (bitmap.countPixels(given) > 0).shouldBeTrue()
         view.render = BoardRender(board.with(1, Cell(board[1].solution, value = board[1].solution, origin = CellOrigin.HINT)))
         (draw().countPixels(hint) > 0).shouldBeTrue()
+    }
+
+    @Test
+    fun `a hint digit is thinner than a given and a player digit`() {
+        SudokuSize.entries.forEach { size ->
+            val given = inkOf(size, CellOrigin.GIVEN)
+
+            inkOf(size, CellOrigin.PLAYER) shouldBe given
+            withClue(size) { inkOf(size, CellOrigin.HINT) shouldBeLessThan given * 9 / 10 }
+        }
+    }
+
+    /** The pixels that the digit of the second cell in the second row covers when it comes from [origin]. */
+    private fun inkOf(
+        size: SudokuSize,
+        origin: CellOrigin,
+    ): Int {
+        val index = size.value + 1
+        val board = testSudoku(size).board
+        val bitmap = draw(board.with(index, Cell(board[index].solution, value = board[index].solution, origin = origin)))
+        val box = view.geometry.shouldNotBeNull().contentBox(index)
+        val columns = box.left.toInt()..box.right.toInt()
+        val rows = box.top.toInt()..box.bottom.toInt()
+        return columns.sumOf { x -> rows.count { y -> bitmap.getPixel(x, y) != BOARD_COLOR } }
     }
 
     private fun draw(board: Board): Bitmap {

@@ -22,6 +22,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle.State.RESUMED
@@ -38,12 +39,17 @@ import java.util.Locale
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class TabStatistics : Fragment() {
+class TabStatistics :
+    Fragment(),
+    ScrollingTab {
     internal lateinit var binding: FragmentTabStatisticsBinding
     private val viewModel: TabStatisticsViewModel by viewModels()
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    override val scrollingView: SeslScrollable?
+        get() = view?.let { if (binding.noEntryView.isVisible) binding.noEntryView.scrollingView else binding.statisticsPage.root }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -73,6 +79,7 @@ class TabStatistics : Fragment() {
             // Showing the empty view again would restart its animation.
             if (binding.noEntryView.isVisible == started) {
                 binding.noEntryView.updateVisibility(!started, binding.statisticsPage.root)
+                (requireActivity() as ScrollingTabHost).onScrollingViewChanged()
             }
         }
         collectState(viewModel.loadFailed, minActiveState = RESUMED) { failed ->

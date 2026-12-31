@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.domain
 
+import de.lemke.sudoku.domain.model.StampClock
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -23,14 +24,15 @@ import javax.inject.Inject
 import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
 
-/** The wall clock that dates a game and the monotonic clock that times its ticks. */
+/** The clock of the device that tells the day, the clock that dates a game and the monotonic clock that times its ticks. */
 class GameTime @Inject constructor(
     private val clock: Clock,
+    @param:StampClock private val stampClock: Clock,
     private val timeSource: TimeSource.WithComparableMarks,
 ) {
     fun today(): LocalDate = LocalDate.now(clock)
 
-    fun now(): LocalDateTime = LocalDateTime.now(clock)
+    fun now(): LocalDateTime = LocalDateTime.now(stampClock)
 
     fun markNow(): ComparableTimeMark = timeSource.markNow()
 }

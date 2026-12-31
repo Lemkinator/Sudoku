@@ -108,18 +108,6 @@ class MainActivityGamesSignInTest {
         }
     }
 
-    private fun clickAchievements(activity: MainActivity) {
-        val item =
-            activity.binding.navigationView.findMenuItem(R.id.achievements_dest) as androidx.appcompat.view.menu.MenuItemImpl
-        item.invoke()
-    }
-
-    private fun clickLeaderboards(activity: MainActivity) {
-        val item =
-            activity.binding.navigationView.findMenuItem(R.id.leaderboards_dest) as androidx.appcompat.view.menu.MenuItemImpl
-        item.invoke()
-    }
-
     private val emptyStoreSync =
         PlayGamesSync(
             leaderboardScores =
@@ -160,7 +148,7 @@ class MainActivityGamesSignInTest {
     fun `achievements_dest opens achievements directly when already authenticated`() =
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(true)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             fakeGamesSignIn.authenticationChecks - startupChecks shouldBe 1
             fakeGamesSignIn.signIns shouldBe 0
@@ -182,7 +170,7 @@ class MainActivityGamesSignInTest {
         every { DeviceInfo.isOneUI() } returns true
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(true)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             val started = shadowOf(activity).nextStartedActivityForResult
             started.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"
@@ -197,7 +185,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forResult(true)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             fakeGamesSignIn.signIns shouldBe 1
             fakeIntentProvider.requests shouldBe listOf(PlayGamesScreen.ACHIEVEMENTS)
@@ -209,7 +197,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forResult(false)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             ShadowToast.getTextOfLatestToast() shouldContain activity.getString(R.string.error_sign_in_failed)
         }
@@ -219,7 +207,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forException(RuntimeException("no network"))
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             ShadowToast.getTextOfLatestToast() shouldContain activity.getString(R.string.error_sign_in_failed)
         }
@@ -229,7 +217,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forException(RuntimeException("no network"))
             fakeGamesSignIn.signInResult = Tasks.forResult(true)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             fakeGamesSignIn.signIns shouldBe 1
         }
@@ -238,11 +226,11 @@ class MainActivityGamesSignInTest {
     fun `an isAuthenticated check that hangs for 10 s ends silently and admits the next tap`() =
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = TaskCompletionSource<Boolean>().task
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
             fakeGamesSignIn.signIns shouldBe 0
             ShadowToast.shownToastCount() shouldBe 0
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             fakeGamesSignIn.authenticationChecks - startupChecks shouldBe 2
         }
 
@@ -251,8 +239,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forResult(false)
-            clickAchievements(activity)
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest, times = 2)
             idleMainLooper()
             fakeGamesSignIn.authenticationChecks - startupChecks shouldBe 1
             fakeGamesSignIn.signIns shouldBe 1
@@ -263,7 +250,7 @@ class MainActivityGamesSignInTest {
     fun `leaderboards_dest opens leaderboards directly when already authenticated`() =
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(true)
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             fakeGamesSignIn.authenticationChecks - startupChecks shouldBe 1
             fakeGamesSignIn.signIns shouldBe 0
@@ -276,7 +263,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forResult(true)
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             fakeGamesSignIn.signIns shouldBe 1
             fakeIntentProvider.requests shouldBe listOf(PlayGamesScreen.LEADERBOARDS)
@@ -288,7 +275,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forResult(false)
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             ShadowToast.getTextOfLatestToast() shouldContain activity.getString(R.string.error_sign_in_failed)
         }
@@ -298,7 +285,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(false)
             fakeGamesSignIn.signInResult = Tasks.forException(RuntimeException("no network"))
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             ShadowToast.getTextOfLatestToast() shouldContain activity.getString(R.string.error_sign_in_failed)
         }
@@ -308,7 +295,7 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forException(RuntimeException("no network"))
             fakeGamesSignIn.signInResult = Tasks.forResult(true)
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             fakeGamesSignIn.signIns shouldBe 1
         }
@@ -318,11 +305,11 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(true)
             fakeIntentProvider.results += Tasks.forException<Intent>(RuntimeException("no network"))
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             shadowOf(activity).peekNextStartedActivityForResult().shouldBeNull()
             ShadowToast.getLatestToast().shouldBeNull()
-            clickAchievements(activity)
+            activity.tapEntry(R.id.achievements_dest)
             idleMainLooper()
             fakeIntentProvider.requests shouldBe listOf(PlayGamesScreen.ACHIEVEMENTS, PlayGamesScreen.ACHIEVEMENTS)
             shadowOf(activity).nextStartedActivityForResult.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"
@@ -333,11 +320,11 @@ class MainActivityGamesSignInTest {
         launch { activity ->
             fakeGamesSignIn.authenticationCheck = Tasks.forResult(true)
             fakeIntentProvider.results += TaskCompletionSource<Intent>().task
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
             shadowOf(activity).peekNextStartedActivityForResult().shouldBeNull()
             ShadowToast.shownToastCount() shouldBe 0
-            clickLeaderboards(activity)
+            activity.tapEntry(R.id.leaderboards_dest)
             idleMainLooper()
             fakeIntentProvider.requests shouldBe listOf(PlayGamesScreen.LEADERBOARDS, PlayGamesScreen.LEADERBOARDS)
             shadowOf(activity).nextStartedActivityForResult.intent.action shouldBe "de.lemke.sudoku.test.PLAY_GAMES_SCREEN"

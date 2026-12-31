@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -25,6 +26,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testLevelSudoku
@@ -60,6 +62,7 @@ class SudokuLevelActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         settings.bypassOobe()
         runBlocking {
             SudokuSize.entries.forEach { size -> saveSudoku(testLevelSudoku(size)) }
@@ -78,6 +81,22 @@ class SudokuLevelActivityScreenshotTest {
     fun sudokuLevelActivity_default_dark() {
         ActivityScenario.launch(SudokuLevelActivity::class.java).use {
             onView(isRoot()).captureRoboImage("src/test/screenshots/sudoku_level_default_dark.png")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+sw600dp-w960dp-h600dp-land")
+    fun sudokuLevelActivity_tablet() {
+        ActivityScenario.launch(SudokuLevelActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/sudoku_level_tablet.png")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "+sw600dp-w960dp-h600dp-land-night")
+    fun sudokuLevelActivity_tablet_dark() {
+        ActivityScenario.launch(SudokuLevelActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/sudoku_level_tablet_dark.png")
         }
     }
 }

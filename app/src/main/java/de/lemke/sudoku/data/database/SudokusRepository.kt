@@ -17,6 +17,7 @@
 package de.lemke.sudoku.data.database
 
 import de.lemke.sudoku.domain.model.GameSummary
+import de.lemke.sudoku.domain.model.StampClock
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
@@ -68,7 +69,7 @@ interface SudokusRepository {
 
 class DefaultSudokusRepository @Inject constructor(
     private val gameDao: GameDao,
-    private val clock: Clock,
+    @param:StampClock private val clock: Clock,
 ) : SudokusRepository {
     override fun observeAllSummaries() = gameDao.observeAllHeaders().map { it.summaries() }
 

@@ -23,6 +23,7 @@ import de.lemke.sudoku.testLevelSudoku
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -38,7 +39,7 @@ class InitSudokuLevelUseCaseTest : ShouldSpec(
             useCase =
                 InitSudokuLevelUseCase(
                     sudokusRepository,
-                    GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher),
+                    GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), Clock.systemUTC(), dispatcher),
                     GetMaxSudokuLevelUseCase(sudokusRepository, dispatcher),
                     dispatcher,
                 )

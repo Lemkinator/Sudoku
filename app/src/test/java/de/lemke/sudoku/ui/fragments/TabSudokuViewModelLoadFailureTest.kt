@@ -69,11 +69,11 @@ class TabSudokuViewModelLoadFailureTest {
     private fun createViewModel() =
         TabSudokuViewModel(
             UserSettings(freshTestPreferences(), settingsScope),
-            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher),
+            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), Clock.systemUTC(), dispatcher),
             SaveSudokuUseCase(repository, dispatcher),
             ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
             ObserveDailySudokuCompletedUseCase(repository, dispatcher),
-            GameTime(Clock.systemUTC(), TimeSource.Monotonic),
+            GameTime(Clock.systemUTC(), Clock.systemUTC(), TimeSource.Monotonic),
         )
 
     @Before

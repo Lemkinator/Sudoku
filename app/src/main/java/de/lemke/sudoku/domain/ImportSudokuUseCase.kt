@@ -22,6 +22,7 @@ import de.lemke.commonutils.di.IoDispatcher
 import de.lemke.sudoku.data.SudokuDocuments
 import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.domain.model.GameSource
+import de.lemke.sudoku.domain.model.StampClock
 import de.lemke.sudoku.domain.model.Sudoku
 import java.time.Clock
 import javax.inject.Inject
@@ -48,7 +49,7 @@ class ImportSudokuUseCase @Inject constructor(
     private val getSudoku: GetSudokuUseCase,
     private val getSummary: GetSudokuSummaryUseCase,
     private val saveSudoku: SaveSudokuUseCase,
-    private val clock: Clock,
+    @param:StampClock private val clock: Clock,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     suspend operator fun invoke(uri: Uri): SudokuImport =

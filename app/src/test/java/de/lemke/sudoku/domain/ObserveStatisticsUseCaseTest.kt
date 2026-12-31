@@ -57,7 +57,7 @@ class ObserveStatisticsUseCaseTest : ShouldSpec(
             repository = FakeSudokusRepository()
             settingsScope = CoroutineScope(Job() + UnconfinedTestDispatcher())
             userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
-            val gameTime = GameTime(Clock.fixed(NOW, ZoneOffset.UTC), TimeSource.Monotonic)
+            val gameTime = GameTime(Clock.fixed(NOW, ZoneOffset.UTC), Clock.fixed(NOW, ZoneOffset.UTC), TimeSource.Monotonic)
             observeStatistics = ObserveStatisticsUseCase(repository, userSettings, gameTime, UnconfinedTestDispatcher())
         }
 

@@ -22,9 +22,12 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.isVisible
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle.State.RESUMED
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
 import dagger.hilt.android.AndroidEntryPoint
@@ -43,26 +46,28 @@ import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.ui.SudokuActivity
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.utils.SudokuListAdapter
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.ktx.dpToPx
-import dev.oneuiproject.oneui.ktx.setTabsEnabled
 import dev.oneuiproject.oneui.layout.DrawerLayout
 import dev.oneuiproject.oneui.layout.ToolbarLayout.AllSelectorState
 import dev.oneuiproject.oneui.layout.startActionMode
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.utils.ItemDecorRule.SELECTED
 import dev.oneuiproject.oneui.utils.SemItemDecoration
-import dev.oneuiproject.oneui.widget.BottomTabLayout
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
-class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
+class TabHistory :
+    Fragment(),
+    ScrollingTab {
     internal lateinit var binding: FragmentTabHistoryBinding
     private lateinit var drawerLayout: DrawerLayout
-    private lateinit var bottomTab: BottomTabLayout
+    private val host: ScrollingTabHost get() = requireActivity() as ScrollingTabHost
+    override val scrollingView: SeslScrollable?
+        get() = view?.let { if (binding.noEntryView.isVisible) binding.noEntryView.scrollingView else binding.sudokuHistoryList }
     private val allSelectorStateFlow: MutableStateFlow<AllSelectorState> = MutableStateFlow(AllSelectorState())
     internal val sudokuListAdapter: SudokuListAdapter by lazy {
         SudokuListAdapter(
@@ -86,12 +91,14 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
-        val activity = requireActivity()
-        drawerLayout = activity.findViewById(R.id.drawerLayout)
-        bottomTab = activity.findViewById(R.id.bottomTab)
-        binding.noEntryView.translateYWithAppBar(drawerLayout.appBarLayout, this)
+        drawerLayout = requireActivity().findViewById(R.id.drawerLayout)
         initRecycler()
-        savedInstanceState?.restoreSearchAndActionMode(onActionMode = { launchActionMode(it) })
+        savedInstanceState?.restoreSearchAndActionMode(
+            onActionMode = { selected ->
+                // The selection bar needs the views of the restored activity, so it waits for the next main thread message.
+                viewLifecycleOwner.lifecycleScope.launch(Dispatchers.Main) { launchActionMode(selected) }
+            },
+        )
         collectState(viewModel.sudokuHistory, minActiveState = RESUMED) { history ->
             updateRecyclerView(history)
         }
@@ -147,6 +154,7 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
     private fun updateRecyclerView(sudokuHistory: List<SudokuListItem>) {
         sudokuListAdapter.submitList(sudokuHistory) { revealPending() }
         binding.noEntryView.updateVisibilityWith(sudokuHistory, binding.sudokuHistoryList)
+        host.onScrollingViewChanged()
     }
 
     private fun revealPending() {
@@ -179,13 +187,13 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
     }
 
     internal fun launchActionMode(initialSelected: Set<Long>? = null) {
-        bottomTab.setTabsEnabled(false)
+        host.showTabBar(false)
         sudokuListAdapter.toggleActionMode(true, initialSelected)
         drawerLayout.startActionMode(
             onInflateMenu = { menu, menuInflater -> menuInflater.inflate(R.menu.delete_menu, menu) },
             onEnd = {
                 sudokuListAdapter.toggleActionMode(false)
-                bottomTab.setTabsEnabled(true)
+                host.showTabBar(true)
             },
             onSelectMenuItem = { menuItem ->
                 when (menuItem.itemId) {

@@ -40,6 +40,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.MainTab
 import de.lemke.sudoku.ui.utils.awaitSmallText
 import de.lemke.sudoku.ui.utils.listSudoku
 import de.lemke.sudoku.updatedAt
@@ -152,7 +153,7 @@ class TabHistoryListRefreshTest {
         save(olderSudoku())
         save(playedSudoku(filled = 0, errorsMade = 0, seconds = 0, updated = LocalDateTime.of(2026, 1, 15, 10, 0)))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             scenario.onActivity { activity ->
                 historyList(activity).awaitSmallText(1, "00:00 | 0% | Errors: 0/3 | Hints: 0") shouldBe
@@ -177,7 +178,7 @@ class TabHistoryListRefreshTest {
         save(olderSudoku())
         save(playedSudoku(filled = 0, errorsMade = 0, seconds = 0, updated = LocalDateTime.of(2026, 1, 15, 10, 0)))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             scenario.onActivity { activity ->
                 historyList(activity).awaitSmallText(1, "00:00 | 0% | Errors: 0/3 | Hints: 0") shouldBe
@@ -203,7 +204,7 @@ class TabHistoryListRefreshTest {
     fun `a failing query shows the history load error once and marks it handled`() {
         save(olderSudoku())
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(0) }
+            scenario.onActivity { it.selectTab(MainTab.HISTORY) }
             idleMainLooper()
             scenario.onActivity { activity ->
                 historyList(activity).awaitSmallText(1, "00:00 | 0% | Errors: 0/3 | Hints: 0") shouldBe

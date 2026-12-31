@@ -20,7 +20,10 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import de.lemke.sudoku.domain.model.StampClock
 import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Singleton
 
 @Module
@@ -28,5 +31,24 @@ import javax.inject.Singleton
 object ClockModule {
     @Provides
     @Singleton
-    fun provideClock(): Clock = Clock.systemDefaultZone()
+    fun provideClock(): Clock = DeviceClock
+}
+
+/** Apart from [ClockModule], so a test that replaces the clock dates its games with it too. */
+@Module
+@InstallIn(SingletonComponent::class)
+object StampClockModule {
+    @Provides
+    @Singleton
+    @StampClock
+    fun provideStampClock(clock: Clock): Clock = clock.withZone(clock.zone)
+}
+
+/** `Clock.systemDefaultZone()` keeps the zone it starts with; this clock follows a change of the zone while the app runs. */
+private object DeviceClock : Clock() {
+    override fun getZone(): ZoneId = ZoneId.systemDefault()
+
+    override fun withZone(zone: ZoneId): Clock = system(zone)
+
+    override fun instant(): Instant = Instant.now()
 }

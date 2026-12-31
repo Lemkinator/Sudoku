@@ -46,7 +46,7 @@ class SudokuBackupSectionInstrumentedTest : SudokuBackupSectionContract() {
         Room
             .inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext, AppDatabase::class.java)
             .build()
-    private val section = SudokuBackupSection(database.gameDao())
+    private val section = SudokuBackupSection(database.gameDao(), Clock.system(ZoneId.of("Europe/Berlin")))
     private val queueDispatcher = UnconfinedTestDispatcher()
     private val queueScope = CoroutineScope(SupervisorJob() + queueDispatcher)
     private val transaction =

@@ -24,6 +24,7 @@ import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
+import java.time.Clock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 
@@ -31,7 +32,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 class GenerateSudokuUseCaseTest : ShouldSpec(
     {
         val dispatcher = UnconfinedTestDispatcher()
-        val useCase = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher)
+        val useCase = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), Clock.systemUTC(), dispatcher)
 
         should("pass size/difficulty through to GenerateFieldsUseCase and mark the sudoku as normal mode") {
             val sudoku = useCase(SudokuSize.NINE, HARD)
@@ -45,7 +46,7 @@ class GenerateSudokuUseCaseTest : ShouldSpec(
 
         should("store the difficulty of the puzzle, not the wanted one") {
             val medium = PuzzleGenerator { size, _, mode -> TestPuzzleGenerator().generate(size, MEDIUM, mode) }
-            val wantingExpert = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, medium), dispatcher)
+            val wantingExpert = GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, medium), Clock.systemUTC(), dispatcher)
 
             wantingExpert(SudokuSize.NINE, EXPERT).info.difficulty shouldBe MEDIUM
         }

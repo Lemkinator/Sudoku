@@ -89,12 +89,12 @@ class SudokuViewModelSavedStateTest {
             ShareSudokuUseCase(FakeSudokuShareFiles(File("game.sudoku")), clock, dispatcher),
             WinAftermath(
                 GetMaxSudokuLevelUseCase(repository, dispatcher),
-                GenerateSudokuUseCase(generateFields, dispatcher),
-                GenerateSudokuLevelUseCase(generateFields, dispatcher),
+                GenerateSudokuUseCase(generateFields, clock, dispatcher),
+                GenerateSudokuLevelUseCase(generateFields, clock, dispatcher),
                 CalculatePlayGamesSyncUseCase(repository, dispatcher),
             ),
             userSettings,
-            GameTime(clock, LooperTimeSource),
+            GameTime(clock, clock, LooperTimeSource),
             FakeDailyNotifications(),
         ).also { idleMainLooper() }
     }

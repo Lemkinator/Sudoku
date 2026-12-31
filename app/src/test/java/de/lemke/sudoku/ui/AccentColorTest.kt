@@ -16,37 +16,53 @@
 
 package de.lemke.sudoku.ui
 
+import android.app.Activity
 import android.content.Context
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toBitmap
 import androidx.test.core.app.ApplicationProvider
+import com.google.android.material.color.MaterialColors
+import de.lemke.commonutils.startColorOnPrimaryCheck
+import de.lemke.sudoku.DestroyActivitiesRule
 import de.lemke.sudoku.R
+import de.lemke.sudoku.track
 import io.kotest.matchers.doubles.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import dev.oneuiproject.oneui.design.R as designR
+import org.robolectric.annotation.GraphicsMode
+import androidx.appcompat.R as appcompatR
+import de.lemke.commonutils.R as commonutilsR
 
 private const val MIN_TEXT_CONTRAST = 4.5
 
 @RunWith(RobolectricTestRunner::class)
 // sdk = [36]: Robolectric's SDK 37 shadows lack InputManager.getInstance().
 @Config(sdk = [36])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AccentColorTest {
+    @get:Rule
+    val destroyActivities = DestroyActivitiesRule()
+
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
-    fun `the accent and the icon background are terracotta`() {
-        context.getColor(R.color.primary_color_themed) shouldBe 0xFFBF5B36.toInt()
-        context.getColor(R.color.primary_color) shouldBe 0xFFBF5B36.toInt()
+    fun `the accent and the icon background are teal`() {
+        context.getColor(R.color.primary_color_themed) shouldBe 0xFF2F7F7A.toInt()
+        context.getColor(R.color.primary_color) shouldBe 0xFF2F7F7A.toInt()
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun `dark mode lightens the accent and keeps the icon background`() {
-        context.getColor(R.color.primary_color_themed) shouldBe 0xFFE58A63.toInt()
-        context.getColor(R.color.primary_color) shouldBe 0xFFBF5B36.toInt()
+        context.getColor(R.color.primary_color_themed) shouldBe 0xFF7CC4BC.toInt()
+        context.getColor(R.color.primary_color) shouldBe 0xFF2F7F7A.toInt()
     }
 
     @Test
@@ -57,13 +73,41 @@ class AccentColorTest {
     fun `text on the accent is readable in dark mode`() = assertReadableTextOnAccent()
 
     @Test
-    fun `the library's colored buttons take the text color of the accent`() {
-        context.getColor(designR.color.oui_des_btn_contained_primary_text) shouldBe 0xFF010102.toInt()
+    fun `the splash icon has the color of the launcher icon`() = assertSplashIconColor()
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun `the splash icon has the color of the launcher icon in dark mode`() = assertSplashIconColor()
+
+    private fun activity(): Activity {
+        context.startColorOnPrimaryCheck()
+        return Robolectric
+            .buildActivity(AppCompatActivity::class.java)
+            .setup()
+            .track(destroyActivities)
+            .get()
     }
 
     private fun assertReadableTextOnAccent() {
-        val contrast =
-            ColorUtils.calculateContrast(context.getColor(R.color.on_primary_color), context.getColor(R.color.primary_color_themed))
-        contrast shouldBeGreaterThanOrEqual MIN_TEXT_CONTRAST
+        val activity = activity()
+        val accent = MaterialColors.getColor(activity, appcompatR.attr.colorPrimary, "no accent")
+        val text = MaterialColors.getColor(activity, commonutilsR.attr.commonutilsColorOnPrimary, "no text color")
+
+        accent shouldBe context.getColor(R.color.primary_color_themed)
+        ColorUtils.calculateContrast(text, accent) shouldBeGreaterThanOrEqual MIN_TEXT_CONTRAST
+    }
+
+    private fun assertSplashIconColor() {
+        listOf(R.drawable.ic_splash, R.drawable.ic_splash_animated).forEach { id ->
+            val splash = checkNotNull(ContextCompat.getDrawable(context, id)).toBitmap(width = 216, height = 216)
+
+            splash.getPixel(SQUIRCLE_X, SPLASH_CENTER) shouldBe 0xFF2F7F7A.toInt()
+        }
+    }
+
+    private companion object {
+        /** The squircle starts 27 of 108 units from the edge, and the foreground does not reach this far. */
+        const val SQUIRCLE_X = 60
+        const val SPLASH_CENTER = 108
     }
 }

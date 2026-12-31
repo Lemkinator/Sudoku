@@ -411,7 +411,7 @@ class SudokuActivityLifecycleTest {
 
             activity.selection shouldBe Selection.Cell(1)
             activity.sudoku.board shouldBe before
-            listOf(View.FOCUS_DOWN, View.FOCUS_RIGHT).forEach { direction ->
+            listOf(View.FOCUS_DOWN, View.FOCUS_UP).forEach { direction ->
                 val next = checkNotNull(activity.binding.board.focusSearch(direction))
                 next shouldNotBe activity.binding.board
                 next.rootView shouldBe activity.window.decorView.rootView

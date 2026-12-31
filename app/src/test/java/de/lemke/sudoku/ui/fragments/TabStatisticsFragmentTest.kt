@@ -44,6 +44,7 @@ import de.lemke.sudoku.di.ClockModule
 import de.lemke.sudoku.domain.SaveSudokuUseCase
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.MainTab
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import java.time.Clock
@@ -112,7 +113,7 @@ class TabStatisticsFragmentTest {
 
     private fun onStatistics(block: (ActivityScenario<MainActivity>) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.onTabItemSelected(2) }
+            scenario.onActivity { it.selectTab(MainTab.STATISTICS) }
             idleMainLooper()
             block(scenario)
         }
@@ -222,7 +223,7 @@ class TabStatisticsFragmentTest {
     fun `calculates only while the tab shows`() =
         onStatistics { scenario ->
             scenario.onFragment { it.viewLifecycleOwner.lifecycle.currentState shouldBe Lifecycle.State.RESUMED }
-            scenario.onActivity { it.onTabItemSelected(1) }
+            scenario.onActivity { it.selectTab(MainTab.SUDOKU) }
             idleMainLooper()
             scenario.onFragment { it.viewLifecycleOwner.lifecycle.currentState shouldBe Lifecycle.State.STARTED }
 
@@ -230,7 +231,7 @@ class TabStatisticsFragmentTest {
             idleMainLooper()
             scenario.onFragment { it.binding.noEntryView.isVisible shouldBe true }
 
-            scenario.onActivity { it.onTabItemSelected(2) }
+            scenario.onActivity { it.selectTab(MainTab.STATISTICS) }
             idleMainLooper()
             scenario.onFragment { it.binding.noEntryView.isVisible shouldBe false }
         }
@@ -275,8 +276,6 @@ class TabStatisticsFragmentTest {
 
             RuntimeEnvironment.setQualifiers("w915dp-h1500dp-land")
             scenario.onActivity { it.onConfigurationChanged(it.resources.configuration) }
-            // The new qualifiers recreate the activity, which opens on the Sudoku tab.
-            scenario.onActivity { it.onTabItemSelected(2) }
             // Robolectric keeps the window's size over a change of the qualifiers, so the page takes its new width here.
             scenario.onFragment { it.resize((900 * it.resources.displayMetrics.density).toInt()) }
             idleMainLooper()

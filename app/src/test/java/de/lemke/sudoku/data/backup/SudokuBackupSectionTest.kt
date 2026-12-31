@@ -47,6 +47,7 @@ import io.kotest.matchers.shouldBe
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Base64
@@ -92,7 +93,7 @@ class SudokuBackupSectionTest : SudokuBackupSectionContract() {
                 .build()
         defaultZone = TimeZone.getDefault()
         TimeZone.setDefault(TimeZone.getTimeZone(BERLIN))
-        section = SudokuBackupSection(database.gameDao())
+        section = SudokuBackupSection(database.gameDao(), Clock.systemDefaultZone())
     }
 
     @After
@@ -197,20 +198,27 @@ class SudokuBackupSectionTest : SudokuBackupSectionContract() {
         }
 
     @Test
-    fun `an export stamps a game with the zone of the device at the time of the call`(): Unit =
+    fun `a backup and a restore after a time zone change keep the stamps of a game`(): Unit =
         runBlocking {
             store(testSudoku(created = LocalDateTime.of(2026, 5, 2, 8, 0)))
-
-            section
-                .exportEntries()
-                .single()
-                .created.offset shouldBe ZoneOffset.ofHours(2)
+            val stored =
+                database
+                    .gameDao()
+                    .getAll()
+                    .single()
+                    .header
             TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"))
 
-            section
-                .exportEntries()
+            val exported = section.exportEntries()
+            section.clear()
+            section.insert(exported)
+
+            exported.single().created shouldBe OffsetDateTime.of(2026, 5, 2, 8, 0, 0, 0, ZoneOffset.ofHours(2))
+            database
+                .gameDao()
+                .getAll()
                 .single()
-                .created.offset shouldBe ZoneOffset.ofHours(-4)
+                .header shouldBe stored
         }
 
     @Test
@@ -234,7 +242,7 @@ class SudokuBackupSectionTest : SudokuBackupSectionContract() {
                         dao.save(game)
                     }
                 }
-            val failing = SudokuBackupSection(failingDao)
+            val failing = SudokuBackupSection(failingDao, Clock.systemDefaultZone())
             val queued = testSudoku()
             lateinit var queuedSave: Deferred<Unit>
 

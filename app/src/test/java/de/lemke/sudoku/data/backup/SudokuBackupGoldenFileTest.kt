@@ -130,7 +130,7 @@ class SudokuBackupGoldenFileTest {
         val queue = QueueSudokuSaveUseCase(DefaultSudokusRepository(database.gameDao(), Clock.systemDefaultZone()), scope, dispatcher)
         val engine =
             CommonUtilsBackupModule.engine(
-                setOf(SudokuBackupSection(database.gameDao())),
+                setOf(SudokuBackupSection(database.gameDao(), Clock.systemDefaultZone())),
                 BackupModule.provideBackupTransaction(database, queue),
                 BackupModule.provideBackupApp(),
                 Optional.of(HmacSha256BackupSigner(KEY_ID, SIGNING_KEY.encodeToByteArray())),

@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.fragments
 
 import android.os.Looper
+import android.view.View
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
@@ -46,8 +47,17 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.ui.NAVIGATION_BAR_HEIGHT
 import de.lemke.sudoku.ui.SudokuLevelActivity
+import de.lemke.sudoku.ui.assertLastRowAbove
+import de.lemke.sudoku.ui.bottomInWindow
+import de.lemke.sudoku.ui.page
+import de.lemke.sudoku.ui.showNavigationBar
+import de.lemke.sudoku.ui.topInWindow
 import de.lemke.sudoku.ui.utils.listSudoku
+import dev.oneuiproject.oneui.layout.ToolbarLayout
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import java.time.Duration
@@ -218,7 +228,10 @@ class SudokuLevelTabRevealTest {
     fun `recreating the activity twice and swiping the size tabs keeps the position and the next levels`() {
         launchLevels { scenario ->
             val nextLevelId = scenario.read { it.topLevelId() }
-            val scrolledTo = scenario.scrollLevelsToBottom()
+            // Not the end of the list: how far that scrolls depends on the height of the app bar.
+            val scrolledTo = 3
+            scenario.onActivity { (it.levelList().layoutManager as LinearLayoutManager).scrollToPositionWithOffset(scrolledTo, 0) }
+            idleMainLooper()
 
             repeat(2) {
                 scenario.recreate()
@@ -239,6 +252,47 @@ class SudokuLevelTabRevealTest {
                 }
                 activity.levelTab(SudokuSize.NINE).sudokuListAdapter.itemCount shouldBe 1
                 activity.levelTab(SudokuSize.SIXTEEN).sudokuListAdapter.itemCount shouldBe 1
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h480dp")
+    fun `the levels start below the size tabs and end above the navigation bar`() {
+        launchLevels { scenario ->
+            scenario.onActivity { activity ->
+                activity.showNavigationBar()
+                val tabs = activity.findViewById<View>(R.id.fragmentLevelSubTabs)
+                val list = activity.levelList()
+                activity
+                    .levelTab(SudokuSize.FOUR)
+                    .binding.tabLevelProgressBar.isVisible = true
+                idleMainLooper()
+
+                list.getChildAt(0).topInWindow() shouldBeGreaterThanOrEqual tabs.bottomInWindow()
+                activity
+                    .levelTab(SudokuSize.FOUR)
+                    .binding.tabLevelProgressBar
+                    .topInWindow() shouldBeGreaterThanOrEqual
+                    tabs.bottomInWindow()
+                assertLastRowAbove(activity.page.bottomInWindow() - NAVIGATION_BAR_HEIGHT, list)
+            }
+        }
+    }
+
+    @Test
+    fun `another size takes the floating bars over`() {
+        launchLevels { scenario ->
+            scenario.onActivity { activity ->
+                activity.showNavigationBar()
+                val toolbarLayout = activity.findViewById<ToolbarLayout>(R.id.levelToolbarLayout)
+                toolbarLayout.activeScrollable shouldBe activity.levelList(SudokuSize.FOUR)
+
+                activity.findViewById<ViewPager2>(R.id.viewPagerLevel).setCurrentItem(1, false)
+                idleMainLooper()
+
+                toolbarLayout.activeScrollable shouldBe activity.levelList(SudokuSize.NINE)
+                activity.levelList(SudokuSize.NINE).paddingBottom shouldBeGreaterThan 0
             }
         }
     }

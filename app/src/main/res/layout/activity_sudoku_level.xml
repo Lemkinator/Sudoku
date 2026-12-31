@@ -16,38 +16,26 @@
 -->
 <dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/levelToolbarLayout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?roundedCornerColor"
     app:expanded="false"
+    app:resizeTopFloating="true"
     app:showNavButtonAsBack="true"
     app:title="@string/level">
 
-    <LinearLayout
+    <dev.oneuiproject.oneui.widget.RoundedTabLayout
+        android:id="@+id/fragmentLevelSubTabs"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="wrap_content"
+        android:theme="@style/ThemeOverlay.Sudoku.Switch"
+        app:layout_location="top_floating_blur"
+        app:tabGravity="fill" />
 
-        <dev.oneuiproject.oneui.widget.MarginsTabLayout
-            android:id="@+id/fragmentLevelSubTabs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:seslTabStyle="Sub" />
-
-        <dev.oneuiproject.oneui.widget.RoundedFrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            app:edgeInsetLeft="10dp"
-            app:edgeInsetRight="10dp"
-            app:roundedCorners="top_left|top_right">
-
-            <androidx.viewpager2.widget.ViewPager2
-                android:id="@+id/viewPagerLevel"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-        </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
-
-    </LinearLayout>
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/viewPagerLevel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
 </dev.oneuiproject.oneui.layout.ToolbarLayout>

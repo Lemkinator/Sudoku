@@ -40,6 +40,7 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import java.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
@@ -90,7 +91,11 @@ class SudokuLevelTabViewModelTest : ShouldSpec(
         ): SudokuLevelTabViewModel {
             val dispatcher = UnconfinedTestDispatcher()
             val generateSudokuLevel =
-                GenerateSudokuLevelUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), generateDispatcher ?: dispatcher)
+                GenerateSudokuLevelUseCase(
+                    GenerateFieldsUseCase(dispatcher, puzzleGenerator),
+                    Clock.systemUTC(),
+                    generateDispatcher ?: dispatcher,
+                )
             val getMaxSudokuLevel = GetMaxSudokuLevelUseCase(repository, dispatcher)
             return SudokuLevelTabViewModel(
                 InitSudokuLevelUseCase(repository, generateSudokuLevel, getMaxSudokuLevel, dispatcher),

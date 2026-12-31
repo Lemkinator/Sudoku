@@ -20,16 +20,21 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
+import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.Lifecycle
@@ -42,13 +47,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.collectState
+import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
 import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
+import de.lemke.commonutils.ui.utils.setupAdaptiveNavigation
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchActivities
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
 import de.lemke.commonutils.ui.utils.tappedFile
@@ -59,6 +67,8 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityMainBinding
 import de.lemke.sudoku.openLeakCanary
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.fragments.ScrollingTab
+import de.lemke.sudoku.ui.fragments.ScrollingTabHost
 import de.lemke.sudoku.ui.fragments.TabHistory
 import de.lemke.sudoku.ui.fragments.TabStatistics
 import de.lemke.sudoku.ui.fragments.TabSudoku
@@ -72,24 +82,34 @@ import de.lemke.sudoku.ui.utils.finishOtherTasks
 import de.lemke.sudoku.ui.utils.ownTask
 import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
 import de.lemke.sudoku.ui.utils.stackAboveMain
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
+import dev.oneuiproject.oneui.layout.Badge
+import dev.oneuiproject.oneui.layout.ToolbarLayout
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity :
+    AbsFloatingScrollActivity(),
+    ScrollingTabHost {
     internal lateinit var binding: ActivityMainBinding
-    private val fragmentsInstance: List<Fragment> by lazy {
-        MainTab.entries.map { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
+    private val fragments: Map<MainTab, Fragment> by lazy {
+        MainTab.entries.associateWith { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
     }
-    private var selectedPosition = 0
+    private var selectedTab = MainTab.SUDOKU
     private var importProgressDialog: ProgressDialog? = null
     private val playGamesActivityResultLauncher: ActivityResultLauncher<Intent> = registerForSingleLaunchResult(StartActivityForResult()) {}
     private val viewModel: MainViewModel by viewModels()
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var clock: Clock
 
     @Inject
     lateinit var gamesSignIn: GamesSignIn
@@ -111,7 +131,30 @@ class MainActivity : AppCompatActivity() {
         ) ?: return
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        openMain()
+        openMain(MainTab.valueOf(savedInstanceState?.getString(KEY_SELECTED_TAB) ?: MainTab.SUDOKU.name))
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The tabs have no view before the first start.
+        rebindFloatingScrollView()
+    }
+
+    override fun getLayout(): ToolbarLayout = binding.drawerLayout
+
+    override fun getScrollingView(): SeslScrollable? = (fragments.getValue(selectedTab) as ScrollingTab).scrollingView
+
+    override fun autoApplyBottomPadding(): Boolean = true
+
+    override fun onScrollingViewChanged() = rebindFloatingScrollView()
+
+    override fun showTabBar(show: Boolean) {
+        binding.bottomTab.isVisible = show && !binding.drawerLayout.isLargeScreenMode
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SELECTED_TAB, selectedTab.name)
     }
 
     override fun onDestroy() {
@@ -119,10 +162,12 @@ class MainActivity : AppCompatActivity() {
         dismissImportProgress()
     }
 
-    private fun openMain() {
-        initDrawer()
+    private fun openMain(tab: MainTab) {
         initTabs()
+        initNavigation()
         initFragments()
+        binding.homeBackground.clock = clock
+        showTab(tab)
         intent.tappedFile?.let(viewModel::onFileOpened)
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }
@@ -195,12 +240,12 @@ class MainActivity : AppCompatActivity() {
         return singleLaunchActivities(intents).also { if (it) ownTask?.finishAndRemove() ?: finish() }
     }
 
-    private fun initDrawer() {
+    /** A tablet has the pages and the entries in its drawer, a phone has them in the tab bar. */
+    private fun initNavigation() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)
-        binding.drawerLayout.apply {
-            setTitle(getString(R.string.app_name))
-            setupHeaderAndNavRail(getString(R.string.about_app))
-        }
+        binding.drawerLayout.setTitle(getString(R.string.app_name))
+        binding.drawerLayout.setupHeaderAndNavRail(getString(R.string.about_app))
+        binding.bottomTab.isVisible = !binding.drawerLayout.setupAdaptiveNavigation(binding.navigationView)
     }
 
     @VisibleForTesting(otherwise = PRIVATE)
@@ -212,7 +257,7 @@ class MainActivity : AppCompatActivity() {
             R.id.about_me_dest -> popOverOrStartActivity<CommonUtilsAboutMeActivity>()
             R.id.settings_dest -> popOverOrStartActivity<SettingsActivity>()
             R.id.leaks_dest -> openLeakCanary()
-            else -> return false
+            else -> selectTab(MainTab.of(item) ?: return false)
         }
         return true
     }
@@ -239,83 +284,115 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initTabs() {
+        binding.bottomTab.setOverflowTabLabel(getString(R.string.more))
+        onAppUpdateAvailable { binding.bottomTab.setItemBadge(R.id.about_app_dest, Badge.DOT) }
+        binding.bottomTab.setOnMenuItemClickListener { item ->
+            // The tab bar has selected a tapped page already, so the page never waits for the launch latch.
+            val tab = MainTab.of(item)
+            if (tab == null) singleLaunch { onNavigationItemSelected(item) } else selectTab(tab)
+            true
+        }
         binding.bottomTab.addOnTabSelectedListener(
             object : OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) = onTabItemSelected(tab.position, tab)
+                override fun onTabSelected(tab: TabLayout.Tab) {
+                    if (tab.id == designR.id.bottom_tab_menu_show_grid_dialog) openMore(tab.view)
+                }
 
                 override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
                 override fun onTabReselected(tab: TabLayout.Tab) {
-                    try {
-                        when (tab.position) {
-                            0 -> {
-                                val historyRecyclerView: RecyclerView = findViewById(R.id.sudokuHistoryList)
-                                if (historyRecyclerView.canScrollVertically(-1)) {
-                                    historyRecyclerView.smoothScrollToPosition(0)
-                                } else {
-                                    binding.drawerLayout.setExpanded(!binding.drawerLayout.isExpanded, true)
-                                }
-                            }
-
-                            1 -> {
-                                binding.drawerLayout.setExpanded(!binding.drawerLayout.isExpanded, true)
-                            }
-
-                            2 -> {
-                                val statisticsPage: NestedScrollView = findViewById(R.id.statisticsPage)
-                                if (binding.drawerLayout.isExpanded) {
-                                    binding.drawerLayout.setExpanded(expanded = false, animate = true)
-                                } else if (statisticsPage.canScrollVertically(-1)) {
-                                    statisticsPage.smoothScrollTo(0, 0)
-                                } else {
-                                    binding.drawerLayout.setExpanded(expanded = true, animate = true)
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        // no required functionality -> ignore errors
-                    }
+                    // BottomTabLayout builds its tabs anew for each menu change and selects the current one again.
+                    if (tab.view.isLaidOut) onSecondTap()
                 }
             },
         )
     }
 
+    /** Only a touch opens the entries behind More. A click, which TalkBack and a keyboard send, selects the tab instead. */
+    private fun openMore(more: View) {
+        binding.bottomTab.post {
+            binding.bottomTab.setSelectedItem(selectedTab.menuId)
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val touch = MotionEvent.obtain(now, now, action, 0f, 0f, 0)
+                more.dispatchTouchEvent(touch)
+                touch.recycle()
+            }
+        }
+    }
+
+    private fun onSecondTap() {
+        val toolbarLayout = binding.drawerLayout
+        val historyList = findViewById<RecyclerView>(R.id.sudokuHistoryList)
+        val statisticsPage = findViewById<NestedScrollView>(R.id.statisticsPage)
+        when {
+            selectedTab == MainTab.HISTORY && historyList.canScrollVertically(-1) -> {
+                historyList.smoothScrollToPosition(0)
+            }
+
+            selectedTab == MainTab.STATISTICS && !toolbarLayout.isExpanded && statisticsPage.canScrollVertically(-1) -> {
+                statisticsPage.smoothScrollTo(0, 0)
+            }
+
+            else -> {
+                toolbarLayout.setExpanded(!toolbarLayout.isExpanded, true)
+            }
+        }
+    }
+
     private fun initFragments() {
         val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
-        MainTab.entries.zip(fragmentsInstance).forEach { (tab, fragment) ->
+        fragments.forEach { (tab, fragment) ->
             if (!fragment.isAdded) transaction.add(R.id.fragmentContainer, fragment, tab.name)
         }
         transaction.commitNowAllowingStateLoss()
-        onTabItemSelected(1)
     }
 
-    fun onTabItemSelected(
-        position: Int,
-        tab: TabLayout.Tab? = null,
-    ) {
-        if (selectedPosition != position) {
-            selectedPosition = position
-            val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
-            for (fragment in supportFragmentManager.fragments) transaction.hide(fragment)
-            transaction.show(fragmentsInstance[position])
-            // A hidden tab stays resumed, so its statistics would be calculated on every game write.
-            val statisticsState = if (position == MainTab.STATISTICS.ordinal) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
-            transaction.setMaxLifecycle(fragmentsInstance[MainTab.STATISTICS.ordinal], statisticsState).commitNowAllowingStateLoss()
-            val newTab = tab ?: binding.bottomTab.getTabAt(position)
-            if (newTab?.isSelected == false) newTab.select()
-        }
+    internal fun selectTab(tab: MainTab) {
+        if (tab == selectedTab) return
+        showTab(tab)
+        showBars()
+    }
+
+    private fun showTab(tab: MainTab) {
+        selectedTab = tab
+        val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
+        fragments.forEach { (owner, fragment) -> if (owner == tab) transaction.show(fragment) else transaction.hide(fragment) }
+        // A hidden tab stays resumed, so its statistics would be calculated on every game write.
+        val statisticsState = if (tab == MainTab.STATISTICS) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+        transaction.setMaxLifecycle(fragments.getValue(MainTab.STATISTICS), statisticsState).commitNowAllowingStateLoss()
+        binding.homeBackground.isVisible = tab == MainTab.SUDOKU
+        binding.bottomTab.setSelectedItem(tab.menuId)
+        val pages = MainTab.entries.map { binding.navigationView.findMenuItem(it.menuId) }.filterNotNull()
+        pages.forEach { it.isChecked = it.itemId == tab.menuId }
+        rebindFloatingScrollView()
+    }
+
+    /** Scrolling hides the app bar and the tab bar, and the new page has not scrolled. */
+    private fun showBars() {
+        val toolbarLayout = binding.drawerLayout
+        toolbarLayout.setExpanded(toolbarLayout.isExpanded, animate = false)
+        toolbarLayout.floatingBottomLayout.setLayoutVisibility(show = true, animation = false, force = true)
     }
 
     companion object {
         private const val IMPORT_PROGRESS_DIALOG_TAG = "importProgress"
+        private const val KEY_SELECTED_TAB = "selectedTab"
     }
 }
 
-/** A bottom tab of [MainActivity], in tab order; its name is the tag of its fragment. */
-private enum class MainTab(
+/** A page of [MainActivity], in tab order; its name is the tag of its fragment, also of a restored one. */
+internal enum class MainTab(
+    @param:IdRes val menuId: Int,
     val create: () -> Fragment,
 ) {
-    HISTORY(::TabHistory),
-    SUDOKU(::TabSudoku),
-    STATISTICS(::TabStatistics),
+    SUDOKU(R.id.sudoku_dest, ::TabSudoku),
+    HISTORY(R.id.history_dest, ::TabHistory),
+    STATISTICS(R.id.statistics_dest, ::TabStatistics),
+    ;
+
+    companion object {
+        /** The page behind the menu [item], or null for an entry that opens another screen. */
+        fun of(item: MenuItem): MainTab? = entries.find { it.menuId == item.itemId }
+    }
 }

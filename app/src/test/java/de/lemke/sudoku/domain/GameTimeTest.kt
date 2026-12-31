@@ -30,7 +30,7 @@ class GameTimeTest : ShouldSpec(
     {
         val clock = Clock.fixed(Instant.parse("2026-03-05T22:30:15Z"), ZoneOffset.UTC)
         val timeSource = TestTimeSource()
-        val gameTime = GameTime(clock, timeSource)
+        val gameTime = GameTime(clock, clock, timeSource)
 
         should("report today as the date of the clock") {
             gameTime.today() shouldBe LocalDate.of(2026, 3, 5)
@@ -40,11 +40,11 @@ class GameTimeTest : ShouldSpec(
             gameTime.now() shouldBe LocalDateTime.of(2026, 3, 5, 22, 30, 15)
         }
 
-        should("use the zone of the clock for today and now") {
-            val tokyo = GameTime(clock.withZone(ZoneOffset.ofHours(9)), timeSource)
+        should("take today from the zone of the device and date a game in the zone of its stamps") {
+            val travelled = GameTime(clock.withZone(ZoneOffset.ofHours(9)), clock, timeSource)
 
-            tokyo.today() shouldBe LocalDate.of(2026, 3, 6)
-            tokyo.now() shouldBe LocalDateTime.of(2026, 3, 6, 7, 30, 15)
+            travelled.today() shouldBe LocalDate.of(2026, 3, 6)
+            travelled.now() shouldBe LocalDateTime.of(2026, 3, 5, 22, 30, 15)
         }
 
         should("mark the time source so the mark measures the time elapsed since") {

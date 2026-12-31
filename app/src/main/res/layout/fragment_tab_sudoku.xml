@@ -18,6 +18,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
     app:layout_behavior="@string/appbar_scrolling_view_behavior"
     app:layout_location="main_content">
@@ -41,87 +42,96 @@
             android:visibility="invisible" />
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="start"
-                android:text="@string/size4"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/size9"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="@string/size16"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
-
-        </LinearLayout>
-
-        <androidx.appcompat.widget.SeslSeekBar
-            android:id="@+id/size_seekbar"
+            android:id="@+id/gameOptions"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:min="0"
-            android:saveEnabled="false"
-            app:seamless="true"
-            app:seslSeekBarMode="level_bar" />
+            android:background="@drawable/options_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
-            android:orientation="horizontal">
-
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="start"
-                android:text="@string/very_easy"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+                android:layout_marginHorizontal="16dp"
+                android:orientation="horizontal">
 
-            <TextView
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="start"
+                    android:text="@string/size4"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/size9"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:text="@string/size16"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SeslSeekBar
+                android:id="@+id/size_seekbar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/medium"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+                android:layout_marginBottom="10dp"
+                android:min="0"
+                app:seamless="true"
+                app:seslSeekBarMode="level_bar" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="@string/expert"
-                android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+                android:layout_marginHorizontal="16dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="start"
+                    android:text="@string/very_easy"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/medium"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:text="@string/expert"
+                    android:textColor="@color/commonutils_secondary_text_icon_color_themed" />
+
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SeslSeekBar
+                android:id="@+id/difficulty_seekbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:seamless="true"
+                app:seslSeekBarMode="level_bar" />
 
         </LinearLayout>
-
-        <androidx.appcompat.widget.SeslSeekBar
-            android:id="@+id/difficulty_seekbar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:saveEnabled="false"
-            app:seamless="true"
-            app:seslSeekBarMode="level_bar" />
 
         <LinearLayout
             android:id="@+id/newGameRow"
@@ -149,7 +159,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:drawableTint="@color/on_primary_color"
+                android:drawableTint="?attr/commonutilsColorOnPrimary"
                 android:drawableTop="@drawable/ic_oui_control_play"
                 android:minHeight="90dp"
                 android:text="@string/continue_game"
@@ -193,7 +203,7 @@
                 android:layout_height="match_parent"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:drawableTint="@color/on_primary_color"
+                android:drawableTint="?attr/commonutilsColorOnPrimary"
                 android:drawableTop="@drawable/ic_oui_calendar_task"
                 android:minHeight="90dp"
                 android:text="@string/daily_sudoku"

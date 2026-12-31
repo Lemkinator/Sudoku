@@ -115,7 +115,13 @@ its row, and else returns the hardest one with the level it really has. A stored
 `SharedPuzzles` derives the fixed seeds of dailies and levels and the difficulty of a day; web and Windows versions use the same rule.
 `EnginePuzzleGenerator` picks the seed by `GameMode`: shared for a daily or a level, random for a normal game.
 
-**Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
+**Main screen:** `MainActivity` shows one page (`MainTab`: home, history, statistics) and hides the other fragments. A phone has the floating
+`BottomTabLayout` with the other entries behind More; a tablet (`setupAdaptiveNavigation`) has pages and entries in the drawer and no tab bar.
+More answers only a touch in the library, so `openMore` turns a TalkBack or keyboard click into one.
+A hidden page stays resumed, so the pages do not bind the floating bars themselves: the activity binds the `ScrollingTab.scrollingView` of the
+page that shows.
+
+**Play Games:** the achievements and leaderboards entries run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
 `PlayGamesIntentProvider`. The silent authentication check and the intent fetch give up after 10 s and end silently.
 `PlayGamesSyncApplier` submits a calculated `PlayGamesSync`.
@@ -129,7 +135,8 @@ counters and returns a new `Sudoku`. The domain holds no timer and no listener; 
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
 tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
 entry per cell. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
-contrast stays. A ring marks the selected cell, whose fill is the plain board color. These classes import no `android.*` except the view,
+contrast stays. Hint digits have normal weight, given and player digits are bold, so a hint never differs in color only.
+A ring marks the selected cell, whose fill is the plain board color. These classes import no `android.*` except the view,
 the helper and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
@@ -157,6 +164,10 @@ the `@IoDispatcher`/`@DefaultDispatcher`/`@MainDispatcher`-qualified `CoroutineD
 `CoroutineScope` (qualifiers from `common-utils`) for injection into use cases instead of hardcoding `Dispatchers.*`.
 `TestCoroutinesModule` (testFixtures) replaces it in every Hilt test with unconfined test dispatchers; a test redirects the
 `@DefaultDispatcher` or `@IoDispatcher` work through the injected `TestDispatchers` and resets it in `@After`.
+
+**Clocks:** `ClockModule` provides a `Clock` that follows the time zone of the device; it tells the day and drives the light behind the home
+page. Making, loading, saving, sharing, importing, ticking and backing up a game take the `@StampClock Clock`, whose zone stays the same
+while the app runs: a loaded game holds local times.
 
 **Use cases:** Single-responsibility, `@Inject` constructor. Return domain types or `Flow<>`. Named with action-verb field names (parent
 CLAUDE.md convention).

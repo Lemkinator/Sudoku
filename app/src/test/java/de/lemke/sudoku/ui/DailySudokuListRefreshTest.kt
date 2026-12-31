@@ -140,6 +140,20 @@ class DailySudokuListRefreshTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h480dp")
+    fun `the last daily sudoku ends above the navigation bar`() {
+        save(todaysSudoku(filled = 0, errorsMade = 0, seconds = 0))
+        ActivityScenario.launch(DailySudokuActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.showNavigationBar()
+
+                assertLastRowAbove(activity.page.bottomInWindow() - NAVIGATION_BAR_HEIGHT, activity.binding.dailySudokuRecycler)
+            }
+        }
+    }
+
+    @Test
     fun `resuming the daily list shows the stats saved while it was stopped`() {
         save(todaysSudoku(filled = 0, errorsMade = 0, seconds = 0))
         ActivityScenario.launch(DailySudokuActivity::class.java).use { scenario ->

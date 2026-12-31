@@ -92,7 +92,7 @@ class MainActivityTest {
             .launch<MainActivity>(
                 Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java),
             ).use { scenario ->
-                scenario.onActivity { it.onTabItemSelected(0) }
+                scenario.onActivity { it.selectTab(MainTab.HISTORY) }
                 scenario.awaitLayout { historyList().adapter?.itemCount == SEEDED_COUNT + 1 }
                 scenario.moveToState(Lifecycle.State.CREATED)
                 runBlocking { saveSudoku(historySudoku(seconds = 75, updated = NEXT_DAY)) }

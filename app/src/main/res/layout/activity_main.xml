@@ -31,26 +31,25 @@
         app:layout_location="drawer_panel"
         app:menu="@menu/menu_navigation" />
 
+    <de.lemke.commonutils.ui.widget.HomeBackgroundView
+        android:id="@+id/homeBackground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_location="backdrop" />
+
     <FrameLayout
         android:id="@+id/fragmentContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_location="main_content" />
 
-    <!--androidx.fragment.app.FragmentContainerView
-        android:id="@+id/navigationHost"
-        android:name="androidx.navigation.fragment.NavHostFragment"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:defaultNavHost="true"
-        app:layout_location="main_content"
-        app:navGraph="@navigation/main_navigation"/-->
-
     <dev.oneuiproject.oneui.widget.BottomTabLayout
         android:id="@+id/bottomTab"
-        android:layout_width="match_parent"
+        style="@style/OneUI.FloatingTabLayoutStyle"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:layout_location="footer"
+        app:layout_location="bottom_floating_blur"
+        app:maxVisibleTabs="4"
         app:menu="@menu/bottom_tabs" />
 
 </dev.oneuiproject.oneui.layout.NavDrawerLayout>

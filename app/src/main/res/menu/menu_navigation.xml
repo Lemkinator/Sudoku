@@ -19,6 +19,36 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="AppCompatResource,AlwaysShowAction">
 
+    <item
+        android:id="@+id/settings_dest"
+        android:icon="@drawable/ic_oui_settings_outline"
+        android:title="@string/commonutils_settings"
+        app:showAsAction="always" />
+
+    <group
+        android:id="@+id/navigation_pages_group"
+        android:checkableBehavior="single">
+
+        <item
+            android:id="@+id/sudoku_dest"
+            android:icon="@drawable/ic_oui_home_outline"
+            android:title="@string/home"
+            app:showAsAction="always" />
+
+        <item
+            android:id="@+id/history_dest"
+            android:icon="@drawable/ic_oui_time_outline"
+            android:title="@string/history"
+            app:showAsAction="always" />
+
+        <item
+            android:id="@+id/statistics_dest"
+            android:icon="@drawable/ic_oui_manage_storage_outline"
+            android:title="@string/statistics"
+            app:showAsAction="always" />
+
+    </group>
+
     <group android:id="@+id/navigation_play_games_group">
 
         <item
@@ -50,12 +80,6 @@
             app:showAsAction="always" />
 
     </group>
-
-    <item
-        android:id="@+id/settings_dest"
-        android:icon="@drawable/ic_oui_settings_outline"
-        android:title="@string/commonutils_settings"
-        app:showAsAction="always" />
 
     <item
         android:id="@+id/leaks_dest"

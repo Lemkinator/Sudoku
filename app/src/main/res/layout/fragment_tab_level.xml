@@ -27,7 +27,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="?android:colorBackground"
+        android:clipToPadding="false"
         android:paddingHorizontal="10dp"
+        android:paddingTop="@dimen/floating_tabs_height"
         android:scrollbarStyle="outsideOverlay"
         android:visibility="gone" />
 
@@ -37,6 +39,7 @@
         android:layout_width="match_parent"
         android:layout_height="16dp"
         android:layout_gravity="top"
+        android:layout_marginTop="@dimen/floating_tabs_height"
         android:indeterminate="true" />
 
 </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
