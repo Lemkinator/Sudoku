@@ -49,6 +49,24 @@
         <item name="android:layout_height">0dp</item>
     </style>
 
+    <style name="HowToPlay" parent="" />
+
+    <style name="HowToPlay.Title">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/commonutils_primary_text_icon_color</item>
+        <item name="android:textSize">18sp</item>
+    </style>
+
+    <style name="HowToPlay.Text">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:paddingBottom">16dp</item>
+        <item name="android:textColor">@color/commonutils_primary_text_icon_color</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
     <style name="Statistics" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

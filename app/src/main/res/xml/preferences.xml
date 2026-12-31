@@ -35,8 +35,8 @@
     <PreferenceCategory android:title="@string/sudoku">
         <PreferenceScreen
             android:key="intro"
-            android:summary="@string/intro_title"
-            android:title="@string/intro" />
+            android:summary="@string/how_to_play_summary"
+            android:title="@string/how_to_play" />
         <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="animationsEnabled"

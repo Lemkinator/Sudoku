@@ -29,8 +29,6 @@ import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.IsDailySudokuCompletedUseCase
 import de.lemke.sudoku.domain.SetDailyNotificationEnabledUseCase
 import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
-import de.lemke.sudoku.ui.game.BoardInput
-import de.lemke.sudoku.ui.game.Selection
 import io.kotest.matchers.shouldBe
 import java.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +44,7 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36])
-class IntroViewModelSavedStateTest {
+class DailyReminderViewModelSavedStateTest {
     private val dailyNotifications = FakeDailyNotifications()
     private val settingsScope = CoroutineScope(Job() + Dispatchers.Main)
     private val userSettings = UserSettings(FakeSharedPreferences(), settingsScope)
@@ -60,7 +58,7 @@ class IntroViewModelSavedStateTest {
         )
 
     private fun viewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
-        IntroViewModel(
+        DailyReminderViewModel(
             SetDailyNotificationEnabledUseCase(userSettings, updateDailyReminder()),
             dailyNotifications,
             savedStateHandle,
@@ -72,7 +70,7 @@ class IntroViewModelSavedStateTest {
         try {
             parcel.writeBundle(savedStateHandle.savedStateProvider().saveState())
             parcel.setDataPosition(0)
-            val savedState: Bundle = requireNotNull(parcel.readBundle(IntroViewModel::class.java.classLoader))
+            val savedState: Bundle = requireNotNull(parcel.readBundle(DailyReminderViewModel::class.java.classLoader))
             return SavedStateHandle.createHandle(savedState, null)
         } finally {
             parcel.recycle()
@@ -113,15 +111,5 @@ class IntroViewModelSavedStateTest {
         viewModel.onNotificationChoiceHandled(NotificationChoice.Saved)
 
         viewModel(restoredHandle(savedStateHandle)).notificationChoice.value shouldBe NotificationChoice.Pending
-    }
-
-    @Test
-    fun `every selection and the entered numbers of the lesson state survive a parcel`() {
-        listOf(Selection.Cell(4), Selection.Digit(2), Selection.Delete, Selection.Hint).forEach { selection ->
-            val state = IntroState(IntroStep.TOOLS, BoardInput(selection, notesMode = true), mapOf(4 to 5, 24 to 3))
-            val savedStateHandle = SavedStateHandle().also { it["state"] = state }
-
-            restoredHandle(savedStateHandle).get<IntroState>("state") shouldBe state
-        }
     }
 }

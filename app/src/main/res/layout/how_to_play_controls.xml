@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2022-2026 Leonard Lemke
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- The weight lets the text shrink and scroll, so the buttons stay visible with a large font. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1">
+
+        <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?android:colorBackground"
+            android:orientation="vertical">
+
+            <ScrollView
+                android:id="@+id/text_scroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:minLines="3"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp"
+                    android:textColor="@color/commonutils_primary_text_icon_color"
+                    android:textSize="18sp"
+                    tools:text="@string/lesson_row" />
+
+            </ScrollView>
+
+        </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+    </FrameLayout>
+
+    <dev.oneuiproject.oneui.widget.RoundedLinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:background="?android:colorBackground"
+        android:orientation="vertical"
+        android:padding="3dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/number_button_1"
+                style="@style/ButtonStyle.NumberButton.Portrait"
+                android:text="1"
+                android:visibility="visible"
+                tools:ignore="HardcodedText" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/number_button_2"
+                style="@style/ButtonStyle.NumberButton.Portrait"
+                android:text="2"
+                android:visibility="visible"
+                tools:ignore="HardcodedText" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/number_button_3"
+                style="@style/ButtonStyle.NumberButton.Portrait"
+                android:text="3"
+                android:visibility="visible"
+                tools:ignore="HardcodedText" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/number_button_4"
+                style="@style/ButtonStyle.NumberButton.Portrait"
+                android:text="4"
+                android:visibility="visible"
+                tools:ignore="HardcodedText" />
+
+        </LinearLayout>
+
+        <de.lemke.sudoku.ui.game.ControlGrid
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <de.lemke.sudoku.ui.game.StackedIconButton
+                android:id="@+id/note_button"
+                style="@style/ButtonStyle.SudokuButton.Labeled"
+                android:drawableTop="@drawable/ic_oui_pen"
+                android:text="@string/note" />
+
+        </de.lemke.sudoku.ui.game.ControlGrid>
+
+    </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+</LinearLayout>

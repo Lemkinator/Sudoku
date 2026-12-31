@@ -282,24 +282,34 @@
     <string name="play_games_achievements">Achievements</string>
     <string name="error_sign_in_failed">Failed to sign in to Google Play Games</string>
 
-    <!--Intro-->
+    <!--How to play-->
     <string name="skip">Skip</string>
-    <string name="intro">How to play</string>
-    <string name="intro_title">Rules</string>
-    <string name="intro_text0">A Sudoku grid consists of 4×4, 9×9 or 16×16 squares. Depending on the size, only the numbers from 1 to 4, 9 or 16 can be used. No numbers may be missing or duplicated in each block, row or column.</string>
-    <string name="intro_text1">The game is finished when all numbers have been correctly entered into the Sudoku grid. \nThe amount of given numbers depends on the difficulty of the Sudoku. \nFor more difficult Sudokus, fewer numbers are given and often more complex strategies must be used.</string>
-    <string name="intro_text2">In the first row the last number missing is 5. Tap on the empty field to select it.</string>
-    <string name="intro_text3">Now tap on 5 to enter the number.</string>
-    <string name="intro_text4">Nice! To speed up entering numbers you can also select a number first and then tap on multiple fields. To continue tap on 2.</string>
-    <string name="intro_text5">In the middle block, the 2 is missing. Due to the fact that the 2 is already present in row 4 and 5, only the empty field in the bottom row of the middle block remains. To enter the 2 tap on this field.</string>
-    <string name="intro_text6">As described earlier, multiple fields can be filled with the selected number. The upper right block is missing the 2. Tap on the empty field to enter the 2.</string>
-    <string name="intro_title7">Very good!</string>
-    <string name="intro_text7">The 2 possible procedures summarized again:\n1. Select a field, then a number\n2. Select a number, then select multiple fields.</string>
-    <string name="intro_title8">Caution!</string>
-    <string name="intro_text8">But be careful if and which number or field is currently selected to avoid errors!</string>
-    <string name="intro_title9">Delete and hints</string>.
-    <string name="intro_text9">The same principle applies to deleting numbers or using hints.\nAn entered number can also be deleted by long pressing the corresponding field.</string>
-    <string name="intro_text10">Last but not least there is the note button. It can be turned on or off at any time to switch between note or number.\n\nAnd here we go, there are many Sudoku puzzles waiting to be solved!</string>
+    <string name="how_to_play">How to play</string>
+    <string name="how_to_play_summary">Rules</string>
+    <string name="lesson_row">Every row needs 1, 2, 3 and 4. Once each. One is missing here. Tap the gap, then the number.</string>
+    <string name="lesson_column">Columns are just as picky. Which number is missing here?</string>
+    <string name="lesson_block">The same goes for each 2×2 block. That\'s all the rules. Really.</string>
+    <string name="lesson_all">Now row, column and block work together. Which number is left for this cell?</string>
+    <string name="lesson_notes">1 or 2 could fit here. Turn on Note, then put both numbers into the cell.</string>
+    <string name="lesson_cleanup">Turn Note off and fill the cell above. Keep an eye on the notes.</string>
+    <string name="lesson_free">The last cells are yours. You don\'t need me for this.</string>
+    <string name="lesson_progress">%1$d of %2$d</string>
+    <string name="lesson_elsewhere">First comes row %1$d, column %2$d.</string>
+    <string name="lesson_already_in_row">The %1$d is already in this row. Try another number.</string>
+    <string name="lesson_already_in_column">The %1$d is already in this column. Try another number.</string>
+    <string name="lesson_already_in_block">The %1$d is already in this block. Try another number.</string>
+    <string name="lesson_second_note">Good. Tap the cell again, then the other number.</string>
+    <string name="lesson_notes_off">Turn on Note first.</string>
+    <string name="lesson_notes_on">Note is still on. Turn it off first.</string>
+    <string name="lesson_solved">Solved!</string>
+    <string name="lesson_solved_text">It was a small one, but it counts.</string>
+    <string name="good_to_know">Good to know</string>
+    <string name="lesson_errors">Red means wrong. Too many mistakes end the game. For normal games you set the limit in the settings.</string>
+    <string name="lesson_hints">Stuck? In normal games, tap Hint.</string>
+    <string name="shortcuts">Shortcuts</string>
+    <string name="lesson_shortcuts">Select a number first, then tap several cells. Press and hold a cell to delete your number.</string>
+    <string name="lesson_letters">After 9 we run out of digits. So A to G help out: A is 10, G is 16.</string>
+    <string name="lets_play">Let\'s play</string>
 
     <!--Others-->
     <string name="new_game">New Game</string>

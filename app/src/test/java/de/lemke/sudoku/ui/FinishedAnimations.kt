@@ -18,7 +18,7 @@ package de.lemke.sudoku.ui
 
 import android.animation.ValueAnimator
 
-/** The tutorial pulse never ends while the paused test clock stands still, so animations finish at their first frame. */
+/** An animation never ends while the paused test clock stands still, so animations finish at their first frame. */
 internal fun finishAnimationsAtFirstFrame() {
     ValueAnimator::class.java.getMethod("setDurationScale", Float::class.javaPrimitiveType).invoke(null, 0f)
 }

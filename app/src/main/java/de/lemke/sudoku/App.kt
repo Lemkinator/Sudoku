@@ -26,7 +26,7 @@ import de.lemke.commonutils.ui.utils.setupCommonUtilsAboutActivity
 import de.lemke.commonutils.ui.utils.setupCommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.setupOnboarding
 import de.lemke.sudoku.data.UserSettings
-import de.lemke.sudoku.ui.IntroActivity
+import de.lemke.sudoku.ui.learn.HowToPlayActivity
 import javax.inject.Inject
 
 /**
@@ -41,7 +41,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         settings.applyDarkMode()
-        setupOnboarding(listOf(IntroActivity::class.java))
+        setupOnboarding(listOf(HowToPlayActivity::class.java))
         setupAboutScreens()
     }
 

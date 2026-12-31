@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.ui
+package de.lemke.sudoku.ui.learn
 
 import android.content.Intent
 import androidx.lifecycle.Lifecycle
@@ -36,7 +36,7 @@ import org.junit.runner.RunWith
 @HiltAndroidTest
 @LargeTest
 @RunWith(AndroidJUnit4::class)
-class IntroActivityTest {
+class HowToPlayActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
@@ -52,8 +52,8 @@ class IntroActivityTest {
     @Test
     fun activityLaunchesWithoutCrash() {
         ActivityScenario
-            .launch<IntroActivity>(
-                Intent(ApplicationProvider.getApplicationContext(), IntroActivity::class.java),
+            .launch<HowToPlayActivity>(
+                Intent(ApplicationProvider.getApplicationContext(), HowToPlayActivity::class.java),
             ).use { scenario ->
                 scenario.state shouldBe Lifecycle.State.RESUMED
             }
@@ -62,8 +62,8 @@ class IntroActivityTest {
     @Test
     fun activityRecreatesWithoutCrash() {
         ActivityScenario
-            .launch<IntroActivity>(
-                Intent(ApplicationProvider.getApplicationContext(), IntroActivity::class.java),
+            .launch<HowToPlayActivity>(
+                Intent(ApplicationProvider.getApplicationContext(), HowToPlayActivity::class.java),
             ).use { scenario ->
                 scenario.recreate()
 
