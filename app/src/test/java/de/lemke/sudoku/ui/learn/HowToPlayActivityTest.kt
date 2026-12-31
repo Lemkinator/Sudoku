@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -294,6 +295,23 @@ class HowToPlayActivityTest {
                 activity.binding.board.isAnimating
                     .shouldBeFalse()
                 activity.isSkipVisible.shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `a return to the app shows the last page without another wave`() {
+        ActivityScenario.launch<HowToPlayActivity>(intent()).use { scenario ->
+            scenario.onActivity { it.solveLesson() }
+            idleMainLooper()
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+
+            scenario.onActivity { activity ->
+                activity.pageTitle shouldBe "Solved!"
+                activity.binding.board.isAnimating
+                    .shouldBeFalse()
             }
         }
     }

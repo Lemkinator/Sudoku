@@ -80,30 +80,23 @@ enum class Region {
         }
 }
 
-/** One step of the lesson. The player can only change its [cells]. */
+/**
+ * One step of the lesson. The player can only change its [cells]. [regions] show the digit of the task, the one it
+ * teaches first.
+ */
 enum class LessonTask(
     @param:StringRes val text: Int,
     val cells: Set<Int>,
+    val regions: List<Region> = emptyList(),
 ) {
-    ROW(R.string.lesson_row, setOf(ROW_GAP)),
-    COLUMN(R.string.lesson_column, setOf(COLUMN_GAP)),
-    BLOCK(R.string.lesson_block, setOf(BLOCK_GAP)),
-    ALL(R.string.lesson_all, setOf(ALL_GAP)),
+    ROW(R.string.lesson_row, setOf(ROW_GAP), listOf(Region.ROW)),
+    COLUMN(R.string.lesson_column, setOf(COLUMN_GAP), listOf(Region.COLUMN)),
+    BLOCK(R.string.lesson_block, setOf(BLOCK_GAP), listOf(Region.BLOCK)),
+    ALL(R.string.lesson_all, setOf(ALL_GAP), Region.entries),
     NOTES(R.string.lesson_notes, setOf(CORNER_GAP)),
     CLEANUP(R.string.lesson_cleanup, setOf(ABOVE_CORNER_GAP)),
     FREE(R.string.lesson_free, setOf(FREE_BLOCK_GAP, FREE_ROW_GAP, CORNER_GAP)),
     ;
-
-    /** The regions that show the digit of this task, the one it teaches first. */
-    val regions: List<Region>
-        get() =
-            when (this) {
-                ROW -> listOf(Region.ROW)
-                COLUMN -> listOf(Region.COLUMN)
-                BLOCK -> listOf(Region.BLOCK)
-                ALL -> Region.entries
-                NOTES, CLEANUP, FREE -> emptyList()
-            }
 
     fun isDone(board: Board): Boolean =
         when (this) {
@@ -150,18 +143,10 @@ data class LessonState(
     /** The cells the text of the task talks about. */
     val marked: Set<Int>
         get() =
-            when (task) {
-                LessonTask.ROW, LessonTask.COLUMN, LessonTask.BLOCK, LessonTask.ALL -> {
-                    task.regions.flatMap { region -> task.cells.flatMap { region.cells(board, it) } }.toSet()
-                }
-
-                LessonTask.NOTES, LessonTask.CLEANUP -> {
-                    task.cells
-                }
-
-                LessonTask.FREE -> {
-                    emptySet()
-                }
+            when {
+                task.regions.isNotEmpty() -> task.regions.flatMap { region -> task.cells.flatMap { region.cells(board, it) } }.toSet()
+                task == LessonTask.FREE -> emptySet()
+                else -> task.cells
             }
 
     fun tap(tap: InputTap): LessonState =
@@ -173,7 +158,7 @@ data class LessonState(
 
     fun erase(index: Int): LessonState = if (end == null && index in task.cells) play(BoardMove.Erase(index)) else this
 
-    fun toggleNotes(): LessonState = copy(input = input.copy(notesMode = !input.notesMode), reply = null)
+    fun toggleNotes(): LessonState = if (end == null) copy(input = input.copy(notesMode = !input.notesMode), reply = null) else this
 
     fun skip(): LessonState = if (end == null) copy(end = LessonEnd.SKIPPED) else this
 

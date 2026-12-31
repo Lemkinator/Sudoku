@@ -113,6 +113,21 @@ class LessonTest : ShouldSpec(
             atAll.enter(13, 1).reply shouldBe LessonReply.AlreadyIn(Region.BLOCK, 1)
         }
 
+        should("a task without a region of its own names the first region that holds the number") {
+            atCleanup.toggleNotes().enter(11, 1).reply shouldBe LessonReply.AlreadyIn(Region.ROW, 1)
+            atFree.enter(12, 3).reply shouldBe LessonReply.AlreadyIn(Region.ROW, 3)
+        }
+
+        should("Delete removes the notes of the selected cell") {
+            val noted = atNotes.toggleNotes().enter(15, 1)
+
+            noted
+                .tap(InputTap.Cell(15))
+                .tap(InputTap.Delete)
+                .board[15]
+                .notes shouldBe NoteMask.EMPTY
+        }
+
         should("the right number replaces a wrong one") {
             LessonState().enter(2, 3).enter(2, 1).task shouldBe LessonTask.COLUMN
         }
@@ -179,6 +194,7 @@ class LessonTest : ShouldSpec(
             skipped.end shouldBe LessonEnd.SKIPPED
             skipped.tap(InputTap.Cell(2)) shouldBe skipped
             skipped.erase(2) shouldBe skipped
+            skipped.toggleNotes() shouldBe skipped
             atFree
                 .enter(5, 1)
                 .enter(12, 2)

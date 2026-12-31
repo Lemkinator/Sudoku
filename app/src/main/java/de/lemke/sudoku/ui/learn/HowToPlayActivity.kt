@@ -119,7 +119,7 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         if (previous?.end != end) invalidateOptionsMenu()
     }
 
-    /** False when a rotation or a restart shows the end again. */
+    /** False when a rotation or a return to the app shows the end again. */
     private fun isJustSolved(previous: LessonState?): Boolean = previous != null && previous.end == null
 
     private fun renderTask(
@@ -128,8 +128,9 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
     ) {
         binding.toolbarLayout.setSubtitle(getString(R.string.lesson_progress, lesson.task.ordinal + 1, LessonTask.entries.size))
         val completedDigits = lesson.board.completedDigits
+        val reply = lesson.reply
         with(binding.controls) {
-            text.text = lesson.reply?.text(this@HowToPlayActivity) ?: getString(lesson.task.text)
+            text.text = if (reply == null) getString(lesson.task.text) else reply.text(this@HowToPlayActivity)
             textScroll.scrollTo(0, 0)
             noteButton.isEnabled = lesson.task >= LessonTask.NOTES
             noteButton.isSelected = lesson.input.notesMode
