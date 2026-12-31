@@ -17,11 +17,15 @@
 package de.lemke.sudoku.ui.statistics
 
 import android.app.Application
+import android.content.Context
 import android.util.TypedValue
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.Statistics
 import java.time.LocalDate
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +43,9 @@ private const val SNUG_PAGE_DP = 772f
 @Config(application = Application::class, sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StatisticsPageScreenshotTest {
+    @Before
+    fun setup() = ApplicationProvider.getApplicationContext<Context>().startColorOnPrimaryCheck()
+
     private fun capture(
         fileName: String,
         statistics: Statistics = mockupStatistics,

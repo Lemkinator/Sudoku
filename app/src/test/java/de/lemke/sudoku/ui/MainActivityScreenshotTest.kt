@@ -111,18 +111,24 @@ class MainActivityScreenshotTest {
     ) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { it.selectTab(tab) }
-            awaitMainLooperUntil { scenario.read { it.page.findViewById<View>(content).isVisible } }
+            awaitMainLooperUntil { scenario.read { it.viewOf(tab).findViewById<View>(content).isVisible } }
             scenario.onActivity { activity ->
-                val page = activity.page as ViewGroup
                 // The face starts with a delay, also after it is pinned. A start without a delay replaces the pending one.
-                page.findViewById<NoEntryView>(R.id.noEntryView)?.lottieAnimationView?.play()
-                page.pinLottieAnimations(1f)
+                activity
+                    .viewOf(tab)
+                    .findViewById<NoEntryView>(R.id.noEntryView)
+                    ?.lottieAnimationView
+                    ?.play()
+                (activity.page as ViewGroup).pinLottieAnimations(1f)
                 prepare(activity)
             }
             idleMainLooper()
             onView(isRoot()).captureRoboImage("src/test/screenshots/$name.png")
         }
     }
+
+    /** The view of [tab] alone: History and Statistics both hold a `noEntryView`. */
+    private fun MainActivity.viewOf(tab: MainTab): View = supportFragmentManager.fragments.single { it.tag == tab.name }.requireView()
 
     private fun saveSudokus() =
         runBlocking {
