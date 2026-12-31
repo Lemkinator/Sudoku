@@ -22,6 +22,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Picture
+import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
@@ -44,6 +45,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -522,6 +524,46 @@ class SudokuBoardViewTest {
         moving.sameAs(rest).shouldBeFalse()
         draw().sameAs(rest).shouldBeTrue()
         ended shouldBe 1
+    }
+
+    @Test
+    fun `a pulse on a filled cell grows the digit with the cell, without rotation`() {
+        val board = testSudoku(SudokuSize.NINE).board
+        view.render = BoardRender(board.with(40, Cell(board[40].solution, value = board[40].solution, origin = CellOrigin.GIVEN)))
+        val cell = view.geometry.shouldNotBeNull().cellBox(40)
+        val rest = draw().inkBounds(context.getColor(R.color.board_given), cell.left, cell.top, cell.right, cell.bottom)
+
+        view.animateCells(listOf(listOf(40)), CellAnimation.PULSE)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CellAnimation.PULSE.legMillis))
+        val halfWidth = (cell.right - cell.left) * CellAnimation.PULSE.scale / 2
+        val halfHeight = (cell.bottom - cell.top) * CellAnimation.PULSE.scale / 2
+        val pulsed =
+            draw().inkBounds(
+                context.getColor(R.color.board_given),
+                cell.centerX - halfWidth,
+                cell.centerY - halfHeight,
+                cell.centerX + halfWidth,
+                cell.centerY + halfHeight,
+            )
+
+        pulsed.width().toFloat() / rest.width() shouldBe (1.5f plusOrMinus 0.15f)
+        pulsed.height().toFloat() / rest.height() shouldBe (1.5f plusOrMinus 0.15f)
+    }
+
+    private fun Bitmap.inkBounds(
+        color: Int,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+    ): Rect {
+        val bounds = Rect()
+        for (x in left.toInt() until right.toInt()) {
+            for (y in top.toInt() until bottom.toInt()) {
+                if (getPixel(x, y) == color) bounds.union(x, y, x + 1, y + 1)
+            }
+        }
+        return bounds
     }
 
     @Test
