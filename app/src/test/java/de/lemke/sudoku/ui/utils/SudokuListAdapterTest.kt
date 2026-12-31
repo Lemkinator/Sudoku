@@ -327,6 +327,19 @@ class SudokuListAdapterTest {
     }
 
     @Test
+    fun `onBindViewHolder shows a sudoku won with more errors than the limit as completed`() {
+        val sudoku = sudokuFixture(errorsMade = 4, completed = true)
+        val adapter = buildAdapter(mode = Mode.NORMAL, normalErrorLimit = 3)
+        adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
+
+        adapter.onBindViewHolder(holder, 0)
+
+        smallText(holder) shouldBe "00:00 | Errors: 4/3 | Hints: 0"
+        assertIcon(holder, dev.oneuiproject.oneui.R.drawable.ic_oui_crown_outline, "Completed")
+    }
+
+    @Test
     fun `onBindViewHolder in DAILY mode for a completed sudoku shows the date and crown icon`() {
         val created = LocalDateTime.of(2024, 3, 15, 10, 30)
         val sudoku = sudokuFixture(mode = GameMode.Daily(created.toLocalDate()), completed = true, created = created)

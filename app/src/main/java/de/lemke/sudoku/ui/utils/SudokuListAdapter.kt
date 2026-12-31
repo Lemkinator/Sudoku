@@ -207,12 +207,12 @@ class SudokuListAdapter(
             val errorLimit = summary.info.errorLimit(normalErrorLimit)
             val (icon, stateDescription) =
                 when {
-                    summary.info.errorLimitReached(errorLimit) -> {
-                        dev.oneuiproject.oneui.R.drawable.ic_oui_error to R.string.sudoku_state_error_limit_reached
-                    }
-
                     summary.completed -> {
                         dev.oneuiproject.oneui.R.drawable.ic_oui_crown_outline to R.string.completed_title
+                    }
+
+                    summary.info.errorLimitReached(errorLimit) -> {
+                        dev.oneuiproject.oneui.R.drawable.ic_oui_error to R.string.sudoku_state_error_limit_reached
                     }
 
                     else -> {
