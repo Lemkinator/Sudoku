@@ -41,6 +41,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.MainTab
 import de.lemke.sudoku.ui.utils.listSudoku
 import de.lemke.sudoku.updatedAt
 import io.kotest.matchers.collections.shouldBeIn
@@ -247,7 +248,7 @@ class TabHistoryRevealTest {
         rows: Int = SEEDED_ROWS,
         block: (ActivityScenario<MainActivity>) -> Unit,
     ) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-        scenario.onActivity { it.onTabItemSelected(0) }
+        scenario.onActivity { it.selectTab(MainTab.HISTORY) }
         awaitMainLooperUntil { scenario.read { it.historyList().adapter?.itemCount } == rows }
         block(scenario)
     }

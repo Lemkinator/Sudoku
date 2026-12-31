@@ -67,10 +67,10 @@ class MainActivityScreenshotTest {
 
     private fun captureMainScreenshot(
         fileName: String,
-        tabPosition: Int? = null,
+        tab: MainTab? = null,
     ) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            if (tabPosition != null) scenario.onActivity { it.onTabItemSelected(tabPosition) }
+            if (tab != null) scenario.onActivity { it.selectTab(tab) }
             idleMainLooper()
             onView(isRoot()).captureRoboImage(fileName)
         }
@@ -89,7 +89,7 @@ class MainActivityScreenshotTest {
 
     @Test
     fun mainActivity_history() {
-        captureMainScreenshot("src/test/screenshots/main_history.png", tabPosition = 0)
+        captureMainScreenshot("src/test/screenshots/main_history.png", tab = MainTab.HISTORY)
     }
 
     @Test
@@ -98,23 +98,23 @@ class MainActivityScreenshotTest {
             saveSudoku(testSudoku(created = LocalDateTime.of(2024, 3, 15, 10, 30)))
             saveSudoku(testSudoku(created = LocalDateTime.of(2024, 2, 10, 9, 0)))
         }
-        captureMainScreenshot("src/test/screenshots/main_history_sudokus.png", tabPosition = 0)
+        captureMainScreenshot("src/test/screenshots/main_history_sudokus.png", tab = MainTab.HISTORY)
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun mainActivity_history_dark() {
-        captureMainScreenshot("src/test/screenshots/main_history_dark.png", tabPosition = 0)
+        captureMainScreenshot("src/test/screenshots/main_history_dark.png", tab = MainTab.HISTORY)
     }
 
     @Test
     fun mainActivity_statistics() {
-        captureMainScreenshot("src/test/screenshots/main_statistics.png", tabPosition = 2)
+        captureMainScreenshot("src/test/screenshots/main_statistics.png", tab = MainTab.STATISTICS)
     }
 
     @Test
     @Config(qualifiers = "+night")
     fun mainActivity_statistics_dark() {
-        captureMainScreenshot("src/test/screenshots/main_statistics_dark.png", tabPosition = 2)
+        captureMainScreenshot("src/test/screenshots/main_statistics_dark.png", tab = MainTab.STATISTICS)
     }
 }

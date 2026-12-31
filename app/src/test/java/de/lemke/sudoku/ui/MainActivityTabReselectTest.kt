@@ -80,11 +80,11 @@ class MainActivityTabReselectTest {
 
     private fun reselect(
         activity: MainActivity,
-        position: Int,
+        page: MainTab,
     ): TabLayout.Tab {
         val tab =
             activity.binding.bottomTab
-                .getTabAt(position)
+                .findTab(page.menuId)
                 .shouldNotBeNull()
         tab.select()
         idleMainLooper()
@@ -96,21 +96,33 @@ class MainActivityTabReselectTest {
     @Test
     fun `reselecting the history tab does not crash`() =
         launch { activity ->
-            val tab = reselect(activity, 0)
+            val tab = reselect(activity, MainTab.HISTORY)
             activity.binding.bottomTab.selectedTabPosition shouldBe tab.position
         }
 
     @Test
-    fun `reselecting the sudoku tab does not crash`() =
+    fun `a second tap on the home tab expands and collapses the toolbar`() =
         launch { activity ->
-            val tab = reselect(activity, 1)
-            activity.binding.bottomTab.selectedTabPosition shouldBe tab.position
+            val home =
+                activity.binding.bottomTab
+                    .findTab(R.id.sudoku_dest)
+                    .shouldNotBeNull()
+            val drawerLayout = activity.findViewById<DrawerLayout>(R.id.drawerLayout)
+            drawerLayout.isExpanded.shouldBeFalse()
+
+            home.select()
+            repeat(5) { idleMainLooper() }
+            drawerLayout.isExpanded.shouldBeTrue()
+
+            home.select()
+            repeat(5) { idleMainLooper() }
+            drawerLayout.isExpanded.shouldBeFalse()
         }
 
     @Test
     fun `reselecting the statistics tab does not crash`() =
         launch { activity ->
-            val tab = reselect(activity, 2)
+            val tab = reselect(activity, MainTab.STATISTICS)
             activity.binding.bottomTab.selectedTabPosition shouldBe tab.position
         }
 
@@ -120,7 +132,7 @@ class MainActivityTabReselectTest {
     fun `reselecting the history tab scrolls to top when the list is scrolled down`() {
         runBlocking { repeat(30) { saveSudoku(historySudoku()) } }
         launch { activity ->
-            val tab = activity.binding.bottomTab.getTabAt(0)
+            val tab = activity.binding.bottomTab.findTab(R.id.history_dest)
             tab?.select()
             idleMainLooper()
 
@@ -138,13 +150,13 @@ class MainActivityTabReselectTest {
     @Test
     fun `reselecting the statistics tab expands a collapsed toolbar at the top`() =
         launch { activity ->
-            activity.onTabItemSelected(2)
+            activity.selectTab(MainTab.STATISTICS)
             idleMainLooper()
             val drawer = activity.findViewById<DrawerLayout>(R.id.drawerLayout)
             drawer.isExpanded.shouldBeFalse()
 
             activity.binding.bottomTab
-                .getTabAt(2)
+                .findTab(R.id.statistics_dest)
                 ?.select()
             repeat(5) { idleMainLooper() }
 
@@ -154,7 +166,7 @@ class MainActivityTabReselectTest {
     @Test
     fun `reselecting the statistics tab collapses an expanded drawer`() =
         launch { activity ->
-            val tab = activity.binding.bottomTab.getTabAt(2)
+            val tab = activity.binding.bottomTab.findTab(R.id.statistics_dest)
             tab?.select()
             idleMainLooper()
 
@@ -172,7 +184,7 @@ class MainActivityTabReselectTest {
     fun `reselecting the statistics tab scrolls to top when the drawer is collapsed and the list is scrolled down`() {
         runBlocking { saveSudoku(testSudoku(size = SudokuSize.FOUR, completed = true)) }
         launch { activity ->
-            val tab = activity.binding.bottomTab.getTabAt(2)
+            val tab = activity.binding.bottomTab.findTab(R.id.statistics_dest)
             tab?.select()
             idleMainLooper()
 

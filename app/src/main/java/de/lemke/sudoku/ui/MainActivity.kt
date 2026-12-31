@@ -24,6 +24,7 @@ import android.view.MenuItem
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
+import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
@@ -80,10 +81,10 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
     internal lateinit var binding: ActivityMainBinding
-    private val fragmentsInstance: List<Fragment> by lazy {
-        MainTab.entries.map { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
+    private val fragments: Map<MainTab, Fragment> by lazy {
+        MainTab.entries.associateWith { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
     }
-    private var selectedPosition = 0
+    private var selectedTab = MainTab.SUDOKU
     private var importProgressDialog: ProgressDialog? = null
     private val playGamesActivityResultLauncher: ActivityResultLauncher<Intent> = registerForSingleLaunchResult(StartActivityForResult()) {}
     private val viewModel: MainViewModel by viewModels()
@@ -111,7 +112,12 @@ class MainActivity : AppCompatActivity() {
         ) ?: return
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        openMain()
+        openMain(savedInstanceState?.getString(KEY_SELECTED_TAB)?.let(MainTab::valueOf) ?: MainTab.SUDOKU)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SELECTED_TAB, selectedTab.name)
     }
 
     override fun onDestroy() {
@@ -119,10 +125,11 @@ class MainActivity : AppCompatActivity() {
         dismissImportProgress()
     }
 
-    private fun openMain() {
+    private fun openMain(tab: MainTab) {
         initDrawer()
         initTabs()
         initFragments()
+        showTab(tab)
         intent.tappedFile?.let(viewModel::onFileOpened)
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
         collectState(viewModel.importedSudoku, minActiveState = RESUMED) { if (it is ImportedSudoku.Result) onImportedSudokuResult(it) }
@@ -239,83 +246,77 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initTabs() {
+        binding.bottomTab.setOnMenuItemClickListener { item ->
+            selectTab(MainTab.entries.first { it.menuId == item.itemId })
+            true
+        }
         binding.bottomTab.addOnTabSelectedListener(
             object : OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) = onTabItemSelected(tab.position, tab)
+                override fun onTabSelected(tab: TabLayout.Tab) { /* no-op */ }
 
                 override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
                 override fun onTabReselected(tab: TabLayout.Tab) {
-                    try {
-                        when (tab.position) {
-                            0 -> {
-                                val historyRecyclerView: RecyclerView = findViewById(R.id.sudokuHistoryList)
-                                if (historyRecyclerView.canScrollVertically(-1)) {
-                                    historyRecyclerView.smoothScrollToPosition(0)
-                                } else {
-                                    binding.drawerLayout.setExpanded(!binding.drawerLayout.isExpanded, true)
-                                }
-                            }
-
-                            1 -> {
-                                binding.drawerLayout.setExpanded(!binding.drawerLayout.isExpanded, true)
-                            }
-
-                            2 -> {
-                                val statisticsPage: NestedScrollView = findViewById(R.id.statisticsPage)
-                                if (binding.drawerLayout.isExpanded) {
-                                    binding.drawerLayout.setExpanded(expanded = false, animate = true)
-                                } else if (statisticsPage.canScrollVertically(-1)) {
-                                    statisticsPage.smoothScrollTo(0, 0)
-                                } else {
-                                    binding.drawerLayout.setExpanded(expanded = true, animate = true)
-                                }
-                            }
-                        }
-                    } catch (_: Exception) {
-                        // no required functionality -> ignore errors
-                    }
+                    // BottomTabLayout builds its tabs anew for each menu change and selects the current one again.
+                    if (tab.view.isLaidOut) onSecondTap()
                 }
             },
         )
     }
 
+    private fun onSecondTap() {
+        val toolbarLayout = binding.drawerLayout
+        val historyList = findViewById<RecyclerView>(R.id.sudokuHistoryList)
+        val statisticsPage = findViewById<NestedScrollView>(R.id.statisticsPage)
+        when {
+            selectedTab == MainTab.HISTORY && historyList.canScrollVertically(-1) -> {
+                historyList.smoothScrollToPosition(0)
+            }
+
+            selectedTab == MainTab.STATISTICS && !toolbarLayout.isExpanded && statisticsPage.canScrollVertically(-1) -> {
+                statisticsPage.smoothScrollTo(0, 0)
+            }
+
+            else -> {
+                toolbarLayout.setExpanded(!toolbarLayout.isExpanded, true)
+            }
+        }
+    }
+
     private fun initFragments() {
         val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
-        MainTab.entries.zip(fragmentsInstance).forEach { (tab, fragment) ->
+        fragments.forEach { (tab, fragment) ->
             if (!fragment.isAdded) transaction.add(R.id.fragmentContainer, fragment, tab.name)
         }
         transaction.commitNowAllowingStateLoss()
-        onTabItemSelected(1)
     }
 
-    fun onTabItemSelected(
-        position: Int,
-        tab: TabLayout.Tab? = null,
-    ) {
-        if (selectedPosition != position) {
-            selectedPosition = position
-            val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
-            for (fragment in supportFragmentManager.fragments) transaction.hide(fragment)
-            transaction.show(fragmentsInstance[position])
-            // A hidden tab stays resumed, so its statistics would be calculated on every game write.
-            val statisticsState = if (position == MainTab.STATISTICS.ordinal) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
-            transaction.setMaxLifecycle(fragmentsInstance[MainTab.STATISTICS.ordinal], statisticsState).commitNowAllowingStateLoss()
-            val newTab = tab ?: binding.bottomTab.getTabAt(position)
-            if (newTab?.isSelected == false) newTab.select()
-        }
+    internal fun selectTab(tab: MainTab) {
+        if (tab != selectedTab) showTab(tab)
+    }
+
+    private fun showTab(tab: MainTab) {
+        selectedTab = tab
+        val transaction: FragmentTransaction = supportFragmentManager.beginTransaction()
+        fragments.forEach { (owner, fragment) -> if (owner == tab) transaction.show(fragment) else transaction.hide(fragment) }
+        // A hidden tab stays resumed, so its statistics would be calculated on every game write.
+        val statisticsState = if (tab == MainTab.STATISTICS) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
+        transaction.setMaxLifecycle(fragments.getValue(MainTab.STATISTICS), statisticsState).commitNowAllowingStateLoss()
+        binding.bottomTab.setSelectedItem(tab.menuId)
     }
 
     companion object {
         private const val IMPORT_PROGRESS_DIALOG_TAG = "importProgress"
+        private const val KEY_SELECTED_TAB = "selectedTab"
     }
 }
 
-/** A bottom tab of [MainActivity], in tab order; its name is the tag of its fragment. */
-private enum class MainTab(
+/** A page of [MainActivity], in tab order; its name is the tag of its fragment, also of a restored one. */
+internal enum class MainTab(
+    @param:IdRes val menuId: Int,
     val create: () -> Fragment,
 ) {
-    HISTORY(::TabHistory),
-    SUDOKU(::TabSudoku),
-    STATISTICS(::TabStatistics),
+    SUDOKU(R.id.sudoku_dest, ::TabSudoku),
+    HISTORY(R.id.history_dest, ::TabHistory),
+    STATISTICS(R.id.statistics_dest, ::TabStatistics),
 }

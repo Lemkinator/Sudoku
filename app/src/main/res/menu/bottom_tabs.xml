@@ -17,14 +17,14 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <item
+        android:id="@+id/sudoku_dest"
+        android:icon="@drawable/ic_home_tab"
+        android:title="@string/home" />
+
+    <item
         android:id="@+id/history_dest"
         android:icon="@drawable/ic_history_tab"
         android:title="@string/history" />
-
-    <item
-        android:id="@+id/sudoku_dest"
-        android:icon="@drawable/ic_sudoku_tab"
-        android:title="@string/sudoku" />
 
     <item
         android:id="@+id/statistics_dest"
