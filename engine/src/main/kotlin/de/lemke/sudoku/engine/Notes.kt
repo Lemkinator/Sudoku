@@ -25,11 +25,13 @@ internal const val NO_BOX = -1
 
 /**
  * The working state of a solver: the digit of each filled cell and the candidates of each empty one. A set of digits is a mask with
- * bit `digit - 1` per digit. It starts with the plain notes: every digit that no peer holds.
+ * bit `digit - 1` per digit. It starts with the plain notes: every digit that no peer holds. Its steps carry a pattern if it can
+ * [explain] them, else [NO_PATTERN].
  */
 internal class Notes(
     val rules: Rules,
     puzzle: List<Int>,
+    val explain: Boolean = false,
 ) {
     private val digits = puzzle.toIntArray()
     private val candidates =
@@ -55,6 +57,9 @@ internal class Notes(
         }
 
     val isComplete: Boolean get() = digits.none { it == 0 }
+
+    /** The digit in [cell], 0 while it is empty. */
+    fun digit(cell: Int): Int = digits[cell]
 
     /** The candidates of [cell], none once it is filled. */
     fun mask(cell: Int): Int = candidates[cell]
@@ -99,29 +104,63 @@ internal class Notes(
         among: List<IntArray> = units,
     ): List<IntArray> = among.filter { positions(it, mask).countOneBits() == 2 }.map { cellsWith(it, mask).toIntArray() }
 
+    /** The unit of [among] whose only places for the digit of [mask] are the two cells of [link]. */
+    fun unitOfLink(
+        link: IntArray,
+        mask: Int,
+        among: List<IntArray> = units,
+    ): List<Int> = among.first { unit -> link.all { it in unit } && positions(unit, mask).countOneBits() == 2 }.toList()
+
+    /** A unit with two cells that see each other. */
+    fun unitWith(
+        first: Int,
+        second: Int,
+    ): List<Int> = rules.units.first { first in it && second in it }
+
+    /** The box, the row and the column of [cell]. */
+    fun unitsAround(cell: Int): List<List<Int>> = (boxes + lines).filter { cell in it }.map { it.toList() }
+
     /** The step that takes the digits of [mask] out of the cells that see all of [cells], null if none of them holds one. */
     fun removalSeenByAllOrNull(
         technique: Technique,
         mask: Int,
         cells: List<Int>,
-    ): Step? = removalOrNull(technique, rules.peers[cells[0]].filter { cell -> cells.all { it == cells[0] || sees(it, cell) } }, mask)
+        pattern: () -> Pattern,
+    ): Step? {
+        val targets = rules.peers[cells[0]].filter { cell -> cells.all { it == cells[0] || sees(it, cell) } }
+        return removalOrNull(technique, targets, mask, pattern)
+    }
 
     /** The step that takes the digits of [mask] out of [cells], null if none of them holds one. */
     fun removalOrNull(
         technique: Technique,
         cells: Iterable<Int>,
         mask: Int,
-    ): Step? = if (cells.any { candidates[it] and mask != 0 }) removal(technique, cells, mask) else null
+        pattern: () -> Pattern,
+    ): Step? = if (cells.any { candidates[it] and mask != 0 }) removal(technique, cells, mask, pattern) else null
 
     /** The step that takes the digits of [mask] out of [cells], at least one of which holds one. */
     fun removal(
         technique: Technique,
         cells: Iterable<Int>,
         mask: Int,
-    ): Step {
-        val removes = mutableSetOf<Candidate>()
-        cells.forEach { cell -> (candidates[cell] and mask).forEachBit { removes += Candidate(cell, it + 1) } }
-        return Step(technique, places = null, removes)
+        pattern: () -> Pattern,
+    ): Step = Step(technique, places = null, candidatesIn(cells, mask), patternOf(pattern))
+
+    fun placing(
+        technique: Technique,
+        place: Candidate,
+        pattern: () -> Pattern,
+    ): Step = Step(technique, place, removes = emptySet(), patternOf(pattern))
+
+    /** The digits of [mask] that [cells] can still take. */
+    fun candidatesIn(
+        cells: Iterable<Int>,
+        mask: Int,
+    ): Set<Candidate> {
+        val found = mutableSetOf<Candidate>()
+        cells.forEach { cell -> (candidates[cell] and mask).forEachBit { found += Candidate(cell, it + 1) } }
+        return found
     }
 
     /** Every step that [technique] offers now. Patterns with the same effect are one step. */
@@ -129,8 +168,14 @@ internal class Notes(
 
     fun apply(step: Step) {
         step.places?.let { (cell, digit) -> place(cell, digit) }
-        step.removes.forEach { (cell, digit) -> candidates[cell] = candidates[cell] and bit(digit).inv() }
+        ruleOut(step.removes)
     }
+
+    fun ruleOut(removes: Set<Candidate>) {
+        removes.forEach { (cell, digit) -> candidates[cell] = candidates[cell] and bit(digit).inv() }
+    }
+
+    private fun patternOf(pattern: () -> Pattern): Pattern = if (explain) pattern() else NO_PATTERN
 
     private fun linesBy(index: (Int) -> Int): List<IntArray> =
         units.filter { unit -> unit.all { index(it) == index(unit[0]) } }.sortedBy { index(it[0]) }

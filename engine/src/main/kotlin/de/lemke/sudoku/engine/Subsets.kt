@@ -26,7 +26,7 @@ internal fun Notes.nakedSets(
             val open = unit.filter { mask(it).countOneBits() in 2..size }
             choose(IntArray(open.size) { mask(open[it]) }, size, limit = size) { chosen, digits ->
                 val set = chosen.map { open[it] }
-                removalOrNull(technique, unit.filter { it !in set }, digits)?.let(::add)
+                removalOrNull(technique, unit.filter { it !in set }, digits) { setIn(unit, set, digits) }?.let(::add)
             }
         }
     }
@@ -41,10 +41,17 @@ internal fun Notes.hiddenSets(
             val digits = (0 until rules.digits).filter { positions(unit, 1 shl it).countOneBits() in 2..size }
             choose(IntArray(digits.size) { positions(unit, 1 shl digits[it]) }, size, limit = size) { chosen, places ->
                 val kept = chosen.fold(0) { mask, index -> mask or (1 shl digits[index]) }
-                removalOrNull(technique, unit.filterIndexed { index, _ -> places and (1 shl index) != 0 }, kept.inv())?.let(::add)
+                val set = unit.filterIndexed { index, _ -> places and (1 shl index) != 0 }
+                removalOrNull(technique, set, kept.inv()) { setIn(unit, set, kept) }?.let(::add)
             }
         }
     }
+
+private fun Notes.setIn(
+    unit: IntArray,
+    cells: List<Int>,
+    digits: Int,
+) = Pattern(listOf(unit.toList()), listOf(candidatesIn(cells, digits)))
 
 /**
  * Calls [found] with every choice of [size] indices of [masks] whose masks, together with [base], hold at most [limit] bits, and with

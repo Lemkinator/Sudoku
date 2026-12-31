@@ -29,7 +29,11 @@ internal fun Notes.lockedCandidates(
                 if (places.isNotEmpty()) {
                     into
                         .filter { other -> places.all { it in other } }
-                        .forEach { other -> removalOrNull(technique, other.filter { it !in unit }, 1 shl digit)?.let(::add) }
+                        .forEach { other ->
+                            removalOrNull(technique, other.filter { it !in unit }, 1 shl digit) {
+                                Pattern(listOf(unit.toList(), other.toList()), listOf(candidatesIn(places, 1 shl digit)))
+                            }?.let(::add)
+                        }
                 }
             }
         }

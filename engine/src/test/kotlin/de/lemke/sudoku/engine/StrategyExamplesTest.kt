@@ -26,51 +26,6 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
-private class Example(
-    val number: String,
-    val puzzle: List<Int>,
-    val position: List<Int>,
-    val places: Candidate?,
-    val removes: Set<Candidate>,
-)
-
-internal val TECHNIQUES =
-    mapOf(
-        "1" to Technique.FULL_HOUSE,
-        "2" to Technique.BOX_SINGLE,
-        "3" to Technique.NAKED_SINGLE,
-        "4" to Technique.POINTING,
-        "5" to Technique.CLAIMING,
-        "6" to Technique.NAKED_PAIR,
-        "7" to Technique.HIDDEN_PAIR,
-        "8" to Technique.NAKED_TRIPLE,
-        "9" to Technique.HIDDEN_TRIPLE,
-        "10" to Technique.X_WING,
-        "11" to Technique.SKYSCRAPER,
-        "12" to Technique.TWO_STRING_KITE,
-        "13" to Technique.XY_WING,
-        "14" to Technique.W_WING,
-        "15" to Technique.SWORDFISH,
-        "16" to Technique.UNIQUE_RECTANGLE_1,
-        "17" to Technique.NAKED_QUAD,
-        "18" to Technique.HIDDEN_QUAD,
-        "19" to Technique.XYZ_WING,
-        "20a" to Technique.SIMPLE_COLORING,
-        "20b" to Technique.SIMPLE_COLORING,
-        "21" to Technique.REMOTE_PAIRS,
-        "22" to Technique.EMPTY_RECTANGLE,
-        "23a" to Technique.UNIQUE_RECTANGLES_2_TO_6,
-        "23b" to Technique.UNIQUE_RECTANGLES_2_TO_6,
-        "23c" to Technique.UNIQUE_RECTANGLES_2_TO_6,
-        "23d" to Technique.UNIQUE_RECTANGLES_2_TO_6,
-        "24" to Technique.HIDDEN_RECTANGLE,
-        "25" to Technique.BUG_PLUS_ONE,
-        "26" to Technique.JELLYFISH,
-        "27a" to Technique.FINNED_FISH,
-        "27b" to Technique.FINNED_FISH,
-        "28" to Technique.XY_CHAIN,
-    )
-
 /** Examples whose position also offers an easier step than the one they show. */
 private val EASIER_STEPS =
     mapOf(
@@ -80,29 +35,8 @@ private val EASIER_STEPS =
         "26" to Technique.EMPTY_RECTANGLE,
     )
 
-private val RULES = Rules.boxes(3, 3)
-
-private fun cell(name: String) = (name[1].digitToInt() - 1) * 9 + name[3].digitToInt() - 1
-
-private fun board(text: String) = text.map { if (it == '.') 0 else it.digitToInt() }
-
-/** A step is written `r4c3=7` to place a digit, or `r4c9:38` for the digits that leave a cell. */
-private fun removes(step: String): Set<Candidate> =
-    step
-        .split(' ')
-        .filter { ':' in it }
-        .flatMap { part -> part.substringAfter(':').map { Candidate(cell(part), it.digitToInt()) } }
-        .toSet()
-
 private val UNIQUENESS_RECTANGLES =
     listOf(Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE)
-
-private fun example(line: String): Example {
-    val (number, puzzle, position, step) = line.split('|')
-    val parts = step.split(' ')
-    val places = parts.singleOrNull { '=' in it }?.let { Candidate(cell(it), it.last().digitToInt()) }
-    return Example(number, board(puzzle), board(position), places, removes(step))
-}
 
 /** A board without givens whose named cells keep only the named digits. */
 private fun notesWith(
@@ -112,7 +46,7 @@ private fun notesWith(
     val notes = Notes(rules, List(81) { 0 })
     cells.forEach { (name, kept) ->
         val removes = (1..9).filter { it.digitToChar() !in kept }.map { Candidate(cell("$name:"), it) }.toSet()
-        notes.apply(Step(Technique.NAKED_SINGLE, places = null, removes))
+        notes.ruleOut(removes)
     }
     return notes
 }
@@ -123,13 +57,8 @@ private fun transposed(cell: Int) = cell % 9 * 9 + cell / 9
 
 class StrategyExamplesTest : ShouldSpec() {
     init {
-        val examples =
-            checkNotNull(javaClass.getResourceAsStream("/strategy-examples.txt")).bufferedReader().use { reader ->
-                reader.readLines().map(::example)
-            }
-
         should("keep the 4 of r8c9 in example 27a, which does not see the fin") {
-            val notes = Notes(RULES, examples.single { it.number == "27a" }.position)
+            val notes = Notes(RULES, EXAMPLES.getValue("27a").position)
 
             val removed = notes.steps(Technique.FINNED_FISH).flatMap { it.removes }
 
@@ -138,7 +67,7 @@ class StrategyExamplesTest : ShouldSpec() {
 
         listOf("mirrored" to ::mirrored, "transposed" to ::transposed).forEach { (name, move) ->
             should("offer the $name step of example 14 on the $name board") {
-                val position = examples.single { it.number == "14" }.position
+                val position = EXAMPLES.getValue("14").position
                 val moved = MutableList(81) { 0 }
                 position.forEachIndexed { cell, digit -> moved[move(cell)] = digit }
 
@@ -200,7 +129,7 @@ class StrategyExamplesTest : ShouldSpec() {
             steps.map { it.removes } shouldContain removes("r2c2:5 r3c2:5")
         }
 
-        examples.forEach { example ->
+        EXAMPLES.values.forEach { example ->
             val technique = TECHNIQUES.getValue(example.number)
 
             should("offer the step of example ${example.number} among the $technique steps") {

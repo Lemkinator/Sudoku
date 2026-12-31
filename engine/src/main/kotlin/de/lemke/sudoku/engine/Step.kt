@@ -16,14 +16,19 @@
 
 package de.lemke.sudoku.engine
 
-internal data class Candidate(
-    val cell: Int,
-    val digit: Int,
-)
+/** The pattern of a step that nobody explains. */
+internal val NO_PATTERN = Pattern(units = emptyList(), groups = emptyList())
 
-/** What a [technique] finds: one digit to place, or candidates to remove. */
+/** What a [technique] finds: one digit to place, or candidates to remove. [pattern] shows why. */
 internal class Step(
     val technique: Technique,
     val places: Candidate?,
     val removes: Set<Candidate>,
+    val pattern: Pattern,
 )
+
+/** [step] on the notes as they stand. */
+internal fun Notes.hintOf(
+    step: Step,
+    usesEarlierNotes: Boolean,
+) = HintStep(step.technique, step.places, step.removes, step.pattern, List(rules.cellCount, ::mask), usesEarlierNotes)

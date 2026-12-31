@@ -33,12 +33,20 @@ internal fun Notes.xyWings(
                     val union = mask(first) or mask(second)
                     if (shared.countOneBits() == 1 && union == mask(pivot) or shared) {
                         val holders = if (mask(pivot) and shared == 0) listOf(first, second) else listOf(pivot, first, second)
-                        removalSeenByAllOrNull(technique, shared, holders)?.let(::add)
+                        removalSeenByAllOrNull(technique, shared, holders) { wingPattern(pivot, listOf(first, second)) }?.let(::add)
                     }
                 }
             }
         }
     }
+
+private fun Notes.wingPattern(
+    pivot: Int,
+    wings: List<Int>,
+) = Pattern(
+    wings.map { unitWith(pivot, it) }.distinct(),
+    listOf(candidatesIn(listOf(pivot), rules.allDigits), candidatesIn(wings, rules.allDigits)),
+)
 
 /** Two equal cells of two candidates, joined by a strong link on one of them: what sees both loses the other. */
 internal fun Notes.wWings(): List<Step> =
@@ -47,12 +55,21 @@ internal fun Notes.wWings(): List<Step> =
         rules.allDigits.forEachBit { digit ->
             val linked = 1 shl digit
             val links = links(linked)
-            pairs.forEachIndexed { index, first ->
+            val holders = pairs.filter { mask(it) and linked != 0 }
+            holders.forEachIndexed { index, first ->
                 val pair = mask(first)
-                pairs.drop(index + 1).filter { mask(it) == pair && !sees(first, it) }.forEach { second ->
-                    if (pair and linked != 0 && links.any { joins(it, first, second) || joins(it, second, first) }) {
-                        removalSeenByAllOrNull(Technique.W_WING, pair - linked, listOf(first, second))?.let(::add)
-                    }
+                holders.drop(index + 1).filter { mask(it) == pair && !sees(first, it) }.forEach { second ->
+                    val ends = listOf(first, second)
+                    links
+                        .firstOrNull { joins(it, first, second) || joins(it, second, first) }
+                        ?.let { link ->
+                            removalSeenByAllOrNull(Technique.W_WING, pair - linked, ends) {
+                                Pattern(
+                                    listOf(unitOfLink(link, linked)),
+                                    listOf(candidatesIn(ends, pair), candidatesIn(link.asList(), linked)),
+                                )
+                            }
+                        }?.let(::add)
                 }
             }
         }

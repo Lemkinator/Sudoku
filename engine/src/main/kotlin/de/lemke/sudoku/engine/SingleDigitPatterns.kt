@@ -30,7 +30,11 @@ internal fun Notes.skyscrapers(): List<Step> =
                         if (shared.countOneBits() == 1) {
                             val firstEnd = lines[first][(places[first] - shared).countTrailingZeroBits()]
                             val secondEnd = lines[second][(places[second] - shared).countTrailingZeroBits()]
-                            removalSeenByAllOrNull(Technique.SKYSCRAPER, mask, listOf(firstEnd, secondEnd))?.let(::add)
+                            removalSeenByAllOrNull(Technique.SKYSCRAPER, mask, listOf(firstEnd, secondEnd)) {
+                                val pair = listOf(lines[first], lines[second])
+                                val joined = pair.map { it[shared.countTrailingZeroBits()] }
+                                twoLinks(pair.map { it.toList() }, listOf(firstEnd, secondEnd), joined, mask)
+                            }?.let(::add)
                         }
                     }
                 }
@@ -59,11 +63,28 @@ private fun Notes.kitesOf(
         row.forEachIndexed { rowEnd, rowCell ->
             column.forEachIndexed { columnEnd, columnCell ->
                 if (sharesBox(rowCell, columnCell)) {
-                    removalSeenByAllOrNull(Technique.TWO_STRING_KITE, mask, listOf(row[1 - rowEnd], column[1 - columnEnd]))?.let(::add)
+                    val ends = listOf(row[1 - rowEnd], column[1 - columnEnd])
+                    removalSeenByAllOrNull(Technique.TWO_STRING_KITE, mask, ends) {
+                        val units = listOf(unitOfLink(row, mask, lines), unitOfLink(column, mask, lines), boxes[boxOf(rowCell)].toList())
+                        twoLinks(units, ends, listOf(rowCell, columnCell), mask)
+                    }?.let(::add)
                 }
             }
         }
     }
+
+private fun Notes.twoLinks(
+    units: List<List<Int>>,
+    ends: List<Int>,
+    joined: List<Int>,
+    mask: Int,
+) = Pattern(units, listOf(candidatesIn(ends, mask), candidatesIn(joined, mask)))
+
+/** The cell that loses the digit through [link]. */
+private class LinkedTarget(
+    val cell: Int,
+    val link: IntArray,
+)
 
 /**
  * A box whose places of a digit lie in one row and one column, and a strong link from one of the two to a cell outside: the cell where
@@ -82,7 +103,14 @@ internal fun Notes.emptyRectangles(): List<Step> =
                     placeColumns.forEach { column ->
                         if (formsCross(places, row, column)) {
                             val targets = emptyRectangleTargets(box, row, column, rowLinks, columnLinks)
-                            targets.forEach { removalOrNull(Technique.EMPTY_RECTANGLE, listOf(it), mask)?.let(::add) }
+                            targets.forEach { target ->
+                                removalOrNull(Technique.EMPTY_RECTANGLE, listOf(target.cell), mask) {
+                                    Pattern(
+                                        listOf(box.toList(), unitOfLink(target.link, mask, lines)),
+                                        listOf(candidatesIn(places, mask), candidatesIn(target.link.asList(), mask)),
+                                    )
+                                }?.let(::add)
+                            }
                         }
                     }
                 }
@@ -107,7 +135,7 @@ private fun Notes.emptyRectangleTargets(
     column: Int,
     rowLinks: List<IntArray>,
     columnLinks: List<IntArray>,
-): List<Int> {
+): List<LinkedTarget> {
     val width = rules.digits
     val fromRow =
         columnLinks.flatMap { link ->
@@ -116,7 +144,7 @@ private fun Notes.emptyRectangleTargets(
                 .filter { link[it] / width == row && link[it] !in box }
                 .map { link[1 - it] / width }
                 .filter { far -> box.none { it / width == far } }
-                .map { far -> far * width + column }
+                .map { far -> LinkedTarget(far * width + column, link) }
         }
     val fromColumn =
         rowLinks.flatMap { link ->
@@ -125,7 +153,7 @@ private fun Notes.emptyRectangleTargets(
                 .filter { link[it] % width == column && link[it] !in box }
                 .map { link[1 - it] % width }
                 .filter { far -> box.none { it % width == far } }
-                .map { far -> row * width + far }
+                .map { far -> LinkedTarget(row * width + far, link) }
         }
     return fromRow + fromColumn
 }
@@ -145,7 +173,7 @@ internal fun Notes.simpleColoring(): List<Step> =
                     val distances = distances(rules.cellCount, start) { cell -> partners(links, cell) }
                     val chain = distances.indices.filter { distances[it] >= 0 }
                     colored += chain
-                    colorStep(mask, chain.partition { distances[it] % 2 == 0 })?.let(::add)
+                    colorStep(mask, chain.partition { distances[it] % 2 == 0 }) { connections(mask, links, distances) }?.let(::add)
                 }
             }
         }
@@ -156,13 +184,28 @@ private fun partners(
     cell: Int,
 ): List<Int> = links.filter { cell in it }.map { if (it[0] == cell) it[1] else it[0] }
 
+/** One unit for each cell of a chain but its start, that of a link to a cell one step nearer to it. */
+private fun Notes.connections(
+    mask: Int,
+    links: List<IntArray>,
+    distances: IntArray,
+): List<List<Int>> =
+    distances.indices
+        .filter { distances[it] > 0 }
+        .map { cell -> links.first { link -> cell in link && link.any { distances[it] == distances[cell] - 1 } } }
+        .map { unitOfLink(it, mask) }
+        .distinct()
+
 private fun Notes.colorStep(
     mask: Int,
     colors: Pair<List<Int>, List<Int>>,
+    units: () -> List<List<Int>>,
 ): Step? {
     val (first, second) = colors
     val wrong = listOf(first, second).firstOrNull { color -> color.any { cell -> color.any { sees(cell, it) } } }
     val targets =
         wrong ?: (0 until rules.cellCount).filter { cell -> first.any { sees(cell, it) } && second.any { sees(cell, it) } }
-    return removalOrNull(Technique.SIMPLE_COLORING, targets, mask)
+    return removalOrNull(Technique.SIMPLE_COLORING, targets, mask) {
+        Pattern(units(), listOf(candidatesIn(first, mask), candidatesIn(second, mask)))
+    }
 }

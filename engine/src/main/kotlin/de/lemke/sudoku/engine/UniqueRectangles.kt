@@ -64,11 +64,27 @@ private inline fun forEachTwo(
     }
 }
 
+/** The pair in its four corners and, as the second group, what else they hold and the candidates of [set]. */
+private fun Notes.rectanglePattern(
+    rectangle: Rectangle,
+    shared: List<IntArray> = emptyList(),
+    set: List<Int> = emptyList(),
+): Pattern {
+    val crossing = (rows + columns).filter { line -> rectangle.corners.any { it in line } }
+    return Pattern(
+        (crossing + shared).map { it.toList() }.distinct(),
+        listOf(
+            candidatesIn(rectangle.corners, rectangle.pair),
+            candidatesIn(rectangle.corners, rectangle.pair.inv()) + candidatesIn(set, rules.allDigits),
+        ),
+    )
+}
+
 /** Three corners hold only the pair: the fourth would give a second solution with either of its digits. */
 internal fun Notes.uniqueRectangles(): List<Step> =
     rectangles().mapNotNull { rectangle ->
         val roof = rectangle.corners.filter { mask(it) != rectangle.pair }
-        if (roof.size == 1) removal(Technique.UNIQUE_RECTANGLE_1, roof, rectangle.pair) else null
+        if (roof.size == 1) removal(Technique.UNIQUE_RECTANGLE_1, roof, rectangle.pair) { rectanglePattern(rectangle) } else null
     }
 
 /** The types 2 to 6: the corners with more than the pair must not all end up with it. */
@@ -79,7 +95,7 @@ internal fun Notes.otherUniqueRectangles(): List<Step> =
             val extras = roof.fold(0) { found, cell -> found or (mask(cell) and rectangle.pair.inv()) }
             val sameSingle = extras.countOneBits() == 1
             if (sameSingle && roof.size in 2 until CORNERS) {
-                removalSeenByAllOrNull(Technique.UNIQUE_RECTANGLES_2_TO_6, extras, roof)?.let(::add)
+                removalSeenByAllOrNull(Technique.UNIQUE_RECTANGLES_2_TO_6, extras, roof) { rectanglePattern(rectangle) }?.let(::add)
             }
             if (roof.size == 2) {
                 if (!sees(roof[0], roof[1])) {
@@ -98,12 +114,13 @@ private fun Notes.adjacentRectangle(
     extras: Int,
 ): List<Step> =
     units.filter { unit -> roof.all { it in unit } }.flatMap { unit ->
-        val virtual = if (extras.countOneBits() > 1) virtualNakedSets(unit, roof, extras) else emptyList()
-        virtual + lockedRectangle(unit, roof, rectangle.pair)
+        val virtual = if (extras.countOneBits() > 1) virtualNakedSets(rectangle, unit, roof, extras) else emptyList()
+        virtual + lockedRectangle(rectangle, unit, roof)
     }
 
 /** Type 3: the extra digits of the two corners act as one cell of a naked set in a unit they share. */
 private fun Notes.virtualNakedSets(
+    rectangle: Rectangle,
     unit: IntArray,
     roof: List<Int>,
     extras: Int,
@@ -114,22 +131,28 @@ private fun Notes.virtualNakedSets(
         for (size in 1..MOST_NAKED_SET_CELLS) {
             choose(masks, size, limit = size + 1, base = extras) { chosen, digits ->
                 val set = chosen.map { open[it] }
-                removalOrNull(Technique.UNIQUE_RECTANGLES_2_TO_6, open.filter { it !in set }, digits)?.let(::add)
+                removalOrNull(Technique.UNIQUE_RECTANGLES_2_TO_6, open.filter { it !in set }, digits) {
+                    rectanglePattern(rectangle, listOf(unit), set)
+                }?.let(::add)
             }
         }
     }
 
 /** Type 4: a digit of the pair has no other place in a shared unit, so neither corner takes the other one. */
 private fun Notes.lockedRectangle(
+    rectangle: Rectangle,
     unit: IntArray,
     roof: List<Int>,
-    pair: Int,
 ): List<Step> =
     buildList {
-        pair.forEachBit { digit ->
+        rectangle.pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (cellsWith(unit, locked).all { it in roof }) {
-                add(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, pair - locked))
+                add(
+                    removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, rectangle.pair - locked) {
+                        rectanglePattern(rectangle, listOf(unit))
+                    },
+                )
             }
         }
     }
@@ -143,7 +166,7 @@ private fun Notes.diagonalRectangle(
         rectangle.pair.forEachBit { digit ->
             val locked = 1 shl digit
             if (rectangle.corners.all { keepsToCorners(it, locked, rectangle.corners) }) {
-                add(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked))
+                add(removal(Technique.UNIQUE_RECTANGLES_2_TO_6, roof, locked) { rectanglePattern(rectangle) })
             }
         }
     }
@@ -170,7 +193,11 @@ internal fun Notes.hiddenRectangles(): List<Step> =
                     rectangle.pair.forEachBit { digit ->
                         val locked = 1 shl digit
                         if (keepsToCorners(across, locked, rectangle.corners)) {
-                            add(removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked))
+                            add(
+                                removal(Technique.HIDDEN_RECTANGLE, listOf(across), rectangle.pair - locked) {
+                                    rectanglePattern(rectangle)
+                                },
+                            )
                         }
                     }
                 }

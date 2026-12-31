@@ -87,6 +87,20 @@ class SudokuEngine internal constructor(
     }
 
     /**
+     * Every step that [technique] offers now, each with its reason. [digits] holds one correct digit per cell, 0 for an empty cell. The
+     * notes are those that [digits] leave.
+     */
+    fun steps(
+        rules: Rules,
+        digits: List<Int>,
+        technique: Technique,
+    ): List<HintStep> {
+        requireBoard(rules, digits)
+        val notes = Notes(rules, digits, explain = true)
+        return notes.steps(technique).map { notes.hintOf(it, usesEarlierNotes = false) }
+    }
+
+    /**
      * Tells how many ways [puzzle] can be completed. It holds one digit per cell, 0 for an empty cell. [checkCancelled] runs at every
      * search state; what it throws leaves this call.
      */
@@ -95,8 +109,7 @@ class SudokuEngine internal constructor(
         puzzle: List<Int>,
         checkCancelled: () -> Unit = {},
     ): Solutions {
-        require(puzzle.size == rules.cellCount) { "The puzzle has ${puzzle.size} cells, the board ${rules.cellCount}" }
-        require(puzzle.all { it in 0..rules.digits }) { "The puzzle holds a digit outside 0..${rules.digits}" }
+        requireBoard(rules, puzzle)
         val candidates = IntArray(puzzle.size) { if (puzzle[it] == 0) rules.allDigits else 1 shl puzzle[it].dec() }
         val outcome = Search(rules).run(candidates, SOLUTIONS_TO_TELL_APART, limits.solveNodes, checkCancelled)
         return when {
@@ -104,5 +117,13 @@ class SudokuEngine internal constructor(
             outcome.limitHit -> Solutions.Undecided
             else -> outcome.board?.let { Solutions.Unique(it.toList()) } ?: Solutions.None
         }
+    }
+
+    private fun requireBoard(
+        rules: Rules,
+        puzzle: List<Int>,
+    ) {
+        require(puzzle.size == rules.cellCount) { "The puzzle has ${puzzle.size} cells, the board ${rules.cellCount}" }
+        require(puzzle.all { it in 0..rules.digits }) { "The puzzle holds a digit outside 0..${rules.digits}" }
     }
 }
