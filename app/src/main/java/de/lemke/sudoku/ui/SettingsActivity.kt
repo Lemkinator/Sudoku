@@ -16,10 +16,8 @@
 
 package de.lemke.sudoku.ui
 
-import android.Manifest.permission.POST_NOTIFICATIONS
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
 import android.provider.Settings.EXTRA_APP_PACKAGE
@@ -184,10 +182,8 @@ class SettingsActivity : AbsFloatingScrollActivity() {
                 when (result) {
                     DailyNotificationToggleResult.Applied -> {}
 
-                    DailyNotificationToggleResult.NeedsPermission -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            requestPermissionLauncher.launch(POST_NOTIFICATIONS)
-                        }
+                    is DailyNotificationToggleResult.NeedsPermission -> {
+                        requestPermissionLauncher.launch(result.permission)
                         isChecked = false
                     }
 

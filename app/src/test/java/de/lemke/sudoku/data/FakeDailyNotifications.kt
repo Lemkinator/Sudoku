@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.data
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import java.time.Duration
 import java.time.Instant
 
@@ -34,7 +35,7 @@ class FakeDailyNotifications(
     var dismissals = 0
         private set
 
-    override fun isPermissionGranted(): Boolean = permissionGranted
+    override fun missingPermission(): String? = if (permissionGranted) null else POST_NOTIFICATIONS
 
     override fun isBlocked(): Boolean = blocked
 

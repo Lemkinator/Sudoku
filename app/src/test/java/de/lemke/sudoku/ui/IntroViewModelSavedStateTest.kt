@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
 import android.os.Bundle
 import android.os.Parcel
@@ -98,7 +99,9 @@ class IntroViewModelSavedStateTest {
         val savedStateHandle = SavedStateHandle()
         viewModel(savedStateHandle).onNotificationsAccepted()
 
-        viewModel(restoredHandle(savedStateHandle)).notificationChoice.value shouldBe NotificationChoice.RequestPermission
+        val restored = viewModel(restoredHandle(savedStateHandle))
+
+        restored.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
     }
 
     @Test

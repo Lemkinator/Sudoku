@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.FakeDailyNotifications
@@ -118,7 +119,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.onNotificationsAccepted()
 
-            viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission
+            viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
             userSettings.dailySudokuNotificationEnabled.shouldBeTrue()
             dailyNotifications.scheduledAt.shouldBeNull()
         }
@@ -157,7 +158,7 @@ class IntroViewModelTest : ShouldSpec(
             val viewModel = newViewModel()
             viewModel.onNotificationsAccepted()
 
-            viewModel.onNotificationChoiceHandled(NotificationChoice.RequestPermission)
+            viewModel.onNotificationChoiceHandled(NotificationChoice.RequestPermission(POST_NOTIFICATIONS))
 
             viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
             viewModel.onNotificationPermissionResult(true)
@@ -171,7 +172,7 @@ class IntroViewModelTest : ShouldSpec(
 
             viewModel.onNotificationChoiceHandled(NotificationChoice.Saved)
 
-            viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission
+            viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
         }
 
         should("state starts at the blocks lesson") {

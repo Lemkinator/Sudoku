@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 sealed interface DailyNotificationToggleResult {
     data object Applied : DailyNotificationToggleResult
 
-    data object NeedsPermission : DailyNotificationToggleResult
+    data class NeedsPermission(val permission: String) : DailyNotificationToggleResult
 
     data object SystemNotificationsDisabled : DailyNotificationToggleResult
 }
@@ -50,15 +50,16 @@ class SettingsViewModel @Inject constructor(
     val isDailyNotificationChecked: Boolean
         get() = userSettings.dailySudokuNotificationEnabled && !dailyNotifications.isBlocked()
 
-    fun onDailyNotificationToggleRequested(enabled: Boolean): DailyNotificationToggleResult =
-        when {
+    fun onDailyNotificationToggleRequested(enabled: Boolean): DailyNotificationToggleResult {
+        val missingPermission = dailyNotifications.missingPermission()
+        return when {
             !enabled -> {
                 setDailySudokuNotification(false)
                 DailyNotificationToggleResult.Applied
             }
 
-            !dailyNotifications.isPermissionGranted() -> {
-                DailyNotificationToggleResult.NeedsPermission
+            missingPermission != null -> {
+                DailyNotificationToggleResult.NeedsPermission(missingPermission)
             }
 
             dailyNotifications.isBlocked() -> {
@@ -74,6 +75,7 @@ class SettingsViewModel @Inject constructor(
                 DailyNotificationToggleResult.Applied
             }
         }
+    }
 
     fun onNotificationPermissionResult(isGranted: Boolean) {
         if (isGranted) setDailySudokuNotification(true)
