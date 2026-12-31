@@ -292,7 +292,7 @@
     <string name="lesson_all">Now row, column and block work together. Which number is left for this cell?</string>
     <string name="lesson_notes">1 or 2 could fit here. Turn on Note, then put both numbers into the cell.</string>
     <string name="lesson_cleanup">Turn Note off and fill the cell above. Keep an eye on the notes.</string>
-    <string name="lesson_free">Three cells left. You don\'t need me for this.</string>
+    <string name="lesson_free">The last cells are yours. You don\'t need me for this.</string>
     <string name="lesson_progress">%1$d of %2$d</string>
     <string name="lesson_elsewhere">First comes row %1$d, column %2$d.</string>
     <string name="lesson_already_in_row">The %1$d is already in this row. Try another number.</string>

@@ -84,7 +84,7 @@ class HowToPlayLaunchOutcomeTest {
         }
     }
 
-    /** Starts another activity without pausing the intro, so the launch latch drops launches until the lesson resumes again. */
+    /** Starts another activity without pausing the lesson, so the launch latch drops launches until the lesson resumes again. */
     private fun HowToPlayActivity.closeLaunchLatch() {
         singleLaunchActivity(Intent(this, SettingsActivity::class.java)).shouldBeTrue()
         shadowOf(this).nextStartedActivity.shouldNotBeNull()

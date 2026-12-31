@@ -280,9 +280,9 @@
     <string name="lesson_column">Spalten sind genauso pingelig. Welche Zahl fehlt hier?</string>
     <string name="lesson_block">Für jeden 2×2-Block gilt dasselbe. Das waren schon alle Regeln. Wirklich.</string>
     <string name="lesson_all">Jetzt arbeiten Zeile, Spalte und Block zusammen. Welche Zahl bleibt für dieses Feld übrig?</string>
-    <string name="lesson_notes">Hier passen 1 oder 2. Schalte Notizen ein und trag beide Zahlen in das Feld ein.</string>
+    <string name="lesson_notes">Hier passt die 1 oder die 2. Schalte Notizen ein und trag beide Zahlen in das Feld ein.</string>
     <string name="lesson_cleanup">Schalte Notizen aus und fülle das Feld darüber. Behalte dabei die Notizen im Auge.</string>
-    <string name="lesson_free">Noch drei Felder. Dafür brauchst du mich nicht mehr.</string>
+    <string name="lesson_free">Die letzten Felder gehören dir. Dafür brauchst du mich nicht mehr.</string>
     <string name="lesson_progress">%1$d von %2$d</string>
     <string name="lesson_elsewhere">Zuerst kommt Zeile %1$d, Spalte %2$d.</string>
     <string name="lesson_already_in_row">Die %1$d steht schon in dieser Zeile. Probier eine andere Zahl.</string>
@@ -292,13 +292,13 @@
     <string name="lesson_notes_off">Schalte zuerst Notizen ein.</string>
     <string name="lesson_notes_on">Notizen sind noch an. Schalte sie zuerst aus.</string>
     <string name="lesson_solved">Gelöst!</string>
-    <string name="lesson_solved_text">Es war ein kleines, aber es zählt.</string>
+    <string name="lesson_solved_text">Es war nur ein kleines Sudoku, aber es zählt.</string>
     <string name="good_to_know">Gut zu wissen</string>
     <string name="lesson_errors">Rot heißt falsch. Zu viele Fehler beenden das Spiel. Für normale Spiele stellst du die Grenze in den Einstellungen ein.</string>
     <string name="lesson_hints">Du steckst fest? Tippe in normalen Spielen auf Hinweis.</string>
-    <string name="shortcuts">Abkürzungen</string>
+    <string name="shortcuts">Schneller spielen</string>
     <string name="lesson_shortcuts">Wähle zuerst eine Zahl und tippe dann auf mehrere Felder. Halte ein Feld gedrückt, um deine Zahl zu löschen.</string>
-    <string name="lesson_letters">Nach der 9 gehen uns die Ziffern aus. Deshalb helfen A bis G: A ist 10, G ist 16.</string>
+    <string name="lesson_letters">Nach der 9 gehen uns die Ziffern aus. Deshalb helfen A bis G aus: A ist 10, G ist 16.</string>
     <string name="lets_play">Los geht\'s</string>
 
     <!--Others-->

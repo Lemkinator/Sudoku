@@ -131,7 +131,7 @@ class HowToPlayActivityTest {
                 .performClick()
             activity.enter(11, 2)
             activity.progress shouldBe "7 of 7"
-            activity.text shouldBe "Three cells left. You don't need me for this."
+            activity.text shouldBe "The last cells are yours. You don't need me for this."
             activity.enter(5, 1)
             activity.enter(12, 2)
             activity.enter(15, 1)
