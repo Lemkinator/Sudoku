@@ -62,11 +62,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
 private const val BOARD_COLOR = 0xFFFCFCFF.toInt()
 private const val FRAMES_INTO_ANIMATION = 6
+private const val PULSE_FRAME_MILLIS = 50L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -533,8 +535,12 @@ class SudokuBoardViewTest {
         val cell = view.geometry.shouldNotBeNull().cellBox(40)
         val rest = draw().inkBounds(context.getColor(R.color.board_given), cell.left, cell.top, cell.right, cell.bottom)
 
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(PULSE_FRAME_MILLIS))
         view.animateCells(listOf(listOf(40)), CellAnimation.PULSE)
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CellAnimation.PULSE.legMillis))
+        repeat((CellAnimation.PULSE.legMillis / PULSE_FRAME_MILLIS).toInt()) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PULSE_FRAME_MILLIS))
+        }
         val halfWidth = (cell.right - cell.left) * CellAnimation.PULSE.scale / 2
         val halfHeight = (cell.bottom - cell.top) * CellAnimation.PULSE.scale / 2
         val pulsed =
