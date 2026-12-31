@@ -94,7 +94,7 @@ class SudokuViewModelSavedStateTest {
                 CalculatePlayGamesSyncUseCase(repository, dispatcher),
             ),
             userSettings,
-            GameTime(clock, LooperTimeSource),
+            GameTime(clock, clock, LooperTimeSource),
             FakeDailyNotifications(),
         ).also { idleMainLooper() }
     }

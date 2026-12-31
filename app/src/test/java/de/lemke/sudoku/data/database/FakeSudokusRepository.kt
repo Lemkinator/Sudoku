@@ -145,13 +145,7 @@ class FakeSudokusRepository : SudokusRepository {
     override suspend fun saveSudoku(sudoku: Sudoku) {
         beforeSave(sudoku)
         saveFailure?.let { throw it }
-        val created =
-            table.value.games
-                .find { it.sudoku.info.id == sudoku.info.id }
-                ?.sudoku
-                ?.info
-                ?.created ?: sudoku.info.created
-        put(Stored(sudoku.copy(info = sudoku.info.copy(created = created)), readable = true))
+        put(Stored(sudoku, readable = true))
         synchronized(recordedSaves) { recordedSaves += sudoku }
     }
 

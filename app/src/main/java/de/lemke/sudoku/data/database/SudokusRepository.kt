@@ -17,6 +17,7 @@
 package de.lemke.sudoku.data.database
 
 import de.lemke.sudoku.domain.model.GameSummary
+import de.lemke.sudoku.domain.model.StampClock
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
@@ -60,10 +61,7 @@ interface SudokusRepository {
 
     suspend fun deleteSudokus(ids: List<SudokuId>)
 
-    /**
-     * Stores [sudoku], replacing the game with its id, the game of its level and size, or the daily game of its day.
-     * A stored game keeps its creation time: a loaded game holds local times, which name another moment after a time zone change.
-     */
+    /** Stores [sudoku], replacing the game with its id, the game of its level and size, or the daily game of its day. */
     suspend fun saveSudoku(sudoku: Sudoku)
 
     suspend fun getMaxSudokuLevel(size: SudokuSize): Int
@@ -71,7 +69,7 @@ interface SudokusRepository {
 
 class DefaultSudokusRepository @Inject constructor(
     private val gameDao: GameDao,
-    private val clock: Clock,
+    @param:StampClock private val clock: Clock,
 ) : SudokusRepository {
     override fun observeAllSummaries() = gameDao.observeAllHeaders().map { it.summaries() }
 
@@ -102,11 +100,7 @@ class DefaultSudokusRepository @Inject constructor(
             gameDao.deleteByIds(it.map(SudokuId::value))
         }
 
-    override suspend fun saveSudoku(sudoku: Sudoku) {
-        val game = sudoku.toEntity(clock.zone)
-        val createdAt = gameDao.getCreatedAt(game.header.id) ?: game.header.createdAt
-        gameDao.save(GameEntity(game.header.copy(createdAt = createdAt), game.board))
-    }
+    override suspend fun saveSudoku(sudoku: Sudoku) = gameDao.save(sudoku.toEntity(clock.zone))
 
     override suspend fun getMaxSudokuLevel(size: SudokuSize): Int = gameDao.maxLevel(size.value) ?: 0
 

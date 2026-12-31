@@ -93,7 +93,7 @@ class SudokuViewModelRig : ExternalResource() {
                 CalculatePlayGamesSyncUseCase(repository, dispatcher),
             ),
             userSettings,
-            GameTime(clock, LooperTimeSource),
+            GameTime(clock, clock, LooperTimeSource),
             dailyNotifications,
         ).also { idleMainLooper() }
     }

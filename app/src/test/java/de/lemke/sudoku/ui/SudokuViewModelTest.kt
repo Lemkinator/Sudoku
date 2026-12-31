@@ -171,7 +171,7 @@ class SudokuViewModelTest : ShouldSpec(
                     CalculatePlayGamesSyncUseCase(repository, dispatcher),
                 ),
                 userSettings,
-                GameTime(clock, timeSource),
+                GameTime(clock, clock, timeSource),
                 FakeDailyNotifications(),
             )
         }

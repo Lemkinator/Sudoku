@@ -50,7 +50,7 @@ class TabStatisticsViewModelSavedStateTest {
             ObserveStatisticsUseCase(
                 FakeSudokusRepository(),
                 userSettings,
-                GameTime(Clock.systemUTC(), TimeSource.Monotonic),
+                GameTime(Clock.systemUTC(), Clock.systemUTC(), TimeSource.Monotonic),
                 UnconfinedTestDispatcher(),
             ),
             savedStateHandle,

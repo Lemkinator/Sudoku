@@ -94,7 +94,8 @@ class TabStatisticsViewModelTest : ShouldSpec(
             dispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
             now: String = "2026-12-26T12:00:00Z",
         ): TabStatisticsViewModel {
-            val gameTime = GameTime(Clock.fixed(Instant.parse(now), ZoneOffset.UTC), TimeSource.Monotonic)
+            val clock = Clock.fixed(Instant.parse(now), ZoneOffset.UTC)
+            val gameTime = GameTime(clock, clock, TimeSource.Monotonic)
             return TabStatisticsViewModel(ObserveStatisticsUseCase(repository, userSettings, gameTime, dispatcher), savedState)
         }
 

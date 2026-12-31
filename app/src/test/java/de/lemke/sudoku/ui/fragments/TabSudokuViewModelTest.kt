@@ -87,7 +87,7 @@ class TabSudokuViewModelTest : ShouldSpec(
                 SaveSudokuUseCase(repository, dispatcher),
                 ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
                 ObserveDailySudokuCompletedUseCase(repository, dispatcher),
-                GameTime(clock, TimeSource.Monotonic),
+                GameTime(clock, clock, TimeSource.Monotonic),
             )
         }
 
