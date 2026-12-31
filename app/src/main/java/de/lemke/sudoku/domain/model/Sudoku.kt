@@ -69,6 +69,13 @@ data class Sudoku(val info: GameInfo, val board: Board) {
         return GameMove(copy(info = counted, board = result.board), result)
     }
 
+    /** Fills the notes of a normal game and counts every note it writes; null when there is nothing to fill. */
+    fun withNotesFilled(): Sudoku? {
+        val filled = board.takeIf { info.canFillNotes }?.withNotesFilled() ?: return null
+        val written = board.cellsWithoutNotes.sumOf { filled[it].notes.count }
+        return copy(info = info.copy(notesMade = info.notesMade + written), board = filled)
+    }
+
     fun tick(now: LocalDateTime): Sudoku = copy(info = info.copy(seconds = info.seconds + 1, updated = now))
 
     fun withHighlightingUsed(highlighting: Highlighting): Sudoku = copy(info = info.withHighlightingUsed(highlighting))

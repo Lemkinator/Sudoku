@@ -63,6 +63,9 @@ class Board private constructor(
                 .filterValues { it >= size.value }
                 .keys
 
+    /** The empty cells that hold no note yet. */
+    val cellsWithoutNotes: List<Int> get() = cells.indices.filter { cells[it].value == null && cells[it].notes.isEmpty() }
+
     override fun equals(other: Any?): Boolean = other is Board && size == other.size && cells == other.cells && preserved == other.preserved
 
     override fun hashCode(): Int = (31 * size.hashCode() + cells.hashCode()) * 31 + preserved.hashCode()
@@ -98,6 +101,25 @@ class Board private constructor(
         index: Int,
         cell: Cell,
     ): Board = Board(size, Owned(cells.toMutableList().also { it[index] = cell }), preserved)
+
+    /** Writes every digit that no correct number excludes into [cellsWithoutNotes]; null when there is no such cell. */
+    fun withNotesFilled(): Board? {
+        val open = cellsWithoutNotes.toSet()
+        if (open.isEmpty()) return null
+        return Board(
+            size,
+            Owned(cells.mapIndexed { index, cell -> if (index in open) cell.copy(notes = NoteMask.of(possibleDigits(index))) else cell }),
+            preserved,
+        )
+    }
+
+    private fun possibleDigits(index: Int): Set<Int> =
+        (1..size.value).toSet() -
+            peers(index)
+                .map { cells[it] }
+                .filter { it.correct }
+                .map { it.solution }
+                .toSet()
 
     private fun rowIndices(row: Int): List<Int> = List(size.value) { row * size.value + it }
 

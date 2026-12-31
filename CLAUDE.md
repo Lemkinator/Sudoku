@@ -131,7 +131,8 @@ because sign-in needs the Activity. It signs in through `GamesSignIn` and fetche
 **Domain models:** `Sudoku` (4×4/9×9/16×16) is an immutable `GameInfo` (id, size, difficulty, `GameMode`, counters, stamps) plus a
 `Board`. A `Board` holds immutable `Cell`s (solution, value, `CellOrigin`, `NoteMask`); `Position` (row/col/block), `Difficulty`
 (VERY_EASY…EXPERT, stored by `code`). Moves are pure: `Board.apply(BoardMove)` returns a `MoveResult`, and `Sudoku.play(move)` adds the
-counters and returns a new `Sudoku`. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
+counters and returns a new `Sudoku`. `withNotesFilled` changes many cells at once and so is no `BoardMove`: it writes the possible
+digits into the empty cells without notes, in normal games only, and counts each note. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
 
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
@@ -143,7 +144,8 @@ the helper and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 bo
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
-largest square the controls leave, centered in the rest. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
+largest square the controls leave, centered in the rest. `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
+lines of two when a word or a button would not fit. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
 layout; `IntroViewModel.state` (`IntroState`: the `IntroStep` lesson, the `BoardInput` and the numbers entered, which the tutorial board
 replays) sits in the saved state, and the activity only draws it and runs the lesson animations.
 

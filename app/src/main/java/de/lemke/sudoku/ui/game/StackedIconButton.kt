@@ -20,6 +20,7 @@ import android.content.Context
 import android.util.AttributeSet
 import androidx.appcompat.R
 import androidx.appcompat.widget.AppCompatButton
+import kotlin.math.ceil
 
 /**
  * A button whose top icon sits directly above its label, the pair centered vertically when the button is taller than its content.
@@ -31,6 +32,10 @@ class StackedIconButton
         attrs: AttributeSet? = null,
         defStyleAttr: Int = R.attr.buttonStyle,
     ) : AppCompatButton(context, attrs, defStyleAttr) {
+        /** The narrowest width that keeps every word of the label in one piece. */
+        val minimumLabelWidth: Int
+            get() = ceil(text.split(' ').map(paint::measureText).max()).toInt() + compoundPaddingLeft + compoundPaddingRight
+
         // With a fixed size, TextView.checkForRelayout rebuilds the layout in place and only invalidates, so onLayout needs this request.
         override fun onTextChanged(
             text: CharSequence?,

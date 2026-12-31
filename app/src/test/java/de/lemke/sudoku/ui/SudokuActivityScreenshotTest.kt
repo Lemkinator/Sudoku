@@ -120,6 +120,19 @@ class SudokuActivityScreenshotTest {
     }
 
     @Test
+    fun sudokuActivity_filled_notes() {
+        captureSudokuScreenshot("src/test/screenshots/sudoku_filled_notes.png") { it.tapFillNotes() }
+    }
+
+    @Test
+    fun sudokuActivity_16x16_filled_notes() {
+        captureSudokuScreenshot(
+            "src/test/screenshots/sudoku_16x16_filled_notes.png",
+            testSudoku(SudokuSize.SIXTEEN, sudokuId = SudokuId("sixteen")),
+        ) { it.tapFillNotes() }
+    }
+
+    @Test
     @Config(qualifiers = "+land")
     fun sudokuActivity_landscape() {
         captureSudokuScreenshot("src/test/screenshots/sudoku_landscape.png")

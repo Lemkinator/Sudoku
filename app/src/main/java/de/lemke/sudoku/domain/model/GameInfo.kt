@@ -51,6 +51,8 @@ data class GameInfo(
 
     val isHintAvailable: Boolean get() = mode == GameMode.Normal && hintsUsed < size.hintLimit
 
+    val canFillNotes: Boolean get() = mode == GameMode.Normal
+
     val timeString: String
         get() =
             if (seconds >= SECONDS_PER_HOUR) {

@@ -17,6 +17,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
     <dimen name="game_margin">10dp</dimen>
+    <dimen name="control_button_gap">1dp</dimen>
     <dimen name="number_button_size">50dp</dimen>
     <dimen name="number_button_text_max">25sp</dimen>
     <dimen name="floating_tabs_height">50dp</dimen>
