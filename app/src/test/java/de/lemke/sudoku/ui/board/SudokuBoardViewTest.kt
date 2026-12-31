@@ -738,6 +738,22 @@ class SudokuBoardViewTest {
     }
 
     @Test
+    fun `only a board with a listener takes the focus`() {
+        val board = SudokuBoardView(context)
+        board.isFocusable.shouldBeFalse()
+
+        board.onCellClick = {}
+        board.isFocusable.shouldBeTrue()
+
+        board.onCellLongClick = {}
+        board.onCellClick = null
+        board.isFocusable.shouldBeTrue()
+
+        board.onCellLongClick = null
+        board.isFocusable.shouldBeFalse()
+    }
+
+    @Test
     fun `a focused view leaves the arrow keys to the focus search`() {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
         val focusable = SudokuBoardView(activity)

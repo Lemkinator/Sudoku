@@ -175,12 +175,14 @@ class SudokuBoardView @JvmOverloads constructor(
     var onCellClick: ((Int) -> Unit)? = null
         set(value) {
             field = value
+            isFocusable = !isPassive
             accessibilityHelper.invalidateRoot()
         }
 
     var onCellLongClick: ((Int) -> Unit)? = null
         set(value) {
             field = value
+            isFocusable = !isPassive
             accessibilityHelper.invalidateRoot()
         }
 
@@ -218,7 +220,7 @@ class SudokuBoardView @JvmOverloads constructor(
 
     init {
         ViewCompat.setAccessibilityDelegate(this, accessibilityHelper)
-        isFocusable = true
+        isFocusable = !isPassive
         clipToOutline = true
         outlineProvider =
             object : ViewOutlineProvider() {
