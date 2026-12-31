@@ -297,9 +297,8 @@ class SudokuBoardView @JvmOverloads constructor(
         }
         val stepOfCell = IntArray(board.size.cellCount) { NO_CELL }
         steps.forEachIndexed { step, cells -> cells.forEach { stepOfCell[it] = step } }
-        val boxColumns = board.size.boxColumns
-        val animator = ValueAnimator.ofFloat(0f, style.totalMillis(steps.size, boxColumns).toFloat())
-        animator.duration = style.totalMillis(steps.size, boxColumns)
+        val animator = ValueAnimator.ofFloat(0f, style.totalMillis(steps.size, board.size).toFloat())
+        animator.duration = style.totalMillis(steps.size, board.size)
         val running = RunningAnimation(style, stepOfCell, animator)
         animations += running
         animator.addUpdateListener { updatePeaks() }
@@ -327,11 +326,11 @@ class SudokuBoardView @JvmOverloads constructor(
     }
 
     private fun updatePeaks() {
-        val boxColumns = (geometry ?: return).size.boxColumns
+        val size = (geometry ?: return).size
         cellPeaks.fill(0f)
         for (running in animations) {
             val elapsed = running.animator.animatedValue as Float
-            val stepMillis = running.style.stepMillis(boxColumns)
+            val stepMillis = running.style.stepMillis(size)
             for (index in cellPeaks.indices) {
                 val step = running.stepOfCell[index]
                 if (step == NO_CELL) continue

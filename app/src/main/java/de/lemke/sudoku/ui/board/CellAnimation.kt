@@ -16,6 +16,8 @@
 
 package de.lemke.sudoku.ui.board
 
+import de.lemke.sudoku.domain.model.SudokuSize
+
 private const val FADE_ALPHA = 0.4f
 private const val WAVE_SCALE = 1.6f
 private const val WAVE_ROTATION_DEGREES = 100f
@@ -40,17 +42,17 @@ enum class CellAnimation(
     PULSE(PULSE_DURATION_MILLIS, 0L, PULSE_SCALE, 1f, 0f, scalesCell = true),
     ;
 
-    fun stepMillis(blockSize: Int): Long =
+    fun stepMillis(size: SudokuSize): Long =
         when (this) {
-            WAVE -> staggerMillis / blockSize
-            BOARD_WAVE -> staggerMillis / blockSize / blockSize
+            WAVE -> staggerMillis / size.boxColumns
+            BOARD_WAVE -> staggerMillis / size.value
             PULSE -> staggerMillis
         }
 
     fun totalMillis(
         steps: Int,
-        blockSize: Int,
-    ): Long = (steps - 1).coerceAtLeast(0) * stepMillis(blockSize) + LEGS * legMillis
+        size: SudokuSize,
+    ): Long = (steps - 1).coerceAtLeast(0) * stepMillis(size) + LEGS * legMillis
 
     fun peakAt(elapsedMillis: Float): Float {
         val leg = elapsedMillis / legMillis

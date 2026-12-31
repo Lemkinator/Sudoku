@@ -16,22 +16,33 @@
 
 package de.lemke.sudoku.ui.board
 
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
 class CellAnimationTest : ShouldSpec(
     {
-        should("start steps of a row wave 40 ms apart on a 9x9 board") { CellAnimation.WAVE.stepMillis(3) shouldBe 40L }
+        should("start steps of a row wave 40 ms apart on a 9x9 board") { CellAnimation.WAVE.stepMillis(SudokuSize.NINE) shouldBe 40L }
 
-        should("start steps of a board wave 6 ms apart on a 9x9 board") { CellAnimation.BOARD_WAVE.stepMillis(3) shouldBe 6L }
+        should("start steps of a board wave 6 ms apart on a 9x9 board") { CellAnimation.BOARD_WAVE.stepMillis(SudokuSize.NINE) shouldBe 6L }
 
-        should("start every step of a pulse together") { CellAnimation.PULSE.stepMillis(3) shouldBe 0L }
+        should("start steps of a board wave 15 ms apart on a 4x4 board") {
+            CellAnimation.BOARD_WAVE.stepMillis(SudokuSize.FOUR) shouldBe 15L
+        }
 
-        should("last two legs after the last step starts") { CellAnimation.WAVE.totalMillis(steps = 5, blockSize = 3) shouldBe 660L }
+        should("start steps of a board wave 3 ms apart on a 16x16 board") {
+            CellAnimation.BOARD_WAVE.stepMillis(SudokuSize.SIXTEEN) shouldBe 3L
+        }
 
-        should("last two legs for a single step") { CellAnimation.PULSE.totalMillis(steps = 1, blockSize = 3) shouldBe 1200L }
+        should("start every step of a pulse together") { CellAnimation.PULSE.stepMillis(SudokuSize.NINE) shouldBe 0L }
 
-        should("last two legs for no step") { CellAnimation.PULSE.totalMillis(steps = 0, blockSize = 3) shouldBe 1200L }
+        should("last two legs after the last step starts") {
+            CellAnimation.WAVE.totalMillis(steps = 5, size = SudokuSize.NINE) shouldBe 660L
+        }
+
+        should("last two legs for a single step") { CellAnimation.PULSE.totalMillis(steps = 1, size = SudokuSize.NINE) shouldBe 1200L }
+
+        should("last two legs for no step") { CellAnimation.PULSE.totalMillis(steps = 0, size = SudokuSize.NINE) shouldBe 1200L }
 
         should("scale the whole cell only in a pulse") {
             CellAnimation.entries.map { it.scalesCell } shouldBe listOf(false, false, true)
