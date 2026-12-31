@@ -22,6 +22,7 @@ import de.lemke.commonutils.data.delegates
 import de.lemke.commonutils.data.mapped
 import de.lemke.commonutils.data.sanitized
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
@@ -33,7 +34,9 @@ class UserSettings(
     scope: CoroutineScope,
 ) : SettingsRepository(preferences) {
     var difficultySliderValue: Int by preferences.delegates.int(2).sanitized { it.coerceIn(0, Difficulty.max) }
-    var sizeSliderValue: Int by preferences.delegates.int(1)
+    var newGameSize: SudokuSize by preferences.delegates
+        .int(SudokuSize.NINE.value)
+        .mapped(to = { SudokuSize.fromValueOrNull(it) ?: SudokuSize.NINE }, from = SudokuSize::value)
     var keepScreenOn: Boolean by preferences.delegates.boolean(true)
     var animationsEnabled: Boolean by preferences.delegates.boolean(true)
     var highlightRegional: Boolean by preferences.delegates.boolean(true)
@@ -46,7 +49,9 @@ class UserSettings(
     var dailySudokuNotificationEnabled: Boolean by preferences.delegates.boolean(true)
     var dailySudokuNotificationHour: Int by preferences.delegates.int(DEFAULT_DAILY_NOTIFICATION_HOUR)
     var dailySudokuNotificationMinute: Int by preferences.delegates.int(0)
-    var currentLevelTab: Int by preferences.delegates.int(1)
+    var levelSize: SudokuSize by preferences.delegates
+        .int(SudokuSize.NINE.value)
+        .mapped(to = { SudokuSize.fromValueOrNull(it) ?: SudokuSize.NINE }, from = SudokuSize::value)
 
     /**
      * Reactive view of [dailyShowUncompleted] — [ObserveDailySudokusUseCase][de.lemke.sudoku.domain.ObserveDailySudokusUseCase]

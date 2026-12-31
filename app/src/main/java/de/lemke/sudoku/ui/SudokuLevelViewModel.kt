@@ -20,6 +20,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.model.SudokuSize
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,9 +28,9 @@ class SudokuLevelViewModel @Inject constructor(
     private val userSettings: UserSettings,
     val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    var currentLevelTab: Int
-        get() = userSettings.currentLevelTab
+    var levelSize: SudokuSize
+        get() = userSettings.levelSize
         set(value) {
-            userSettings.currentLevelTab = value
+            userSettings.levelSize = value
         }
 }

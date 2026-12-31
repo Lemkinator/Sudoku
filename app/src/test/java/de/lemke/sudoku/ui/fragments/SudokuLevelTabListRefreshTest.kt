@@ -231,7 +231,7 @@ class SudokuLevelTabListRefreshTest {
 
     @Test
     fun `resuming the level tab shows the stats saved while it was stopped`() {
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         save(completedLevelOne())
         save(currentLevelTwo(filled = 0, errorsMade = 0, seconds = 0))
         ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
@@ -255,7 +255,7 @@ class SudokuLevelTabListRefreshTest {
 
     @Test
     fun `resuming the level tab after the stop timeout queries the stats saved while it was stopped`() {
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         save(completedLevelOne())
         save(currentLevelTwo(filled = 0, errorsMade = 0, seconds = 0))
         ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
@@ -281,7 +281,7 @@ class SudokuLevelTabListRefreshTest {
 
     @Test
     fun `a failing query shows the level load error`() {
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         save(completedLevelOne())
         database.openHelper.writableDatabase.execSQL("DROP TABLE game")
         ActivityScenario.launch(SudokuLevelActivity::class.java).use {

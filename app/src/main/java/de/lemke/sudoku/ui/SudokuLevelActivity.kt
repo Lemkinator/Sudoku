@@ -42,7 +42,7 @@ class SudokuLevelActivity : AbsFloatingScrollActivity() {
         setContentView(binding.root)
         binding.viewPagerLevel.adapter = ViewPager2AdapterTabLevelSubtabs(this)
         binding.viewPagerLevel.offscreenPageLimit = 2
-        binding.viewPagerLevel.setCurrentItem(viewModel.currentLevelTab, false)
+        binding.viewPagerLevel.setCurrentItem(viewModel.levelSize.ordinal, false)
         val tabPagerMediator =
             TabPagerMediator(this, binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
                 tab.text = SudokuSize.entries[position].getLocalString(resources)
@@ -51,7 +51,7 @@ class SudokuLevelActivity : AbsFloatingScrollActivity() {
         tabPagerMediator.registerOnPageChangeCallback(
             object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
-                    viewModel.currentLevelTab = position
+                    viewModel.levelSize = SudokuSize.entries[position]
                 }
             },
         )

@@ -341,14 +341,14 @@ class TabSudokuFragmentTest {
     fun `dragging the size seekbar to its end persists the largest size`() =
         launch { fragment ->
             val seekBar = fragment.requireView().findViewById<SeslSeekBar>(R.id.size_seekbar)
-            userSettings.sizeSliderValue = 0
+            userSettings.newGameSize = SudokuSize.FOUR
             seekBar.progress = 0
 
             seekBar.dragTo(seekBar.max)
             idleMainLooper()
 
             seekBar.progress shouldBe 2
-            userSettings.sizeSliderValue shouldBe 2
+            userSettings.newGameSize shouldBe SudokuSize.SIXTEEN
         }
 
     private fun SeslSeekBar.dragTo(target: Int) {
@@ -373,12 +373,12 @@ class TabSudokuFragmentTest {
         }
 
     @Test
-    fun `changing the size seekbar persists the slider value`() =
+    fun `changing the size seekbar persists the size`() =
         launch { fragment ->
             val seekBar = fragment.requireView().findViewById<SeslSeekBar>(R.id.size_seekbar)
             seekBar.progress = 2
             idleMainLooper()
-            userSettings.sizeSliderValue shouldBe 2
+            userSettings.newGameSize shouldBe SudokuSize.SIXTEEN
         }
 
     @Test
@@ -386,17 +386,17 @@ class TabSudokuFragmentTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
 
-            scenario.chooseAndRecreate(size = 0, difficulty = 3)
-            scenario.chooseAndRecreate(size = 1, difficulty = 1)
+            scenario.chooseAndRecreate(size = SudokuSize.FOUR, difficulty = 3)
+            scenario.chooseAndRecreate(size = SudokuSize.NINE, difficulty = 1)
         }
     }
 
     private fun ActivityScenario<MainActivity>.chooseAndRecreate(
-        size: Int,
+        size: SudokuSize,
         difficulty: Int,
     ) {
         onActivity { activity ->
-            activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(size)
+            activity.findViewById<SeslSeekBar>(R.id.size_seekbar).dragTo(size.ordinal)
             activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar).dragTo(difficulty)
         }
         idleMainLooper()
@@ -407,9 +407,10 @@ class TabSudokuFragmentTest {
         onActivity { activity ->
             val sizeSeekBar = activity.findViewById<SeslSeekBar>(R.id.size_seekbar)
             val difficultySeekBar = activity.findViewById<SeslSeekBar>(R.id.difficulty_seekbar)
-            listOf(sizeSeekBar.progress, difficultySeekBar.progress) shouldBe listOf(size, difficulty)
+            listOf(sizeSeekBar.progress, difficultySeekBar.progress) shouldBe listOf(size.ordinal, difficulty)
         }
-        listOf(userSettings.sizeSliderValue, userSettings.difficultySliderValue) shouldBe listOf(size, difficulty)
+        userSettings.newGameSize shouldBe size
+        userSettings.difficultySliderValue shouldBe difficulty
     }
 
     @Test

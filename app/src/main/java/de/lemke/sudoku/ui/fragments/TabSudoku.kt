@@ -98,7 +98,7 @@ class TabSudoku :
                 }
             },
         )
-        binding.sizeSeekbar.progress = viewModel.sizeSliderValue
+        binding.sizeSeekbar.progress = viewModel.newGameSize.ordinal
         binding.sizeSeekbar.setOnSeekBarChangeListener(
             object : SeslSeekBar.OnSeekBarChangeListener {
                 override fun onStartTrackingTouch(seekBar: SeslSeekBar?) { /* no-op */ }
@@ -110,7 +110,7 @@ class TabSudoku :
                     progress: Int,
                     fromUser: Boolean,
                 ) {
-                    viewModel.sizeSliderValue = progress
+                    viewModel.newGameSize = SudokuSize.entries[progress]
                 }
             },
         )

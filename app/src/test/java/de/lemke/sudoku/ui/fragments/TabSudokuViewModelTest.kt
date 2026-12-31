@@ -113,10 +113,10 @@ class TabSudokuViewModelTest : ShouldSpec(
             userSettings.difficultySliderValue shouldBe 3
         }
 
-        should("sizeSliderValue round-trips through the real UserSettings") {
-            viewModel.sizeSliderValue = 2
-            viewModel.sizeSliderValue shouldBe 2
-            userSettings.sizeSliderValue shouldBe 2
+        should("newGameSize round-trips through the real UserSettings") {
+            viewModel.newGameSize = SudokuSize.SIXTEEN
+            viewModel.newGameSize shouldBe SudokuSize.SIXTEEN
+            userSettings.newGameSize shouldBe SudokuSize.SIXTEEN
         }
 
         should("onNewGame generates then saves the sudoku, in order, and reports it created") {

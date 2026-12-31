@@ -100,7 +100,7 @@ class SudokuLevelTabRevealTest {
     fun setup() {
         hiltRule.inject()
         settings.bypassOobe()
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         (1..COMPLETED_LEVELS).forEach { save(completedLevel(SudokuId.generate(), it)) }
     }
 

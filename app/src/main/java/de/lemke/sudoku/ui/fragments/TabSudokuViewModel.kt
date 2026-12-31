@@ -101,10 +101,10 @@ class TabSudokuViewModel @Inject constructor(
             userSettings.difficultySliderValue = value
         }
 
-    var sizeSliderValue: Int
-        get() = userSettings.sizeSliderValue
+    var newGameSize: SudokuSize
+        get() = userSettings.newGameSize
         set(value) {
-            userSettings.sizeSliderValue = value
+            userSettings.newGameSize = value
         }
 
     val newGame: StateFlow<NewGame>

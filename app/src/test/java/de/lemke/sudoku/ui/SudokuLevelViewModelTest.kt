@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui
 import androidx.lifecycle.SavedStateHandle
 import de.lemke.commonutils.data.FakeSharedPreferences
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineScope
@@ -42,10 +43,10 @@ class SudokuLevelViewModelTest : ShouldSpec(
 
         afterEach { settingsScope.cancel() }
 
-        should("currentLevelTab round-trips through the real UserSettings") {
-            viewModel.currentLevelTab = 3
-            viewModel.currentLevelTab shouldBe 3
-            userSettings.currentLevelTab shouldBe 3
+        should("levelSize round-trips through the real UserSettings") {
+            viewModel.levelSize = SudokuSize.SIXTEEN
+            viewModel.levelSize shouldBe SudokuSize.SIXTEEN
+            userSettings.levelSize shouldBe SudokuSize.SIXTEEN
         }
     },
 )
