@@ -376,6 +376,36 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
                 R.string.achievement_i_am_speed
         }
 
+        should("not unlock the stopwatch achievement for a fast win with a hint") {
+            val hinted = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 20, hintsUsed = 1) })()
+            val unaided = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 20) })()
+
+            hinted.achievementUnlocks shouldBe listOf(R.string.achievement_first_win)
+            hinted.leaderboardScores shouldContain (R.string.leaderboard_total_wins to 1L)
+            unaided.achievementUnlocks shouldContain R.string.achievement_stopwatch_44
+        }
+
+        should("not unlock the speed achievement for a fast win with a hint") {
+            val hinted = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 9, hintsUsed = 1) })()
+            val unaided = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 9) })()
+
+            hinted.achievementUnlocks shouldBe listOf(R.string.achievement_first_win)
+            hinted.leaderboardScores shouldContain (R.string.leaderboard_total_wins to 1L)
+            unaided.achievementUnlocks shouldContain R.string.achievement_i_am_speed
+        }
+
+        should("unlock the speed achievements by the win without hints and keep the faster hinted time in the statistics") {
+            val repository =
+                repositoryOver(wonSudoku { copy(seconds = 5, hintsUsed = 1) }, wonSudoku { copy(seconds = 8) })
+
+            val unlocks = calculatePlayGamesSyncOver(repository)().achievementUnlocks
+            val times = repository.getCompletedSummaries().statistics(LocalDate.of(2026, 1, 1), errorLimit = 3).times
+
+            unlocks shouldContain R.string.achievement_i_am_speed
+            unlocks shouldContain R.string.achievement_stopwatch_44
+            times.getValue(SudokuSize.FOUR).getValue(VERY_EASY).best shouldBe 5
+        }
+
         should("not unlock the no-hints achievement when every win used a hint") {
             calculatePlayGamesSyncOver(wonSudoku { copy(hintsUsed = 1) })().achievementUnlocks shouldNotContain
                 R.string.achievement_no_hints

@@ -44,7 +44,8 @@ class CalculatePlayGamesSyncUseCase @Inject constructor(
 ) {
     /**
      * What Play Games must hold for every completed sudoku now stored, whatever was reported before. A game imported from a file
-     * counts in the win totals only; unlocks, steps and times come from the player's own wins, times only from those without a hint.
+     * counts in the win totals only; unlocks, steps and times come from the player's own wins, times and speed unlocks only from
+     * those without a hint.
      */
     suspend operator fun invoke(): PlayGamesSync =
         withContext(defaultDispatcher) {
@@ -90,14 +91,14 @@ class CalculatePlayGamesSyncUseCase @Inject constructor(
         buildList {
             if (wins.isNotEmpty()) add(R.string.achievement_first_win)
             if (wins.any { it.eraserUsed }) add(R.string.achievement_eraser)
-            if (wins.any { it.hintsUsed == 0 }) add(R.string.achievement_no_hints)
+            if (wins.withoutHints().isNotEmpty()) add(R.string.achievement_no_hints)
             if (wins.any { it.notesMade > 0 }) add(R.string.achievement_use_notes)
             if (wins.any { it.isChecklist }) add(R.string.achievement_checklist)
             if (wins.any { it.isReverseChecklist }) add(R.string.achievement_reverse_checklist)
-            if (wins.any { it.seconds < SPEED_ACHIEVEMENT_SECONDS }) add(R.string.achievement_i_am_speed)
+            if (wins.withoutHints().any { it.seconds < SPEED_ACHIEVEMENT_SECONDS }) add(R.string.achievement_i_am_speed)
             bySize.forEach { (size, ofSize) ->
                 val stats = size.playGames
-                if (ofSize.any { it.seconds < stats.stopwatchSeconds }) add(stats.stopwatchAchievement)
+                if (ofSize.withoutHints().any { it.seconds < stats.stopwatchSeconds }) add(stats.stopwatchAchievement)
             }
         }
 
