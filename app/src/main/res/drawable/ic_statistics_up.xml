@@ -21,5 +21,9 @@
     android:viewportHeight="8">
     <path
         android:fillColor="@color/statistics_more"
-        android:pathData="M4.5,0L9,8H0z" />
+        android:pathData="M4.5,1.5L7.8,6.8L1.2,6.8Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="@color/statistics_more"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>
