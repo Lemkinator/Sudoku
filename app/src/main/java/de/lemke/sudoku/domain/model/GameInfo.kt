@@ -22,6 +22,7 @@ import java.util.Locale
 
 private const val SECONDS_PER_MINUTE = 60
 private const val SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE
+private const val DAILY_ERROR_LIMIT = 3
 
 /** Which assisted highlighting a player used. */
 enum class Highlighting { REGIONAL, NUMBER }
@@ -69,6 +70,14 @@ data class GameInfo(
 
     /** The day of a daily game; throws for a game of another mode. */
     fun requireDailyDate(): LocalDate = (mode as GameMode.Daily).date
+
+    /** The errors that lose this game, 0 for no limit; only a normal game follows the player's [normalLimit]. */
+    fun errorLimit(normalLimit: Int): Int =
+        when (mode) {
+            GameMode.Normal -> normalLimit
+            is GameMode.Daily -> DAILY_ERROR_LIMIT
+            is GameMode.Level -> size.levelErrorLimit
+        }
 
     fun errorLimitReached(errorLimit: Int): Boolean = if (errorLimit == 0) false else errorsMade >= errorLimit
 

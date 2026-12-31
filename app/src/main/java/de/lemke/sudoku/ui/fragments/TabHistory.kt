@@ -110,8 +110,8 @@ class TabHistory :
             }
         }
         collectState(viewModel.errorLimit) { limit ->
-            if (limit != sudokuListAdapter.errorLimit) {
-                sudokuListAdapter.errorLimit = limit
+            if (limit != sudokuListAdapter.normalErrorLimit) {
+                sudokuListAdapter.normalErrorLimit = limit
                 sudokuListAdapter.notifyItemRangeChanged(0, sudokuListAdapter.itemCount)
             }
         }

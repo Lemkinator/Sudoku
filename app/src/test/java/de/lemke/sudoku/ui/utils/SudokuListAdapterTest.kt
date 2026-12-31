@@ -45,6 +45,7 @@ import de.lemke.sudoku.domain.model.SudokuListItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SeparatorItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.utils.SudokuListAdapter.Mode
 import dev.oneuiproject.oneui.widget.Separator
 import io.kotest.assertions.throwables.shouldNotThrowAny
@@ -115,8 +116,8 @@ class SudokuListAdapterTest {
 
     private fun buildAdapter(
         mode: Mode = Mode.NORMAL,
-        errorLimit: Int = 0,
-    ) = SudokuListAdapter(context, errorLimit = errorLimit, mode = mode)
+        normalErrorLimit: Int = 0,
+    ) = SudokuListAdapter(context, normalErrorLimit = normalErrorLimit, mode = mode)
 
     private fun expectedSmallText(
         sudoku: Sudoku,
@@ -271,7 +272,7 @@ class SudokuListAdapterTest {
     @Test
     fun `onBindViewHolder in NORMAL mode with no error limit shows size, difficulty and hints`() {
         val sudoku = sudokuFixture(hintsUsed = 2)
-        val adapter = buildAdapter(mode = Mode.NORMAL, errorLimit = 0)
+        val adapter = buildAdapter(mode = Mode.NORMAL, normalErrorLimit = 0)
         adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
         val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
 
@@ -285,7 +286,7 @@ class SudokuListAdapterTest {
     @Test
     fun `onBindViewHolder with an error limit not yet reached keeps the time icon`() {
         val sudoku = sudokuFixture(errorsMade = 1)
-        val adapter = buildAdapter(mode = Mode.NORMAL, errorLimit = 3)
+        val adapter = buildAdapter(mode = Mode.NORMAL, normalErrorLimit = 3)
         adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
         val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
 
@@ -298,7 +299,7 @@ class SudokuListAdapterTest {
     @Test
     fun `onBindViewHolder in LEVEL mode with the error limit reached shows the level and error icon`() {
         val sudoku = sudokuFixture(mode = GameMode.Level(5), errorsMade = 3)
-        val adapter = buildAdapter(mode = Mode.LEVEL, errorLimit = 3)
+        val adapter = buildAdapter(mode = Mode.LEVEL)
         adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
         val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
 
@@ -310,10 +311,39 @@ class SudokuListAdapterTest {
     }
 
     @Test
+    fun `onBindViewHolder allows five errors in a 16x16 level`() {
+        val level = testSudoku(size = SudokuSize.SIXTEEN, mode = GameMode.Level(5))
+        val adapter = buildAdapter(mode = Mode.LEVEL)
+        adapter.submitList(listOf(4, 5).map { SudokuItem(level.copy(info = level.info.copy(errorsMade = it)).summary(), "A") })
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
+
+        adapter.onBindViewHolder(holder, 0)
+        smallText(holder) shouldBe "00:00 | 0% | Errors: 4/5"
+        assertIcon(holder, dev.oneuiproject.oneui.R.drawable.ic_oui_time_outline, "In progress")
+
+        adapter.onBindViewHolder(holder, 1)
+        smallText(holder) shouldBe "00:00 | 0% | Errors: 5/5"
+        assertIcon(holder, dev.oneuiproject.oneui.R.drawable.ic_oui_error, "Error limit reached")
+    }
+
+    @Test
+    fun `onBindViewHolder shows a sudoku won with more errors than the limit as completed`() {
+        val sudoku = sudokuFixture(errorsMade = 4, completed = true)
+        val adapter = buildAdapter(mode = Mode.NORMAL, normalErrorLimit = 3)
+        adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
+        val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
+
+        adapter.onBindViewHolder(holder, 0)
+
+        smallText(holder) shouldBe "00:00 | Errors: 4/3 | Hints: 0"
+        assertIcon(holder, dev.oneuiproject.oneui.R.drawable.ic_oui_crown_outline, "Completed")
+    }
+
+    @Test
     fun `onBindViewHolder in DAILY mode for a completed sudoku shows the date and crown icon`() {
         val created = LocalDateTime.of(2024, 3, 15, 10, 30)
         val sudoku = sudokuFixture(mode = GameMode.Daily(created.toLocalDate()), completed = true, created = created)
-        val adapter = buildAdapter(mode = Mode.DAILY, errorLimit = 3)
+        val adapter = buildAdapter(mode = Mode.DAILY)
         adapter.submitList(listOf(SudokuItem(sudoku.summary(), "A")))
         val holder = adapter.onCreateViewHolder(FrameLayout(context), SudokuItem.VIEW_TYPE)
 

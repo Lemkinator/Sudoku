@@ -206,7 +206,7 @@ private fun winStreak(
         ownStarted.mapNotNull { game ->
             when {
                 game.completed -> true
-                game.info.errorLimitReached(game.info.mode.errorLimit(errorLimit)) -> false
+                game.info.errorLimitReached(game.info.errorLimit(errorLimit)) -> false
                 else -> null
             }
         }

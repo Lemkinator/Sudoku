@@ -394,7 +394,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         kind: SudokuKind,
         expired: Boolean,
     ): SudokuGame.Playing {
-        val errorLimit = sudoku.info.mode.errorLimit(userSettings.errorLimit)
+        val errorLimit = sudoku.info.errorLimit(userSettings.errorLimit)
         return SudokuGame.Playing(sudoku, kind, errorLimit, phaseOf(sudoku, errorLimit, expired), running = false, lastMove = null)
     }
 

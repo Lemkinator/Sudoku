@@ -604,7 +604,7 @@ class TabHistoryActionModeTest {
     fun `the history list keeps a zero error limit without flagging the adapter as out of sync`() {
         userSettings.errorLimit = 0
         launch { fragment ->
-            fragment.sudokuListAdapter.errorLimit shouldBe 0
+            fragment.sudokuListAdapter.normalErrorLimit shouldBe 0
         }
     }
 }

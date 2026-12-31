@@ -150,11 +150,11 @@ private val nineDaily =
         size = SudokuSize.NINE,
         difficulty = HARD,
         mode = GameMode.Daily(LocalDate.of(2026, 1, 1)),
-    ) { copy(seconds = 200, hintsUsed = 1, isChecklist = true) }
+    ) { copy(seconds = 200, isChecklist = true) }
 private val nineNormal =
-    wonSudoku(size = SudokuSize.NINE, difficulty = HARD) { copy(seconds = 100, hintsUsed = 1, isReverseChecklist = true) }
+    wonSudoku(size = SudokuSize.NINE, difficulty = HARD) { copy(seconds = 100, isReverseChecklist = true) }
 private val sixteenLevel =
-    wonSudoku(size = SudokuSize.SIXTEEN, difficulty = EXPERT, mode = GameMode.Level(1)) { copy(seconds = 500, hintsUsed = 3) }
+    wonSudoku(size = SudokuSize.SIXTEEN, difficulty = EXPERT, mode = GameMode.Level(1)) { copy(seconds = 500) }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
@@ -214,8 +214,8 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
 
         should("count an imported one-second win in the win totals but not in times, unlocks or steps") {
             val imported =
-                wonSudoku(size = SudokuSize.NINE, difficulty = HARD) { copy(seconds = 1, hintsUsed = 3, source = GameSource.IMPORTED) }
-            val useCase = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 100, hintsUsed = 1) }, imported)
+                wonSudoku(size = SudokuSize.NINE, difficulty = HARD) { copy(seconds = 1, source = GameSource.IMPORTED) }
+            val useCase = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 100) }, imported)
 
             useCase() shouldBe
                 PlayGamesSync(
@@ -233,7 +233,7 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
                             R.string.leaderboard_wins_99 to 1L,
                             R.string.leaderboard_wins_99_hard to 1L,
                         ),
-                    achievementUnlocks = listOf(R.string.achievement_first_win),
+                    achievementUnlocks = listOf(R.string.achievement_first_win, R.string.achievement_no_hints),
                     achievementSteps =
                         listOf(
                             R.string.achievement_10_sudokus_44 to 1,
@@ -376,9 +376,64 @@ class CalculatePlayGamesSyncUseCaseTest : ShouldSpec(
                 R.string.achievement_i_am_speed
         }
 
+        should("not unlock the stopwatch achievement for a fast win with a hint") {
+            val hinted = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 20, hintsUsed = 1) })()
+            val unaided = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 20) })()
+
+            hinted.achievementUnlocks shouldBe listOf(R.string.achievement_first_win)
+            hinted.leaderboardScores shouldContain (R.string.leaderboard_total_wins to 1L)
+            unaided.achievementUnlocks shouldContain R.string.achievement_stopwatch_44
+        }
+
+        should("not unlock the speed achievement for a fast win with a hint") {
+            val hinted = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 9, hintsUsed = 1) })()
+            val unaided = calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 9) })()
+
+            hinted.achievementUnlocks shouldBe listOf(R.string.achievement_first_win)
+            hinted.leaderboardScores shouldContain (R.string.leaderboard_total_wins to 1L)
+            unaided.achievementUnlocks shouldContain R.string.achievement_i_am_speed
+        }
+
+        should("unlock the speed achievements by the win without hints and keep the faster hinted time in the statistics") {
+            val repository =
+                repositoryOver(wonSudoku { copy(seconds = 5, hintsUsed = 1) }, wonSudoku { copy(seconds = 8) })
+
+            val unlocks = calculatePlayGamesSyncOver(repository)().achievementUnlocks
+            val times = repository.getCompletedSummaries().statistics(LocalDate.of(2026, 1, 1), errorLimit = 3).times
+
+            unlocks shouldContain R.string.achievement_i_am_speed
+            unlocks shouldContain R.string.achievement_stopwatch_44
+            times.getValue(SudokuSize.FOUR).getValue(VERY_EASY).best shouldBe 5
+        }
+
         should("not unlock the no-hints achievement when every win used a hint") {
             calculatePlayGamesSyncOver(wonSudoku { copy(hintsUsed = 1) })().achievementUnlocks shouldNotContain
                 R.string.achievement_no_hints
+        }
+
+        should("submit the time of a slower win without hints instead of a faster one with a hint") {
+            val scores =
+                calculatePlayGamesSyncOver(
+                    wonSudoku { copy(seconds = 100, hintsUsed = 1) },
+                    wonSudoku { copy(seconds = 200) },
+                )().leaderboardScores
+
+            scores shouldContain (R.string.leaderboard_best_time to 200_000L)
+            scores shouldContain (R.string.leaderboard_time_44_very_easy to 200_000L)
+            scores shouldContain (R.string.leaderboard_wins_44_very_easy to 2L)
+        }
+
+        should("submit a win but no time when the only win used a hint") {
+            calculatePlayGamesSyncOver(wonSudoku { copy(seconds = 100, hintsUsed = 1) })().leaderboardScores shouldBe
+                listOf(
+                    R.string.leaderboard_total_wins to 1L,
+                    R.string.leaderboard_daily_sudokus to 0L,
+                    R.string.leaderboard_level_44 to 0L,
+                    R.string.leaderboard_level_99 to 0L,
+                    R.string.leaderboard_level_1616 to 0L,
+                    R.string.leaderboard_wins_44 to 1L,
+                    R.string.leaderboard_wins_44_very_easy to 1L,
+                )
         }
 
         should("submit the time and win-count leaderboards of each size and difficulty pair") {
