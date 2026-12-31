@@ -64,6 +64,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
+import de.lemke.commonutils.R as commonutilsR
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
@@ -461,6 +462,88 @@ class SudokuBoardViewTest {
         val emphasized = draw().countPixels(accent)
 
         (emphasized > plain).shouldBeTrue()
+    }
+
+    @Test
+    fun `marks draw like in a fresh view and leave with the marks`() {
+        val board = COLORING.noted()
+        view.render = BoardRender(board)
+        val plain = draw()
+
+        view.render = COLORING.render(HintStage.WHY, board)
+        draw().sameAs(drawFresh(COLORING.render(HintStage.WHY, board))).shouldBeTrue()
+        draw().sameAs(plain).shouldBeFalse()
+
+        view.render = COLORING.render(HintStage.DONE, board)
+        draw().sameAs(plain).shouldBeTrue()
+    }
+
+    @Test
+    fun `the ring moves to the target of the marks and back`() {
+        val ring = context.getColor(R.color.board_ring)
+        view.render = BoardRender(HIDDEN_SINGLE.board)
+        draw().countPixels(ring) shouldBe 0
+
+        view.render = HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board)
+        draw().getPixel(203, 150) shouldBe ring
+
+        view.render = BoardRender(HIDDEN_SINGLE.board)
+        draw().countPixels(ring) shouldBe 0
+    }
+
+    private fun pixelInSlot(
+        render: BoardRender,
+        index: Int,
+        slot: Int,
+        right: Float = 0f,
+        down: Float,
+    ): Int {
+        view.render = render
+        val box = noteSlots(checkNotNull(view.geometry).noteBox(index), render.notesOf(index).count)[slot]
+        return draw().getPixel((box.centerX + right * box.width).toInt(), (box.centerY + down * box.width).toInt())
+    }
+
+    @Test
+    fun `one group lies on a filled spot and the other on an outlined one`() {
+        val ring = context.getColor(R.color.board_ring)
+        val render = COLORING.render(HintStage.WHY)
+        val (filled, outlined) =
+            COLORING.step.pattern.groups
+                .map { group -> group.minOf { it.cell } }
+
+        pixelInSlot(render, filled, slot = 1, down = 0.44f) shouldBe ring
+        pixelInSlot(render, filled, slot = 1, down = 0.36f) shouldBe ring
+        pixelInSlot(render, outlined, slot = 1, down = 0.44f) shouldBe ring
+        pixelInSlot(render, outlined, slot = 1, down = 0.36f) shouldBe BOARD_COLOR
+    }
+
+    @Test
+    fun `a note that goes has a line in the text color, on a filled spot in the color of the board`() {
+        val player = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+        val note = COLORING.step.removes
+        val candidates = mapOf(22 to NoteMask.of(6, 7))
+        val plain = BoardRender(COLORING.noted(), marks = BoardMarks(area = emptySet(), ruledOut = note, candidates = candidates))
+        val onSpot = plain.copy(marks = checkNotNull(plain.marks).copy(filled = note))
+
+        pixelInSlot(plain, 22, slot = 1, right = 0.3f, down = 0.3f) shouldBe player
+        pixelInSlot(onSpot, 22, slot = 1, right = 0.3f, down = 0.3f) shouldBe BOARD_COLOR
+    }
+
+    @Test
+    fun `a pale note uses less of the text color than a note of the player`() {
+        val player = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+
+        val pale = drawFresh(POINTING.render(HintStage.WHY, POINTING.noted(8, 53)))
+        val own = drawFresh(POINTING.render(HintStage.WHY))
+
+        pale.countPixels(player) shouldBeLessThan own.countPixels(player)
+    }
+
+    @Test
+    fun `the highlighted digit stays emphasized in a pale note`() {
+        val emphasized = POINTING.render(HintStage.WHY, POINTING.board).copy(highlightedDigit = 7)
+
+        drawFresh(emphasized).sameAs(drawFresh(emphasized.copy(highlightedDigit = null))).shouldBeFalse()
     }
 
     @Test

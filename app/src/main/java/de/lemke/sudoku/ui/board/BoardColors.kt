@@ -30,6 +30,9 @@ private const val CHROMA = 1
 private const val TONE = 2
 private const val HCT_SIZE = 3
 
+private const val PALE_ALPHA = 115
+private const val PALE_ACCENT_ALPHA = 191
+
 class BoardColors(
     context: Context,
     @ColorInt accent: Int = context.getColor(R.color.primary_color_themed),
@@ -57,6 +60,13 @@ class BoardColors(
     @ColorInt val sameDigit = context.getAccentedColor(R.color.board_same_digit)
 
     @ColorInt val error = context.getColor(R.color.board_error)
+
+    /** The text of a pale note, by the color it has otherwise. The two accents have less contrast to lose. */
+    @ColorInt val palePlayer = ColorUtils.setAlphaComponent(player, PALE_ALPHA)
+
+    @ColorInt val paleGiven = ColorUtils.setAlphaComponent(given, PALE_ACCENT_ALPHA)
+
+    @ColorInt val paleOnSpot = ColorUtils.setAlphaComponent(board, PALE_ACCENT_ALPHA)
 
     @ColorInt
     private fun Context.getAccentedColor(

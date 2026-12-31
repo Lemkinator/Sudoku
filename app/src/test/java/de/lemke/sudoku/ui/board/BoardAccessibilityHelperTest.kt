@@ -141,6 +141,63 @@ class BoardAccessibilityHelperTest {
         description(5) shouldBe "Row 1, column 6, empty, notes 1, A, G"
     }
 
+    private fun show(render: BoardRender) {
+        view.render = render
+        view.measure(MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY))
+        view.layout(0, 0, SIDE, SIDE)
+    }
+
+    @Test
+    fun `a cell with a note that goes says so at the end`() {
+        show(POINTING.render(HintStage.WHY))
+
+        description(35) shouldBe "Row 4, column 9, empty, notes 3, 8, 8 goes away"
+        description(26) shouldBe "Row 3, column 9, empty, notes 7, 8, reason"
+    }
+
+    @Test
+    fun `a cell without notes names the missing ones`() {
+        show(POINTING.render(HintStage.WHY, POINTING.noted(53)))
+
+        description(53) shouldBe "Row 6, column 9, empty, missing notes 2, 3, 6, 8, 8 goes away"
+    }
+
+    @Test
+    fun `a cell with some of its notes names its own and the missing ones`() {
+        val board = POINTING.noted()
+        show(POINTING.render(HintStage.WHY, board.with(53, board[53].copy(notes = NoteMask.of(3, 6)))))
+
+        description(53) shouldBe "Row 6, column 9, empty, notes 3, 6, missing notes 2, 8, 8 goes away"
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the words of the marks are translated`() {
+        show(POINTING.render(HintStage.WHY, POINTING.noted(8, 53)))
+        description(53) shouldBe "Zeile 6, Spalte 9, leer, fehlende Notizen 2, 3, 6, 8, 8 fällt weg"
+        description(8) shouldBe "Zeile 1, Spalte 9, leer, fehlende Notizen 7, 8, Grund"
+
+        show(HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board))
+        description(11) shouldBe "Zeile 2, Spalte 3, leer, Ziel"
+    }
+
+    @Test
+    fun `a filled cell that proves a single is a reason and the empty cell the target`() {
+        show(HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board))
+
+        description(6) shouldBe "Row 1, column 7, 8, given, reason"
+        description(11) shouldBe "Row 2, column 3, empty, target"
+        description(0) shouldBe "Row 1, column 1, empty"
+    }
+
+    @Test
+    fun `both groups of a coloring are reasons`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, reason"
+        description(18) shouldBe "Row 3, column 1, empty, notes 4, 7, reason"
+    }
+
     @Test
     fun `the click action selects the cell`() {
         helper.getAccessibilityNodeProvider(view)!!.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeTrue()
@@ -218,6 +275,13 @@ class BoardAccessibilityHelperTest {
         view.onCellClick = null
         view.onCellLongClick = { longClicked = it }
         actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+    }
+
+    @Test
+    fun `a board that only reports long presses has an entry for each cell`() {
+        view.onCellClick = null
+
+        node(ExploreByTouchHelper.HOST_ID).childCount shouldBe 16
     }
 
     @Test
@@ -373,6 +437,16 @@ class BoardAccessibilityHelperTest {
 
         parent.sourceViews shouldBe listOf(8)
         parent.contentChanges shouldBe listOf(AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
+    }
+
+    @Test
+    fun `new marks invalidate only the cells whose words change`() {
+        show(POINTING.render(HintStage.LOOK))
+        val parent = watchParent()
+
+        view.render = POINTING.render(HintStage.WHY)
+
+        parent.sourceViews shouldBe listOf(8, 26, 35, 53)
     }
 
     @Test

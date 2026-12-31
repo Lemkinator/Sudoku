@@ -33,6 +33,8 @@ class NoteMaskTest : ShouldSpec(
 
         should("remove a present digit") { NoteMask.of(1, 5) - 5 shouldBe NoteMask.of(1) }
 
+        should("remove the digits of another mask") { NoteMask.of(1, 5, 7) - NoteMask.of(2, 5) shouldBe NoteMask.of(1, 7) }
+
         should("count its digits") { NoteMask.of(3, 7, 16).count shouldBe 3 }
 
         should("contain only its digits") {

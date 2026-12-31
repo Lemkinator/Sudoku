@@ -65,6 +65,7 @@ class SudokuBoardView @JvmOverloads constructor(
     private class NoteLayout(
         val chars: CharArray,
         val digits: IntArray,
+        val marks: List<NoteMark>,
         val slots: List<Box>,
         val textSize: Float,
     )
@@ -90,6 +91,7 @@ class SudokuBoardView @JvmOverloads constructor(
     private var restingCells: Picture? = null
 
     private val colors = BoardColors(context)
+    private val markPainter = MarkPainter(colors)
 
     private val toneColors: Map<CellTone, Int> =
         mapOf(
@@ -191,8 +193,9 @@ class SudokuBoardView @JvmOverloads constructor(
             if (value == previous) return
             field = value
             if (previous == null || value == null || previous.board.size != value.board.size) rebuildGeometry()
-            if (previous?.board != value?.board) rebuildCellLayouts()
-            if (previous?.selected != value?.selected) rebuildRing()
+            val marksChanged = previous?.marks != value?.marks
+            if (marksChanged || previous?.board != value?.board) rebuildCellLayouts()
+            if (previous?.ringed != value?.ringed) rebuildRing()
             restingCells = null
             invalidate()
             accessibilityHelper.onRenderChanged(previous, value)
@@ -379,8 +382,8 @@ class SudokuBoardView @JvmOverloads constructor(
 
     private fun rebuildRing() {
         ringPath.rewind()
-        val selected = render?.selected ?: return
-        val box = (geometry ?: return).cellBox(selected)
+        val ringed = render?.ringed ?: return
+        val box = (geometry ?: return).cellBox(ringed)
         ringPath.addRect(box.left, box.top, box.right, box.bottom, Path.Direction.CW)
         ringPath.op(innerBoardPath, Path.Op.INTERSECT)
     }
@@ -397,16 +400,19 @@ class SudokuBoardView @JvmOverloads constructor(
         valueSizes = FloatArray(board.size.cellCount) { valueTextSize(geometry.cellBox(it).width) }
         noteLayouts =
             Array(board.size.cellCount) { index ->
-                val digits = board[index].notes.digits
+                val digits = render.notesOf(index).digits
                 if (digits.isEmpty() || board[index].value != null) {
                     null
                 } else {
                     val content = geometry.noteBox(index)
+                    val count = digits.size
+                    val isBig = render.hasBigNotes(index)
                     NoteLayout(
-                        chars = CharArray(digits.size) { digits[it].toSudokuDigitChar() },
+                        chars = CharArray(count) { digits[it].toSudokuDigitChar() },
                         digits = digits.toIntArray(),
-                        slots = noteSlots(content, digits.size),
-                        textSize = noteTextSize(content, digits.size, valueSizes[index]),
+                        marks = digits.map { render.markOf(index, it) },
+                        slots = noteSlots(content, count, if (isBig) bigNoteGridSide(count) else noteGridSide(count)),
+                        textSize = if (isBig) bigNoteTextSize(content, count) else noteTextSize(content, count, valueSizes[index]),
                     )
                 }
             }
@@ -434,7 +440,7 @@ class SudokuBoardView @JvmOverloads constructor(
             drawValue(canvas, geometry, render, index)
             drawNotes(canvas, render, index)
         }
-        render.selected?.let { drawRing(canvas, geometry, render, it) }
+        render.ringed?.let { drawRing(canvas, geometry, render, it) }
         for (index in 0 until cellCount) drawPulsedCell(canvas, geometry, render, index)
     }
 
@@ -534,7 +540,7 @@ class SudokuBoardView @JvmOverloads constructor(
             drawTone(this, geometry, render.toneOf(index), index)
             drawValue(this, geometry, render, index)
             drawNotes(this, render, index)
-            if (index == render.selected) drawRing(this, geometry, render, index)
+            if (index == render.ringed) drawRing(this, geometry, render, index)
         }
     }
 
@@ -546,12 +552,26 @@ class SudokuBoardView @JvmOverloads constructor(
         val layout = noteLayouts[index] ?: return
         notePaint.textSize = layout.textSize
         layout.slots.forEachIndexed { slot, box ->
+            val mark = layout.marks[slot]
             val emphasized = render.isEmphasizedNote(layout.digits[slot])
-            notePaint.typeface = if (emphasized) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            notePaint.color = if (emphasized) colors.given else colors.player
+            val bold = emphasized || mark.ruledOut || mark.spot != NoteSpot.NONE
+            notePaint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            notePaint.color = noteColor(mark, emphasized)
+            markPainter.drawSpot(canvas, mark.spot, box)
             drawCentered(canvas, layout.chars, slot, notePaint, box)
+            if (mark.ruledOut) markPainter.drawStrike(canvas, mark.spot, box)
         }
     }
+
+    private fun noteColor(
+        mark: NoteMark,
+        emphasized: Boolean,
+    ): Int =
+        when {
+            mark.spot == NoteSpot.FILLED -> if (mark.pale) colors.paleOnSpot else colors.board
+            mark.spot == NoteSpot.OUTLINED || emphasized -> if (mark.pale) colors.paleGiven else colors.given
+            else -> if (mark.pale) colors.palePlayer else colors.player
+        }
 
     private fun drawCentered(
         canvas: Canvas,

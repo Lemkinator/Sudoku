@@ -29,6 +29,8 @@ value class NoteMask(val bits: Int) {
 
     operator fun minus(digit: Int): NoteMask = NoteMask(bits and bitOf(digit).inv())
 
+    operator fun minus(other: NoteMask): NoteMask = NoteMask(bits and other.bits.inv())
+
     fun isEmpty(): Boolean = bits == 0
 
     companion object {

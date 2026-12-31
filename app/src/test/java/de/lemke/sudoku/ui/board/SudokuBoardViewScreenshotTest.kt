@@ -164,6 +164,28 @@ class SudokuBoardViewScreenshotTest {
         }
 
     @Test
+    fun board_marks_single() = capture(HIDDEN_SINGLE.render(HintStage.WHY), "board_marks_single.png")
+
+    @Test
+    fun board_marks_pointing() = capture(POINTING.render(HintStage.WHY), "board_marks_pointing.png")
+
+    @Test
+    fun board_marks_coloring() = capture(COLORING.render(HintStage.WHY), "board_marks_coloring.png")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun board_marks_coloring_dark() = capture(COLORING.render(HintStage.WHY), "board_marks_coloring_dark.png")
+
+    @Test
+    fun board_marks_pale() = capture(POINTING.render(HintStage.WHY, POINTING.noted(8, 53)), "board_marks_pale.png")
+
+    @Test
+    fun board_marks_16x16() = capture(KITE_16.render(HintStage.WHY, KITE_16.noted(191)), "board_marks_16x16.png")
+
+    @Test
+    fun board_marks_16x16_wide() = capture(WIDE_KITE_16.render(HintStage.WHY), "board_marks_16x16_wide.png")
+
+    @Test
     @Config(qualifiers = "+night")
     fun board_9x9_dark() = capture(BoardRender(notes9()), "board_9x9_dark.png")
 

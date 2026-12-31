@@ -171,7 +171,11 @@ class BoardColorsTest {
         contrast(given, sameDigit) shouldBeGreaterThanOrEqual 4.1
         listOf(board, tint, peer, sameDigit).forEach { contrast(hint, it) shouldBeGreaterThanOrEqual 4.5 }
         contrast(errorDigit, error) shouldBeGreaterThanOrEqual 4.5
-        contrast(ring, board) shouldBeGreaterThanOrEqual 3.0
+        listOf(board, tint, peer).forEach { ground ->
+            listOf(ring, player, palePlayer, paleGiven).forEach { contrast(it, ground) shouldBeGreaterThanOrEqual 3.0 }
+        }
+        contrast(board, ring) shouldBeGreaterThanOrEqual 4.5
+        contrast(paleOnSpot, ring) shouldBeGreaterThanOrEqual 3.0
     }
 
     private fun contrast(

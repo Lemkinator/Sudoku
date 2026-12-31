@@ -17,6 +17,9 @@
 package de.lemke.sudoku.ui.board
 
 import de.lemke.sudoku.domain.model.Board
+import de.lemke.sudoku.domain.model.NoteMask
+import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.engine.Candidate
 
 enum class CellTone {
     NONE,
@@ -33,15 +36,20 @@ data class BoardRender(
     val highlightedDigit: Int? = null,
     val showPeers: Boolean = false,
     val highlighted: Set<Int> = emptySet(),
+    val marks: BoardMarks? = null,
 ) {
+    /** The cell with the ring. */
+    val ringed: Int? = marks?.target ?: selected
+
     private val peers: Set<Int> =
-        selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty() + highlighted
+        selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty() + highlighted + marks?.area.orEmpty()
 
     fun toneOf(index: Int): CellTone {
         val cell = board[index]
         return when {
             cell.error -> CellTone.ERROR
-            index == selected -> CellTone.SELECTED
+            index == ringed -> CellTone.SELECTED
+            marks != null && index in marks.blockers -> CellTone.SAME_DIGIT
             highlightedDigit != null && cell.value == highlightedDigit -> CellTone.SAME_DIGIT
             index in peers -> CellTone.PEER
             isTinted(index) -> CellTone.BOX_TINT
@@ -50,6 +58,35 @@ data class BoardRender(
     }
 
     fun isEmphasizedNote(digit: Int): Boolean = digit == highlightedDigit
+
+    /**
+     * The notes that the cell shows. A cell with a marked note shows those of the explanation. On 16x16 it shows only the marked ones,
+     * because a mark on one of sixteen small notes is hard to see.
+     */
+    fun notesOf(index: Int): NoteMask {
+        if (marks == null) return board[index].notes
+        return if (hasBigNotes(index)) marks.markedDigitsIn(index) else marks.candidates[index] ?: board[index].notes
+    }
+
+    /** The shown notes that the player lacks. */
+    fun missingNotesOf(index: Int): NoteMask = notesOf(index) - board[index].notes
+
+    fun hasBigNotes(index: Int): Boolean = marks != null && board.size == SudokuSize.SIXTEEN && index in marks.candidates
+
+    fun markOf(
+        index: Int,
+        digit: Int,
+    ): NoteMark {
+        if (marks == null || index !in marks.candidates) return NoteMark.PLAIN
+        val note = Candidate(index, digit)
+        val spot =
+            when (note) {
+                in marks.filled -> NoteSpot.FILLED
+                in marks.outlined -> NoteSpot.OUTLINED
+                else -> NoteSpot.NONE
+            }
+        return NoteMark(spot, ruledOut = note in marks.ruledOut, pale = digit in missingNotesOf(index))
+    }
 
     private fun isTinted(index: Int): Boolean {
         val position = board.position(index)

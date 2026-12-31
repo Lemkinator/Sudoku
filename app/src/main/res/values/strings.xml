@@ -144,6 +144,10 @@
     <string name="cell_hint">%1$s, hint</string>
     <string name="cell_wrong">%1$s, wrong</string>
     <string name="cell_notes">%1$s, notes %2$s</string>
+    <string name="cell_missing_notes">%1$s, missing notes %2$s</string>
+    <string name="cell_reason">%1$s, reason</string>
+    <string name="cell_target">%1$s, target</string>
+    <string name="cell_ruled_out">%1$s, %2$s goes away</string>
     <string name="restart">Restart</string>
     <string name="gameover">Gameover</string>
     <string name="share_sudoku">Share Sudoku</string>
