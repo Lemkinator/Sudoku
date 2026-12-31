@@ -382,6 +382,17 @@ class TabSudokuFragmentTest {
         }
 
     @Test
+    fun `the size seekbar opens at the stored size`() {
+        listOf(SudokuSize.FOUR to 0, SudokuSize.NINE to 1, SudokuSize.SIXTEEN to 2).forEach { (size, progress) ->
+            userSettings.newGameSize = size
+
+            launch { fragment ->
+                fragment.requireView().findViewById<SeslSeekBar>(R.id.size_seekbar).progress shouldBe progress
+            }
+        }
+    }
+
+    @Test
     fun `the seekbars and the stored slider values survive a recreation`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
