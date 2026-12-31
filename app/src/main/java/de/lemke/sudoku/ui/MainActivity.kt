@@ -31,10 +31,10 @@ import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
 import androidx.lifecycle.Lifecycle
@@ -67,6 +67,8 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityMainBinding
 import de.lemke.sudoku.openLeakCanary
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.fragments.ScrollingTab
+import de.lemke.sudoku.ui.fragments.ScrollingTabHost
 import de.lemke.sudoku.ui.fragments.TabHistory
 import de.lemke.sudoku.ui.fragments.TabStatistics
 import de.lemke.sudoku.ui.fragments.TabSudoku
@@ -80,15 +82,19 @@ import de.lemke.sudoku.ui.utils.finishOtherTasks
 import de.lemke.sudoku.ui.utils.ownTask
 import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
 import de.lemke.sudoku.ui.utils.stackAboveMain
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.layout.Badge
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
-class MainActivity : AppCompatActivity() {
+class MainActivity :
+    AbsFloatingScrollActivity(),
+    ScrollingTabHost {
     internal lateinit var binding: ActivityMainBinding
     private val fragments: Map<MainTab, Fragment> by lazy {
         MainTab.entries.associateWith { tab -> supportFragmentManager.findFragmentByTag(tab.name) ?: tab.create() }
@@ -122,6 +128,24 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         openMain(savedInstanceState?.getString(KEY_SELECTED_TAB)?.let(MainTab::valueOf) ?: MainTab.SUDOKU)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // The tabs have no view before the first start.
+        rebindFloatingScrollView()
+    }
+
+    override fun getLayout(): ToolbarLayout = binding.drawerLayout
+
+    override fun getScrollingView(): SeslScrollable? = (fragments.getValue(selectedTab) as ScrollingTab).scrollingView
+
+    override fun autoApplyBottomPadding(): Boolean = true
+
+    override fun onScrollingViewChanged() = rebindFloatingScrollView()
+
+    override fun showTabBar(show: Boolean) {
+        binding.bottomTab.isVisible = show && !binding.drawerLayout.isLargeScreenMode
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -320,7 +344,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     internal fun selectTab(tab: MainTab) {
-        if (tab != selectedTab) showTab(tab)
+        if (tab == selectedTab) return
+        showTab(tab)
+        showBars()
     }
 
     private fun showTab(tab: MainTab) {
@@ -333,6 +359,14 @@ class MainActivity : AppCompatActivity() {
         binding.bottomTab.setSelectedItem(tab.menuId)
         val pages = MainTab.entries.map { binding.navigationView.findMenuItem(it.menuId) }.filterNotNull()
         pages.forEach { it.isChecked = it.itemId == tab.menuId }
+        rebindFloatingScrollView()
+    }
+
+    /** Scrolling hides the app bar and the tab bar, and the new page has not scrolled. */
+    private fun showBars() {
+        val toolbarLayout = binding.drawerLayout
+        toolbarLayout.setExpanded(toolbarLayout.isExpanded, animate = false)
+        toolbarLayout.floatingBottomLayout.setLayoutVisibility(show = true, animation = false, force = true)
     }
 
     companion object {

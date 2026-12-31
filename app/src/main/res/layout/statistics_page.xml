@@ -20,30 +20,41 @@
     android:layout_height="match_parent"
     android:clipToPadding="false"
     android:paddingHorizontal="@dimen/statistics_list_padding"
-    android:paddingBottom="@dimen/floating_tabs_clearance"
     android:scrollbars="none">
 
-    <de.lemke.sudoku.ui.statistics.StatisticsColumns
-        android:id="@+id/columns"
+    <!--With a single child the app bar cannot come back once a page without scroll range hides it.-->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
-        <LinearLayout
-            android:id="@+id/firstColumn"
-            android:layout_width="0dp"
+        <de.lemke.sudoku.ui.statistics.StatisticsColumns
+            android:id="@+id/columns"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical" />
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <LinearLayout
-            android:id="@+id/secondColumn"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical" />
+            <LinearLayout
+                android:id="@+id/firstColumn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical" />
 
-    </de.lemke.sudoku.ui.statistics.StatisticsColumns>
+            <LinearLayout
+                android:id="@+id/secondColumn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+        </de.lemke.sudoku.ui.statistics.StatisticsColumns>
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
+
+    </LinearLayout>
 
 </androidx.core.widget.NestedScrollView>

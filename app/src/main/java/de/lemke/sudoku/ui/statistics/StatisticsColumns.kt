@@ -18,6 +18,7 @@ package de.lemke.sudoku.ui.statistics
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.View
 import android.widget.LinearLayout
 
 /** The columns of the statistics page, which tell their width before they measure, so cards can move before the first layout. */
@@ -40,8 +41,9 @@ class StatisticsColumns(
             arranging = true
             onNewWidth(newWidth)
             arranging = false
-            // Without this, a return to a cached width moves its cards only in the layout pass.
+            // Without this, a return to a width that this view or its parent cached moves the cards only in the layout pass.
             forceLayout()
+            (parent as View).forceLayout()
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }

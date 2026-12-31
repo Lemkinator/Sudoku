@@ -20,7 +20,6 @@
     android:layout_height="match_parent"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:paddingBottom="@dimen/floating_tabs_clearance"
     app:layout_behavior="@string/appbar_scrolling_view_behavior"
     app:layout_location="main_content">
 

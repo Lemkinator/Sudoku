@@ -29,7 +29,6 @@
         android:background="?android:colorBackground"
         android:clipToPadding="false"
         android:paddingHorizontal="10dp"
-        android:paddingBottom="@dimen/floating_tabs_clearance"
         android:scrollbarStyle="outsideOverlay"
         android:visibility="gone" />
 
