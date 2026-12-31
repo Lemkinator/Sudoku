@@ -52,14 +52,14 @@ class BoardColorsTest {
         mapOf(
             "board" to 0xFFFCFCFF.toInt(),
             "line" to 0xFFE4E4E7.toInt(),
-            "given" to 0xFF9A4324.toInt(),
+            "given" to 0xFF276864.toInt(),
             "player" to 0xFF010102.toInt(),
             "hint" to 0xFF5F6068.toInt(),
             "errorDigit" to 0xFFFFFFFF.toInt(),
-            "ring" to 0xFFBF5B36.toInt(),
+            "ring" to 0xFF2F7F7A.toInt(),
             "tint" to 0xFFEFEFF4.toInt(),
-            "peer" to 0xFFF8E6DE.toInt(),
-            "sameDigit" to 0xFFEFC6B3.toInt(),
+            "peer" to 0xFFE1ECEE.toInt(),
+            "sameDigit" to 0xFFB8D4D4.toInt(),
             "error" to 0xFFC4281F.toInt(),
         )
 
@@ -67,14 +67,14 @@ class BoardColorsTest {
         mapOf(
             "board" to 0xFF17171A.toInt(),
             "line" to 0xFF3A3A3D.toInt(),
-            "given" to 0xFFF0A583.toInt(),
+            "given" to 0xFF90CDC6.toInt(),
             "player" to 0xFFFCFCFF.toInt(),
             "hint" to 0xFFA9AAB2.toInt(),
             "errorDigit" to 0xFF010102.toInt(),
-            "ring" to 0xFFF0976F.toInt(),
+            "ring" to 0xFF7CC4BC.toInt(),
             "tint" to 0xFF242429.toInt(),
-            "peer" to 0xFF33211A.toInt(),
-            "sameDigit" to 0xFF5E3424.toInt(),
+            "peer" to 0xFF242D2F.toInt(),
+            "sameDigit" to 0xFF2C4745.toInt(),
             "error" to 0xFFFF6B61.toInt(),
         )
 

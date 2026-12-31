@@ -28,6 +28,7 @@ import android.view.MotionEvent
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
 import androidx.core.view.ViewCompat
+import com.google.android.material.color.MaterialColors
 import de.lemke.sudoku.R
 import de.lemke.sudoku.ui.board.Box
 import java.text.NumberFormat
@@ -88,7 +89,7 @@ class MonthCalendarView @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private val secondary = context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
-    private val onAccent = context.getColor(R.color.on_primary_color)
+    private val onAccent = MaterialColors.getColor(this, commonutilsR.attr.commonutilsColorOnPrimary)
 
     private val discPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.primary_color_themed) }
     private val discArea = Path()

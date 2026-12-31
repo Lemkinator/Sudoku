@@ -16,6 +16,6 @@
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:color="@color/commonutils_secondary_text_icon_color" android:state_enabled="false" />
-    <item android:color="@color/on_primary_color" android:state_selected="true" />
+    <item android:color="?attr/commonutilsColorOnPrimary" android:state_selected="true" />
     <item android:color="@color/commonutils_primary_text_icon_color" />
 </selector>

@@ -15,14 +15,14 @@
     limitations under the License.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <color name="primary_color_default">#E58A63</color>
+    <color name="primary_color_default">#7CC4BC</color>
 
-    <color name="board_given">#F0A583</color>
+    <color name="board_given">#90CDC6</color>
     <color name="board_hint">#A9AAB2</color>
     <color name="board_tint">#242429</color>
-    <color name="board_peer">#33211A</color>
-    <color name="board_same_digit">#5E3424</color>
-    <color name="board_ring">#F0976F</color>
+    <color name="board_peer">#242D2F</color>
+    <color name="board_same_digit">#2C4745</color>
+    <color name="board_ring">#7CC4BC</color>
     <color name="board_error">#FF6B61</color>
     <color name="board_error_digit">#010102</color>
 

@@ -19,9 +19,11 @@ package de.lemke.sudoku.ui.statistics.chart
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
@@ -43,6 +45,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowChoreographer
+import de.lemke.commonutils.R as commonutilsR
 import de.lemke.commonutils.android.R as commonutilsAndroidR
 
 private const val COLUMN = 100
@@ -56,7 +59,8 @@ private val DECEMBER = YearMonth.of(2026, 12)
 @Config(application = Application::class, sdk = [36], qualifiers = "en-rUS")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MonthCalendarViewTest {
-    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val context =
+        ApplicationProvider.getApplicationContext<Application>().let { ContextThemeWrapper(it, it.applicationInfo.theme) }
 
     private fun month(
         firstDayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
@@ -197,7 +201,8 @@ class MonthCalendarViewTest {
     @Config(qualifiers = "en-rUS-night-xhdpi")
     fun `draws the digit of a solved day like a normal one until its disc covers it`() {
         val normal = context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)
-        val onAccent = context.getColor(R.color.on_primary_color)
+        context.theme.applyStyle(commonutilsR.style.ThemeOverlay_CommonUtils_BlackOnPrimary, true)
+        val onAccent = Color.BLACK
         val grown = view(month())
         val waiting = view(month())
 
@@ -207,6 +212,14 @@ class MonthCalendarViewTest {
         waiting.pixelsOfDay(6, onAccent) shouldBe 0
         grown.pixelsOfDay(6, onAccent) shouldBeGreaterThan 0
         grown.pixelsOfDay(6, normal) shouldBe 0
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-xhdpi")
+    fun `draws the digit of a solved day white on the light accent`() {
+        context.theme.applyStyle(commonutilsR.style.ThemeOverlay_CommonUtils_WhiteOnPrimary, true)
+
+        view(month()).pixelsOfDay(6, Color.WHITE) shouldBeGreaterThan 0
     }
 
     private fun MonthCalendarView.numbersDrawn(): List<String> {
@@ -240,6 +253,7 @@ class MonthCalendarViewTest {
     @Test
     @Config(qualifiers = "en-rUS-night-xhdpi")
     fun `shows both colors of the number while the disc of a solved day grows`() {
+        context.theme.applyStyle(commonutilsR.style.ThemeOverlay_CommonUtils_BlackOnPrimary, true)
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(FRAME_MILLIS))
         val view = view(month())
@@ -248,7 +262,7 @@ class MonthCalendarViewTest {
         repeat(FRAMES_TO_A_SMALL_DISC) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME_MILLIS)) }
 
         view.pixelsOfDay(6, context.getColor(commonutilsAndroidR.color.commonutils_secondary_text_icon_color)) shouldBeGreaterThan 0
-        view.pixelsOfDay(6, context.getColor(R.color.on_primary_color)) shouldBeGreaterThan 0
+        view.pixelsOfDay(6, Color.BLACK) shouldBeGreaterThan 0
     }
 
     @Test
