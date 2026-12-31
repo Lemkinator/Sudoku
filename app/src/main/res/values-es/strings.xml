@@ -296,7 +296,6 @@
     <string name="lesson_already_in_column">El %1$d ya está en esta columna. Prueba con otro número.</string>
     <string name="lesson_already_in_block">El %1$d ya está en este bloque. Prueba con otro número.</string>
     <string name="lesson_second_note">Bien. Toca otra vez la casilla y luego el otro número.</string>
-    <string name="lesson_only_one_and_two">Aquí solo son posibles el 1 y el 2.</string>
     <string name="lesson_notes_off">Activa primero Notas.</string>
     <string name="lesson_notes_on">Notas sigue activado. Desactívalo primero.</string>
     <string name="lesson_solved">¡Resuelto!</string>

@@ -200,8 +200,6 @@ class HowToPlayActivityTest {
             activity.text shouldBe "Turn on Note first."
             activity.binding.controls.noteButton
                 .performClick()
-            activity.tapDigit(4)
-            activity.text shouldBe "Only 1 and 2 are possible here."
             activity.tapDigit(1)
             activity.enter(15, 2)
             activity.enter(11, 2)

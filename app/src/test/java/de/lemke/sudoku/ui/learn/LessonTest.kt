@@ -211,11 +211,9 @@ class LessonTest : ShouldSpec(
             refused.board shouldBe atNotes.board
         }
 
-        should("the notes task refuses a note that is not possible") {
-            val refused = atNotes.toggleNotes().enter(15, 3)
-
-            refused.reply shouldBe LessonReply.OnlyOneAndTwo
-            refused.board[15].notes shouldBe NoteMask.EMPTY
+        should("the notes task starts with 3 and 4 complete and no number selected, so only 1 and 2 are left") {
+            atNotes.board.completedDigits shouldBe setOf(3, 4)
+            atNotes.input.selection.shouldBeNull()
         }
 
         should("the first note asks for the second one, and a removed note asks for nothing") {

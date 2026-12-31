@@ -116,8 +116,6 @@ sealed interface LessonReply : Serializable {
 
     data object SecondNote : LessonReply
 
-    data object OnlyOneAndTwo : LessonReply
-
     data object NotesOff : LessonReply
 
     data object NotesOn : LessonReply
@@ -176,7 +174,6 @@ data class LessonState(
     private fun refusalOf(move: BoardMove): LessonReply? =
         when {
             task == LessonTask.NOTES && move is BoardMove.Enter -> LessonReply.NotesOff
-            task == LessonTask.NOTES && move is BoardMove.ToggleNote && move.digit !in TASK_NOTES -> LessonReply.OnlyOneAndTwo
             task == LessonTask.CLEANUP && move is BoardMove.ToggleNote -> LessonReply.NotesOn
             else -> null
         }

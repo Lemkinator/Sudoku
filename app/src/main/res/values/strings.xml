@@ -299,7 +299,6 @@
     <string name="lesson_already_in_column">The %1$d is already in this column. Try another number.</string>
     <string name="lesson_already_in_block">The %1$d is already in this block. Try another number.</string>
     <string name="lesson_second_note">Good. Tap the cell again, then the other number.</string>
-    <string name="lesson_only_one_and_two">Only 1 and 2 are possible here.</string>
     <string name="lesson_notes_off">Turn on Note first.</string>
     <string name="lesson_notes_on">Note is still on. Turn it off first.</string>
     <string name="lesson_solved">Solved!</string>

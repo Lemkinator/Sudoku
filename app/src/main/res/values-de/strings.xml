@@ -289,7 +289,6 @@
     <string name="lesson_already_in_column">Die %1$d steht schon in dieser Spalte. Probier eine andere Zahl.</string>
     <string name="lesson_already_in_block">Die %1$d steht schon in diesem Block. Probier eine andere Zahl.</string>
     <string name="lesson_second_note">Gut. Tippe noch einmal auf das Feld, dann auf die andere Zahl.</string>
-    <string name="lesson_only_one_and_two">Hier sind nur 1 und 2 möglich.</string>
     <string name="lesson_notes_off">Schalte zuerst Notizen ein.</string>
     <string name="lesson_notes_on">Notizen sind noch an. Schalte sie zuerst aus.</string>
     <string name="lesson_solved">Gelöst!</string>

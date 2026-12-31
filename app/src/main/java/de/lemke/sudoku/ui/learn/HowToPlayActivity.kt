@@ -201,10 +201,6 @@ private fun LessonReply.text(context: Context): String =
             context.getString(R.string.lesson_second_note)
         }
 
-        LessonReply.OnlyOneAndTwo -> {
-            context.getString(R.string.lesson_only_one_and_two)
-        }
-
         LessonReply.NotesOff -> {
             context.getString(R.string.lesson_notes_off)
         }
