@@ -131,7 +131,8 @@ because sign-in needs the Activity. It signs in through `GamesSignIn` and fetche
 **Domain models:** `Sudoku` (4×4/9×9/16×16) is an immutable `GameInfo` (id, size, difficulty, `GameMode`, counters, stamps) plus a
 `Board`. A `Board` holds immutable `Cell`s (solution, value, `CellOrigin`, `NoteMask`); `Position` (row/col/block), `Difficulty`
 (VERY_EASY…EXPERT, stored by `code`). Moves are pure: `Board.apply(BoardMove)` returns a `MoveResult`, and `Sudoku.play(move)` adds the
-counters and returns a new `Sudoku`. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
+counters and returns a new `Sudoku`. `withNotesFilled` changes many cells at once and so is no `BoardMove`: it writes the possible
+digits into the empty cells without notes, in normal games only, and counts each note. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
 
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the

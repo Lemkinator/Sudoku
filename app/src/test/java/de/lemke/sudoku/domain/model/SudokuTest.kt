@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.domain.model
 
+import de.lemke.sudoku.miniSudoku
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -401,6 +402,33 @@ class SudokuTest : ShouldSpec(
 
                 moved.sudoku.completed shouldBe true
                 moved.result.completed.board shouldBe true
+            }
+        }
+
+        context("withNotesFilled") {
+            should("count every note it writes and nothing else") {
+                val sudoku = miniSudoku()
+
+                val filled = sudoku.withNotesFilled().shouldNotBeNull()
+
+                filled.info shouldBe sudoku.info.copy(notesMade = 12)
+                filled.board shouldBe sudoku.board.withNotesFilled()
+            }
+
+            should("have nothing to fill the second time") {
+                miniSudoku().withNotesFilled().shouldNotBeNull().withNotesFilled() shouldBe null
+            }
+
+            should("keep the player's own note and count only the notes it adds") {
+                val filled = miniSudoku().played(BoardMove.ToggleNote(7, 4)).withNotesFilled().shouldNotBeNull()
+
+                filled.board[7].notes shouldBe NoteMask.of(4)
+                filled.info.notesMade shouldBe 10
+            }
+
+            should("fill nothing in a daily or level sudoku") {
+                miniSudoku(mode = DAILY).withNotesFilled() shouldBe null
+                miniSudoku(mode = GameMode.Level(3)).withNotesFilled() shouldBe null
             }
         }
 

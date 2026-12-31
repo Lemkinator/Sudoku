@@ -199,6 +199,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     val input: StateFlow<BoardInput>
         field = savedStateHandle.getMutableStateFlow(KEY_INPUT, BoardInput())
 
+    private val runningGame: SudokuGame.Playing?
+        get() = (game.value as? SudokuGame.Playing)?.takeIf { it.running && it.phase == Phase.Playing }
+
     private var wrapUp: Job? = null
     private var ticker: Job? = null
     private lateinit var nextTick: ComparableTimeMark
@@ -283,7 +286,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     /** Applies [move] to a running sudoku and queues one save; returns the sudoku after the move, or null when it was refused. */
     fun onMove(move: BoardMove): Sudoku? {
-        val playing = (game.value as? SudokuGame.Playing)?.takeIf { it.running && it.phase == Phase.Playing } ?: return null
+        val playing = runningGame ?: return null
         val played = playing.sudoku.play(move)
         if (played != null) {
             game.value = playingOf(played.sudoku, playing.kind, expired = false).copy(running = true, lastMove = played.result)
@@ -298,12 +301,21 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         return played?.sudoku
     }
 
+    /** Fills the notes of a running sudoku and queues one save; returns the number of cells that got notes. */
+    fun onFillNotes(): Int {
+        val sudoku = runningGame?.sudoku
+        val filled = sudoku?.withNotesFilled() ?: return 0
+        updatePlaying { it.copy(sudoku = filled) }
+        queueSudokuSave.launch(filled)
+        return sudoku.board.cellsWithoutNotes.size
+    }
+
     fun onMoveShown(result: MoveResult) {
         updatePlaying { if (it.lastMove == result) it.copy(lastMove = null) else it }
     }
 
     fun onTap(tap: InputTap) {
-        val playing = (game.value as? SudokuGame.Playing)?.takeIf { it.running && it.phase == Phase.Playing } ?: return
+        val playing = runningGame ?: return
         val step = reduceInput(input.value, tap, playing.sudoku)
         input.value = step.input
         markHighlightingUsed(playing.sudoku, step.input)

@@ -16,8 +16,10 @@
 
 package de.lemke.sudoku.domain.model
 
+import de.lemke.sudoku.miniSudoku
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
@@ -27,6 +29,8 @@ private val GIVENS_4 = setOf(0, 3, 6, 9, 12, 15)
 private fun fresh4() = Board.of(SudokuSize.FOUR, SOLUTION_4, GIVENS_4)
 
 private fun solved4() = Board(SudokuSize.FOUR, SOLUTION_4.map { Cell(it, it) })
+
+private fun Board.notes(): Map<Int, NoteMask> = cells.indices.filterNot { cells[it].notes.isEmpty() }.associateWith { cells[it].notes }
 
 private fun fresh9() = Board.of(SudokuSize.NINE, List(81) { (it % 9 + it / 9 * 3 + it / 27) % 9 + 1 }, emptySet())
 
@@ -179,6 +183,75 @@ class BoardTest : ShouldSpec(
             listOf(board.isRowCompleted(0), board.isRowCompleted(1)) shouldBe listOf(true, false)
             listOf(board.isColumnCompleted(0), board.isColumnCompleted(1)) shouldBe listOf(true, false)
             listOf(board.isBlockCompleted(1), board.isBlockCompleted(0)) shouldBe listOf(true, false)
+        }
+
+        should("fill each empty cell with the digits its row, column and block leave") {
+            val board = miniSudoku().board
+
+            val filled = board.withNotesFilled().shouldNotBeNull()
+
+            filled.notes() shouldBe
+                mapOf(
+                    2 to NoteMask.of(1),
+                    5 to NoteMask.of(1),
+                    6 to NoteMask.of(1, 2),
+                    7 to NoteMask.of(1, 2, 4),
+                    11 to NoteMask.of(2),
+                    12 to NoteMask.of(2),
+                    13 to NoteMask.of(3),
+                    15 to NoteMask.of(1, 2),
+                )
+            filled.initial() shouldBe board
+        }
+
+        should("keep the preserved fields while filling notes") {
+            val preserved = PreservedFields(byteArrayOf(0x30, 0x07))
+
+            Board(SudokuSize.FOUR, fresh4().cells, preserved).withNotesFilled().shouldNotBeNull().preserved shouldBe preserved
+        }
+
+        should("ignore a wrong number while filling notes and leave its cell alone") {
+            val filled =
+                miniSudoku()
+                    .board
+                    .with(2, Cell(1, value = 2))
+                    .withNotesFilled()
+                    .shouldNotBeNull()
+
+            filled[2] shouldBe Cell(1, value = 2)
+            filled[6].notes shouldBe NoteMask.of(1, 2)
+            filled[7].notes shouldBe NoteMask.of(1, 2, 4)
+        }
+
+        should("exclude the numbers of the player and of hints while filling notes") {
+            val board = miniSudoku().board.with(5, Cell(1, value = 1)).with(11, Cell(2, value = 2, origin = CellOrigin.HINT))
+
+            board.withNotesFilled().shouldNotBeNull().notes() shouldBe
+                mapOf(
+                    2 to NoteMask.of(1),
+                    6 to NoteMask.of(2),
+                    7 to NoteMask.of(4),
+                    12 to NoteMask.of(2),
+                    13 to NoteMask.of(3),
+                    15 to NoteMask.of(1),
+                )
+        }
+
+        should("fill nothing when each empty cell has notes or no cell is empty") {
+            miniSudoku()
+                .board
+                .withNotesFilled()
+                .shouldNotBeNull()
+                .withNotesFilled() shouldBe null
+            solved4().withNotesFilled() shouldBe null
+        }
+
+        should("list the empty cells without notes") {
+            val board = miniSudoku().board
+
+            board.cellsWithoutNotes shouldBe listOf(2, 5, 6, 7, 11, 12, 13, 15)
+            board.with(2, Cell(1, value = 2)).with(5, Cell(1, notes = NoteMask.of(4))).cellsWithoutNotes shouldBe
+                listOf(6, 7, 11, 12, 13, 15)
         }
 
         should("expose cell flags") {

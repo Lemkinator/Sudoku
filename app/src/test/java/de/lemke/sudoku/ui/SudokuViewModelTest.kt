@@ -48,6 +48,7 @@ import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.PlayGamesSync
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
@@ -729,6 +730,44 @@ class SudokuViewModelTest : ShouldSpec(
             viewModel.onMoveShown(first)
 
             viewModel.playingGame().lastMove shouldBe second
+        }
+
+        should("onFillNotes fills the eight empty cells, keeps the input and queues one save") {
+            val viewModel = playing(miniSudoku())
+            viewModel.onResumed()
+            viewModel.onTap(InputTap.Digit(2))
+            val before = viewModel.playingGame().sudoku
+
+            viewModel.onFillNotes() shouldBe 8
+
+            val filled = viewModel.playingGame().sudoku
+            filled shouldBe before.withNotesFilled()
+            filled.info.notesMade shouldBe 12
+            viewModel.input.value.selection shouldBe Selection.Digit(2)
+            repository.saves shouldBe listOf(filled)
+        }
+
+        should("onFillNotes with nothing left to fill saves nothing") {
+            val viewModel = playing(checkNotNull(miniSudoku().withNotesFilled()))
+            viewModel.onResumed()
+
+            viewModel.onFillNotes() shouldBe 0
+
+            repository.saves.shouldBeEmpty()
+        }
+
+        should("onFillNotes of a paused, lost or missing sudoku does nothing") {
+            val sudoku = miniSudoku()
+            val paused = playing(sudoku)
+            val lost = playing(miniSudoku().withErrors(3)).also { it.onResumed() }
+
+            paused.onFillNotes() shouldBe 0
+            lost.onFillNotes() shouldBe 0
+            viewModel().onFillNotes() shouldBe 0
+
+            paused.playingGame().sudoku shouldBe sudoku
+            lost.playingGame().phase shouldBe Phase.Lost
+            repository.saves.shouldBeEmpty()
         }
 
         should("selecting a cell marks the regional highlighting as used") {

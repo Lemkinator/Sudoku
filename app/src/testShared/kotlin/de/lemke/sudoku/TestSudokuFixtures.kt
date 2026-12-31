@@ -55,6 +55,18 @@ fun testSudoku(
     )
 }
 
+/** The 4x4 puzzle `42.3 3... 143. ..4.` with eight empty cells. */
+fun miniSudoku(
+    mode: GameMode = GameMode.Normal,
+    sudokuId: SudokuId = SudokuId.generate(),
+): Sudoku {
+    val sudoku = testSudoku(mode = mode, sudokuId = sudokuId)
+    val solution = "4213" + "3124" + "1432" + "2341"
+    val puzzle = "42.3" + "3..." + "143." + "..4."
+    val givens = puzzle.indices.filter { puzzle[it] != '.' }.toSet()
+    return sudoku.copy(board = Board.of(SudokuSize.FOUR, solution.map { it - '0' }, givens))
+}
+
 fun Sudoku.updatedAt(updated: LocalDateTime): Sudoku = copy(info = info.copy(updated = updated))
 
 fun testLevelSudoku(
