@@ -30,4 +30,6 @@ internal fun View.endAboveNavigationBar(
     updateLayoutParams<MarginLayoutParams> {
         bottomMargin = resources.getDimensionPixelSize(R.dimen.game_margin) + navBarInset + appBarHeight
     }
+    // A fixed app bar reports its height only while it is laid out, and a layout request from a layout pass can get lost.
+    if (isInLayout) post { requestLayout() }
 }

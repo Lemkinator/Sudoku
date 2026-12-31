@@ -356,6 +356,15 @@ class HowToPlayActivityTest {
         }
 
     @Test
+    fun `the controls end inside a window without a navigation bar`() =
+        launch { activity ->
+            idleMainLooper()
+
+            val margin = (10 * activity.resources.displayMetrics.density).toInt()
+            activity.binding.gameLayout.bottomInWindow() shouldBe activity.page.height - margin
+        }
+
+    @Test
     fun `the controls and the last button end above the navigation bar`() =
         launch { activity ->
             idleMainLooper()
