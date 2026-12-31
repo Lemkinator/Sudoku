@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.ui
+package de.lemke.sudoku.ui.learn
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.AlarmManager
@@ -31,6 +31,10 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.utils.setupOnboarding
 import de.lemke.commonutils.ui.utils.singleLaunchActivity
+import de.lemke.sudoku.ui.MainActivity
+import de.lemke.sudoku.ui.NotificationChoice
+import de.lemke.sudoku.ui.SettingsActivity
+import de.lemke.sudoku.ui.finishAnimationsAtFirstFrame
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -50,11 +54,11 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
-/** Runs the intro as the onboarding step after OOBE, so `advanceOnboarding` starts the main activity through the launch latch. */
+/** Runs the lesson as the onboarding step after OOBE, so `advanceOnboarding` starts the main activity through the launch latch. */
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [36])
-class IntroActivityLaunchOutcomeTest {
+class HowToPlayLaunchOutcomeTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
@@ -64,14 +68,14 @@ class IntroActivityLaunchOutcomeTest {
     fun setup() {
         hiltRule.inject()
         finishAnimationsAtFirstFrame()
-        setupOnboarding(listOf(IntroActivity::class.java))
+        setupOnboarding(listOf(HowToPlayActivity::class.java))
     }
 
     @After
     fun tearDown() = setupOnboarding()
 
-    private fun launchIntro(block: (ActivityController<IntroActivity>) -> Unit) {
-        val controller = Robolectric.buildActivity(IntroActivity::class.java, onboardingIntroIntent(context)).setup()
+    private fun launchLesson(block: (ActivityController<HowToPlayActivity>) -> Unit) {
+        val controller = Robolectric.buildActivity(HowToPlayActivity::class.java, onboardingLessonIntent(context)).setup()
         idleMainLooper()
         try {
             block(controller)
@@ -80,19 +84,19 @@ class IntroActivityLaunchOutcomeTest {
         }
     }
 
-    /** Starts another activity without pausing the intro, so the launch latch drops launches until the intro resumes again. */
-    private fun IntroActivity.closeLaunchLatch() {
+    /** Starts another activity without pausing the intro, so the launch latch drops launches until the lesson resumes again. */
+    private fun HowToPlayActivity.closeLaunchLatch() {
         singleLaunchActivity(Intent(this, SettingsActivity::class.java)).shouldBeTrue()
         shadowOf(this).nextStartedActivity.shouldNotBeNull()
     }
 
-    private fun IntroActivity.declineNotifications() {
+    private fun HowToPlayActivity.declineNotifications() {
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         dialog.getButton(BUTTON_NEGATIVE).performClick()
         idleMainLooper()
     }
 
-    private fun IntroActivity.shouldHaveStartedMainActivity() {
+    private fun HowToPlayActivity.shouldHaveStartedMainActivity() {
         shadowOf(this)
             .nextStartedActivity
             .shouldNotBeNull()
@@ -104,9 +108,12 @@ class IntroActivityLaunchOutcomeTest {
 
     @Test
     fun `a started advance marks the saved choice handled`() =
-        launchIntro { controller ->
+        launchLesson { controller ->
             val activity = controller.get()
-            activity.binding.introContinueButton.performClick()
+            activity.viewModel.onSkipped()
+            idleMainLooper()
+            activity.binding.end.playButton
+                .performClick()
             activity.declineNotifications()
 
             activity.shouldHaveStartedMainActivity()
@@ -114,9 +121,12 @@ class IntroActivityLaunchOutcomeTest {
 
     @Test
     fun `a dropped advance keeps the saved choice pending and retries it on the next resume`() =
-        launchIntro { controller ->
+        launchLesson { controller ->
             val activity = controller.get()
-            activity.binding.introContinueButton.performClick()
+            activity.viewModel.onSkipped()
+            idleMainLooper()
+            activity.binding.end.playButton
+                .performClick()
             activity.closeLaunchLatch()
             activity.declineNotifications()
 
@@ -132,15 +142,19 @@ class IntroActivityLaunchOutcomeTest {
 
     @Test
     fun `tapping continue again while a dropped advance is pending advances without asking again`() =
-        launchIntro { controller ->
+        launchLesson { controller ->
             val activity = controller.get()
-            activity.binding.introContinueButton.performClick()
+            activity.viewModel.onSkipped()
+            idleMainLooper()
+            activity.binding.end.playButton
+                .performClick()
             val question = ShadowDialog.getLatestDialog()
             activity.closeLaunchLatch()
             activity.declineNotifications()
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
 
-            activity.binding.introContinueButton.performClick()
+            activity.binding.end.playButton
+                .performClick()
             idleMainLooper()
 
             ShadowDialog.getLatestDialog() shouldBe question
@@ -149,10 +163,13 @@ class IntroActivityLaunchOutcomeTest {
 
     @Test
     fun `a dropped permission request stays pending, retries on the next resume, and its grant then advances`() =
-        launchIntro { controller ->
+        launchLesson { controller ->
             val activity = controller.get()
+            activity.viewModel.onSkipped()
+            idleMainLooper()
             shadowOf(context).denyPermissions("android.permission.POST_NOTIFICATIONS")
-            activity.binding.introContinueButton.performClick()
+            activity.binding.end.playButton
+                .performClick()
             activity.closeLaunchLatch()
             val dialog = ShadowDialog.getLatestDialog() as AlertDialog
             dialog.getButton(BUTTON_POSITIVE).performClick()
@@ -183,13 +200,13 @@ class IntroActivityLaunchOutcomeTest {
 }
 
 /**
- * The intent OOBE received from the main activity's first launch, retargeted at the intro step.
- * Needs `setupOnboarding(listOf(IntroActivity::class.java))` and settings that still show OOBE.
+ * The intent OOBE received from the main activity's first launch, retargeted at the lesson.
+ * Needs `setupOnboarding(listOf(HowToPlayActivity::class.java))` and settings that still show OOBE.
  */
-internal fun onboardingIntroIntent(context: Context): Intent {
+internal fun onboardingLessonIntent(context: Context): Intent {
     val main = Robolectric.buildActivity(MainActivity::class.java).create()
     idleMainLooper()
     val oobe = shadowOf(main.get()).nextStartedActivity.shouldNotBeNull()
     main.destroy()
-    return Intent(oobe).setClass(context, IntroActivity::class.java)
+    return Intent(oobe).setClass(context, HowToPlayActivity::class.java)
 }

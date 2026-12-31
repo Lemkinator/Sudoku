@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.ui
+package de.lemke.sudoku.ui.learn
 
 import android.app.AlarmManager
 import android.content.DialogInterface.BUTTON_POSITIVE
@@ -25,6 +25,8 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.utils.setupOnboarding
+import de.lemke.sudoku.ui.NotificationChoice
+import de.lemke.sudoku.ui.finishAnimationsAtFirstFrame
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
@@ -45,7 +47,7 @@ import org.robolectric.shadows.ShadowDialog
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [32])
-class IntroActivityLegacyPermissionTest {
+class HowToPlayLegacyPermissionTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
@@ -55,7 +57,7 @@ class IntroActivityLegacyPermissionTest {
     fun setup() {
         hiltRule.inject()
         finishAnimationsAtFirstFrame()
-        setupOnboarding(listOf(IntroActivity::class.java))
+        setupOnboarding(listOf(HowToPlayActivity::class.java))
     }
 
     @After
@@ -63,10 +65,13 @@ class IntroActivityLegacyPermissionTest {
 
     @Test
     fun `accepting notifications below API 33 saves them as granted and advances without a permission request`() {
-        val controller = Robolectric.buildActivity(IntroActivity::class.java, onboardingIntroIntent(context)).setup()
+        val controller = Robolectric.buildActivity(HowToPlayActivity::class.java, onboardingLessonIntent(context)).setup()
         try {
             val activity = controller.get()
-            activity.binding.introContinueButton.performClick()
+            activity.viewModel.onSkipped()
+            idleMainLooper()
+            activity.binding.end.playButton
+                .performClick()
             val dialog = ShadowDialog.getLatestDialog() as AlertDialog
             dialog.getButton(BUTTON_POSITIVE).performClick()
             idleMainLooper()

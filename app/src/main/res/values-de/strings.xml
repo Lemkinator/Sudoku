@@ -272,26 +272,10 @@
     <string name="play_games_achievements">Erfolge</string>
     <string name="error_sign_in_failed">Anmeldung bei Google Play Spiele fehlgeschlagen</string>
 
-    <!--Intro-->
-    <string name="skip">Überspringen</string>
-    <string name="intro">Wie man spielt</string>
-    <string name="intro_title">Spielregeln</string>
-    <string name="intro_text0">Ein Sudoku-Raster besteht aus 4×4-, 9×9- oder 16×16-Feldern. Je nach größe können nur die Zahlen von 1 bis 4, 9 oder 16 eingesetzt werden. Dabei dürfen in jedem Block, jeder Zeile und jeder Spalte keine Zahlen fehlen oder doppelt vorkommen.</string>
-    <string name="intro_text1">Das Spiel ist beendet, wenn alle Zahlen korrekt in das Sudoku-Raster eingetragen wurden. \nDie Anzahl der vorgegebenen Zahlen hängt vom Schwierigkeitsgrad des Sudokus ab. \nBei schwereren Sudokus sind weniger Zahlen vorgegeben und es müssen oftmals komplexere Lösungsstrategien angewendet werden.</string>
-    <string name="intro_text2">In der ersten Zeile fehlt als letzte Zahl die 5. Tippe zuerst auf das freie Feld um es auszuwählen.</string>
-    <string name="intro_text3">Tippe nun auf die 5 um die Zahl einzutragen.</string>
-    <string name="intro_text4">Super! Um das Eintragen von Zahlen zu beschleunigen kann auch zuerst eine Zahl ausgewählt werden und anschließend in mehrere Felder eingetragen werden. Um fortzufahren tippe auf die 2.</string>
-    <string name="intro_text5">Im mittleren Block fehlt unter anderem die 2. Dadurch, dass die 2 in Reihe 4 und 5 bereits vorhanden ist, bleibt nurnoch das freie Feld in der unteren Reihe des mittleren Blocks. Um die 2 einzutragen tippe auf dieses Feld.</string>
-    <string name="intro_text6">Wie vorhin beschrieben, können bei einer ausgewählten Zahl mehrere Felder beschrieben werden. Im oberen, rechten Block fehlt als letzte Zahl die 2. Tippe auf das freie Feld um auch hier die 2 einzutragen.</string>
-    <string name="intro_title7">Sehr gut!</string>
-    <string name="intro_text7">Die 2 möglichen Vorgehensweisen nochmal zusammengefasst:\n1. Zuerst Feld, dann Zahl auswählen\n2. Zuerst Zahl, dann (mehrere) Feld(er) auswählen.</string>
-    <string name="intro_title8">Vorsicht!</string>
-    <string name="intro_text8">Aber sei Vorsichtig ob und welche Zahl bzw. welches Feld aktuell ausgewählt ist um Fehler durch falsches Tippen zu vermeiden!</string>
-    <string name="intro_title9">Löschen und Hinweise</string>
-    <string name="intro_text9">Gleiches Prinzip gilt auch für das Löschen von Zahlen oder benutzen von Hinweisen.\nEine eingetragene Zahl kann außerdem auch durch langes tippen auf das entsprechende Feld wieder gelöscht werden.</string>
-    <string name="intro_text10">Zuletzt gibt es noch den Notiz-Knopf. Dieser kann jederzeit an- oder ausgeschaltet werden um zwischen Notiz oder Zahl zu wechseln.\n\nUnd los gehts, hier sind einige Sudokus die darauf warten gelöst zu werden!</string>
-
     <!--How to play-->
+    <string name="skip">Überspringen</string>
+    <string name="how_to_play">Wie man spielt</string>
+    <string name="how_to_play_summary">Spielregeln</string>
     <string name="lesson_row">In jede Zeile gehören 1, 2, 3 und 4. Jede genau einmal. Hier fehlt eine. Tippe auf die Lücke, dann auf die Zahl.</string>
     <string name="lesson_column">Spalten sind genauso pingelig. Welche Zahl fehlt hier?</string>
     <string name="lesson_block">Für jeden 2×2-Block gilt dasselbe. Das waren schon alle Regeln. Wirklich.</string>
@@ -299,6 +283,24 @@
     <string name="lesson_notes">Hier passen 1 oder 2. Schalte Notizen ein und trag beide Zahlen in das Feld ein.</string>
     <string name="lesson_cleanup">Schalte Notizen aus und fülle das Feld darüber. Behalte dabei die Notizen im Auge.</string>
     <string name="lesson_free">Noch drei Felder. Dafür brauchst du mich nicht mehr.</string>
+    <string name="lesson_progress">%1$d von %2$d</string>
+    <string name="lesson_elsewhere">Zuerst kommt Zeile %1$d, Spalte %2$d.</string>
+    <string name="lesson_already_in_row">Die %1$d steht schon in dieser Zeile. Probier eine andere Zahl.</string>
+    <string name="lesson_already_in_column">Die %1$d steht schon in dieser Spalte. Probier eine andere Zahl.</string>
+    <string name="lesson_already_in_block">Die %1$d steht schon in diesem Block. Probier eine andere Zahl.</string>
+    <string name="lesson_second_note">Gut. Tippe noch einmal auf das Feld, dann auf die andere Zahl.</string>
+    <string name="lesson_only_one_and_two">Hier sind nur 1 und 2 möglich.</string>
+    <string name="lesson_notes_off">Schalte zuerst Notizen ein.</string>
+    <string name="lesson_notes_on">Notizen sind noch an. Schalte sie zuerst aus.</string>
+    <string name="lesson_solved">Gelöst!</string>
+    <string name="lesson_solved_text">Es war ein kleines, aber es zählt.</string>
+    <string name="good_to_know">Gut zu wissen</string>
+    <string name="lesson_errors">Rot heißt falsch. Zu viele Fehler beenden das Spiel. Für normale Spiele stellst du die Grenze in den Einstellungen ein.</string>
+    <string name="lesson_hints">Du steckst fest? Tippe in normalen Spielen auf Hinweis.</string>
+    <string name="shortcuts">Abkürzungen</string>
+    <string name="lesson_shortcuts">Wähle zuerst eine Zahl und tippe dann auf mehrere Felder. Halte ein Feld gedrückt, um deine Zahl zu löschen.</string>
+    <string name="lesson_letters">Nach der 9 gehen uns die Ziffern aus. Deshalb helfen A bis G: A ist 10, G ist 16.</string>
+    <string name="lets_play">Los geht\'s</string>
 
     <!--Others-->
     <string name="new_game">Neues Spiel</string>

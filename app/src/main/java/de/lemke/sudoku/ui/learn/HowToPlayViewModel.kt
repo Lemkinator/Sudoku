@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.ui
+package de.lemke.sudoku.ui.learn
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -24,22 +24,20 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-private const val KEY_STATE = "intro_state"
+private const val KEY_LESSON = "lesson"
 
 @HiltViewModel
-class IntroViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-) : ViewModel() {
-    val openedFromSettings: Boolean = savedStateHandle[IntroActivity.KEY_OPENED_FROM_SETTINGS] ?: false
+class HowToPlayViewModel @Inject constructor(savedStateHandle: SavedStateHandle) : ViewModel() {
+    val openedFromSettings: Boolean = savedStateHandle[HowToPlayActivity.KEY_OPENED_FROM_SETTINGS] ?: false
 
-    val state: StateFlow<IntroState>
-        field = savedStateHandle.getMutableStateFlow(KEY_STATE, IntroState())
+    val lesson: StateFlow<LessonState>
+        field = savedStateHandle.getMutableStateFlow(KEY_LESSON, LessonState())
 
-    fun onNext() = state.update { it.next() }
+    fun onTap(tap: InputTap) = lesson.update { it.tap(tap) }
 
-    fun onTap(tap: InputTap) = state.update { it.tap(tap) }
+    fun onErased(index: Int) = lesson.update { it.erase(index) }
 
-    fun onNotesToggled() = state.update { it.toggleNotes() }
+    fun onNotesToggled() = lesson.update { it.toggleNotes() }
 
-    fun onErased(index: Int) = state.update { it.erase(index) }
+    fun onSkipped() = lesson.update { it.skip() }
 }

@@ -279,26 +279,10 @@
     <string name="play_games_achievements">Logros</string>
     <string name="error_sign_in_failed">Error al iniciar sesión en Google Play Juegos</string>
 
-    <!--Intro-->
-    <string name="skip">Saltar</string>
-    <string name="intro">Cómo jugar</string>
-    <string name="intro_title">Reglas del juego</string>
-    <string name="intro_text0">Una cuadrícula de Sudoku consta de cuadrados de 4×4, 9×9 o 16×16. Dependiendo del tamaño, solo se pueden usar números del 1 al 4, 9 o 16. En cada bloque, fila y columna no pueden faltar números ni repetirse.</string>
-    <string name="intro_text1">El juego termina cuando todos los números se han colocado correctamente en la cuadrícula de Sudoku. \nLa cantidad de números dados depende de la dificultad del Sudoku. \nEn los Sudokus más difíciles, hay menos números dados y a menudo se necesitan estrategias de resolución más complejas.</string>
-    <string name="intro_text2">En la primera fila falta el número 5 como último número. Primero toca en el campo vacío para seleccionarlo.</string>
-    <string name="intro_text3">Ahora toca en el 5 para ingresar el número.</string>
-    <string name="intro_text4">¡Genial! Para acelerar la entrada de números, también se puede seleccionar un número primero y luego ingresar en varios campos. Para continuar, toca en el 2.</string>
-    <string name="intro_text5">En el bloque del medio falta, entre otros, el número 2. Dado que el 2 ya está presente en las filas 4 y 5, solo queda el campo vacío en la fila inferior del bloque medio. Para ingresar el 2, toca este campo.</string>
-    <string name="intro_text6">Como se describió anteriormente, con un número seleccionado se pueden ingresar varios campos. En el bloque superior derecho, falta el número 2 como último número. Toca en el campo vacío para ingresar el 2 aquí también.</string>
-    <string name="intro_title7">¡Muy bien!</string>
-    <string name="intro_text7">Resumiendo las 2 formas posibles de proceder:\n1. Primero selecciona el campo, luego el número\n2. Primero selecciona el número, luego el (los) campo(s).</string>
-    <string name="intro_title8">¡Cuidado!</string>
-    <string name="intro_text8">¡Pero ten cuidado con qué número o campo está actualmente seleccionado para evitar errores debidos a una escritura incorrecta!</string>
-    <string name="intro_title9">Borrar e Indicaciones</string>
-    <string name="intro_text9">El mismo principio se aplica también a la eliminación de números o al uso de sugerencias. Un número introducido también se puede eliminar de nuevo manteniendo pulsado el campo correspondiente.</string>
-    <string name="intro_text10">Por último, está el botón de Nota. Esto se puede activar o desactivar en cualquier momento para cambiar entre Nota o Número.\n\n¡Y ahora, comienza! ¡Aquí tienes algunos Sudokus esperando ser resueltos!</string>
-
     <!--How to play-->
+    <string name="skip">Saltar</string>
+    <string name="how_to_play">Cómo jugar</string>
+    <string name="how_to_play_summary">Reglas del juego</string>
     <string name="lesson_row">En cada fila van el 1, el 2, el 3 y el 4. Una sola vez cada uno. Aquí falta uno. Toca el hueco y luego el número.</string>
     <string name="lesson_column">Las columnas son igual de exigentes. ¿Qué número falta aquí?</string>
     <string name="lesson_block">Lo mismo vale para cada bloque de 2×2. Esas son todas las reglas. De verdad.</string>
@@ -306,6 +290,24 @@
     <string name="lesson_notes">Aquí podría ir el 1 o el 2. Activa Notas y escribe los dos números en la casilla.</string>
     <string name="lesson_cleanup">Desactiva Notas y rellena la casilla de arriba. No pierdas de vista las notas.</string>
     <string name="lesson_free">Quedan tres casillas. Para esto ya no me necesitas.</string>
+    <string name="lesson_progress">%1$d de %2$d</string>
+    <string name="lesson_elsewhere">Primero va la fila %1$d, columna %2$d.</string>
+    <string name="lesson_already_in_row">El %1$d ya está en esta fila. Prueba con otro número.</string>
+    <string name="lesson_already_in_column">El %1$d ya está en esta columna. Prueba con otro número.</string>
+    <string name="lesson_already_in_block">El %1$d ya está en este bloque. Prueba con otro número.</string>
+    <string name="lesson_second_note">Bien. Toca otra vez la casilla y luego el otro número.</string>
+    <string name="lesson_only_one_and_two">Aquí solo son posibles el 1 y el 2.</string>
+    <string name="lesson_notes_off">Activa primero Notas.</string>
+    <string name="lesson_notes_on">Notas sigue activado. Desactívalo primero.</string>
+    <string name="lesson_solved">¡Resuelto!</string>
+    <string name="lesson_solved_text">Era pequeño, pero cuenta.</string>
+    <string name="good_to_know">Conviene saberlo</string>
+    <string name="lesson_errors">El rojo indica un error. Demasiados errores terminan el juego. Para los juegos normales, tú eliges el límite en los ajustes.</string>
+    <string name="lesson_hints">¿No sabes seguir? En los juegos normales, toca Pista.</string>
+    <string name="shortcuts">Atajos</string>
+    <string name="lesson_shortcuts">Selecciona primero un número y luego toca varias casillas. Mantén pulsada una casilla para eliminar tu número.</string>
+    <string name="lesson_letters">Después del 9 se nos acaban las cifras. Por eso ayudan las letras de la A a la G: A es 10 y G es 16.</string>
+    <string name="lets_play">¡A jugar!</string>
 
     <!--Others-->
     <string name="new_game">Nuevo juego</string>

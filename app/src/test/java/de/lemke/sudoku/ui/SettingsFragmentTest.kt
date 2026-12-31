@@ -47,6 +47,7 @@ import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.ReminderEvent
 import de.lemke.sudoku.domain.UpdateDailyReminderUseCase
+import de.lemke.sudoku.ui.learn.HowToPlayActivity
 import dev.oneuiproject.oneui.ktx.getRelativeLinksCard
 import dev.oneuiproject.oneui.widget.RelativeLinksCard
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -197,27 +198,27 @@ class SettingsFragmentTest {
 
     // endregion
 
-    // region intro
+    // region how to play
 
     @Test
-    fun `intro preference opens IntroActivity opened from settings`() =
+    fun `how to play preference opens HowToPlayActivity opened from settings`() =
         launch { fragment ->
             val pref = fragment.pref<PreferenceScreen>("intro")
             pref.onPreferenceClickListener?.onPreferenceClick(pref)
             val started = shadowOf(fragment.requireActivity()).nextStartedActivity
             started.shouldNotBeNull()
-            started.component?.className shouldBe IntroActivity::class.java.name
-            started.getBooleanExtra(IntroActivity.KEY_OPENED_FROM_SETTINGS, false).shouldBeTrue()
+            started.component?.className shouldBe HowToPlayActivity::class.java.name
+            started.getBooleanExtra(HowToPlayActivity.KEY_OPENED_FROM_SETTINGS, false).shouldBeTrue()
         }
 
     @Test
-    fun `tapping the intro preference twice opens one IntroActivity`() =
+    fun `tapping the how to play preference twice opens one HowToPlayActivity`() =
         launch { fragment ->
             val pref = fragment.pref<PreferenceScreen>("intro")
             pref.onPreferenceClickListener?.onPreferenceClick(pref)
             pref.onPreferenceClickListener?.onPreferenceClick(pref)
             val activity = shadowOf(fragment.requireActivity())
-            activity.nextStartedActivity?.component?.className shouldBe IntroActivity::class.java.name
+            activity.nextStartedActivity?.component?.className shouldBe HowToPlayActivity::class.java.name
             activity.nextStartedActivity shouldBe null
         }
 
@@ -584,10 +585,10 @@ class SettingsFragmentTest {
         }
 
     @Test
-    fun `intro init logs and no-ops when the preference is missing`() =
+    fun `how to play init logs and no-ops when the preference is missing`() =
         launch { fragment ->
             fragment.removePref<PreferenceScreen>("intro")
-            fragment.initIntroPreference()
+            fragment.initHowToPlayPreference()
             fragment.findPreference<PreferenceScreen>("intro").shouldBeNull()
         }
 

@@ -2,8 +2,6 @@
 <lint>
     <issue id="Overdraw">
         <ignore path="src/main/res/layout/activity_daily_sudoku.xml" />
-        <ignore path="src/main/res/layout/activity_intro.xml" />
-        <ignore path="src/main/res/layout-land/activity_intro.xml" />
         <ignore path="src/main/res/layout/activity_sudoku.xml" />
         <ignore path="src/main/res/layout-land/activity_sudoku.xml" />
         <ignore path="src/main/res/layout/activity_settings.xml" />

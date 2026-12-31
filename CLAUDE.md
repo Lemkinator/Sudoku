@@ -148,9 +148,12 @@ one, below a fixed frame. The zoom is not stored; a resume and a win show the fu
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
 largest square the controls leave, centered in the rest. `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
-lines of two when a word or a button would not fit. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
-layout; `IntroViewModel.state` (`IntroState`: the `IntroStep` lesson, the `BoardInput` and the numbers entered, which the tutorial board
-replays) sits in the saved state, and the activity only draws it and runs the lesson animations.
+lines of two when a word or a button would not fit. `SudokuActivity` and `HowToPlayActivity` have no orientation lock, so a rotation recreates them.
+
+**How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
+`reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
+`HowToPlayViewModel` keeps it in the saved state; the activity only draws it and ends on a page with what else is good to know. On the first
+start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

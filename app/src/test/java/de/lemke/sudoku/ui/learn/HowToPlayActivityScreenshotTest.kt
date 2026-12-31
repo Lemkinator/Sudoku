@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package de.lemke.sudoku.ui
+package de.lemke.sudoku.ui.learn
 
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -25,8 +25,9 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
-import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.startColorOnPrimaryCheck
+import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.ui.showNavigationBar
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -41,40 +42,49 @@ import org.robolectric.annotation.GraphicsMode
 // sdk = [36]: Robolectric's SDK 37 shadows lack InputManager.getInstance().
 @Config(application = HiltTestApplication::class, sdk = [36])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class IntroActivityScreenshotTest {
+class HowToPlayActivityScreenshotTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
     @Inject
-    lateinit var settings: SettingsRepository
+    lateinit var settings: UserSettings
 
     @Before
     fun setup() {
         hiltRule.inject()
         ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         settings.bypassOobe()
+        settings.animationsEnabled = false
+    }
+
+    private fun capture(
+        name: String,
+        prepare: (HowToPlayActivity) -> Unit = {},
+    ) {
+        ActivityScenario.launch(HowToPlayActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                prepare(activity)
+                activity.showNavigationBar()
+            }
+            onView(isRoot()).captureRoboImage("src/test/screenshots/$name.png")
+        }
     }
 
     @Test
-    fun introActivity_default() {
-        ActivityScenario.launch(IntroActivity::class.java).use {
-            onView(isRoot()).captureRoboImage("src/test/screenshots/intro_default.png")
-        }
-    }
+    fun howToPlay_default() = capture("how_to_play_default")
 
     @Test
     @Config(qualifiers = "+night")
-    fun introActivity_default_dark() {
-        ActivityScenario.launch(IntroActivity::class.java).use {
-            onView(isRoot()).captureRoboImage("src/test/screenshots/intro_default_dark.png")
-        }
-    }
+    fun howToPlay_default_dark() = capture("how_to_play_default_dark")
 
     @Test
     @Config(qualifiers = "+land")
-    fun introActivity_landscape() {
-        ActivityScenario.launch(IntroActivity::class.java).use {
-            onView(isRoot()).captureRoboImage("src/test/screenshots/intro_landscape.png")
-        }
-    }
+    fun howToPlay_landscape() = capture("how_to_play_landscape")
+
+    @Test
+    @Config(qualifiers = "w800dp-h1280dp-xlarge-port-mdpi")
+    fun howToPlay_tablet() = capture("how_to_play_tablet")
+
+    @Test
+    fun howToPlay_end() = capture("how_to_play_end") { it.solveLesson() }
 }

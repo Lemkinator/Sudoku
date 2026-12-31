@@ -48,6 +48,7 @@ import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySettingsBinding
+import de.lemke.sudoku.ui.learn.HowToPlayActivity
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.addRelativeLinksCard
 import dev.oneuiproject.oneui.ktx.onNewValue
@@ -131,7 +132,7 @@ class SettingsActivity : AbsFloatingScrollActivity() {
         private fun initPreferences() {
             initErrorLimitPreference()
             initDailyNotificationPreference()
-            initIntroPreference()
+            initHowToPlayPreference()
         }
 
         internal fun initErrorLimitPreference() {
@@ -169,10 +170,10 @@ class SettingsActivity : AbsFloatingScrollActivity() {
             } ?: Log.e(TAG, "daily notification Preference not found")
         }
 
-        internal fun initIntroPreference() {
+        internal fun initHowToPlayPreference() {
             findPreference<PreferenceScreen>("intro")?.onSingleLaunchClick {
                 requireContext().singleLaunchActivity(
-                    Intent(requireContext(), IntroActivity::class.java).putExtra(IntroActivity.KEY_OPENED_FROM_SETTINGS, true),
+                    Intent(requireContext(), HowToPlayActivity::class.java).putExtra(HowToPlayActivity.KEY_OPENED_FROM_SETTINGS, true),
                 )
             }
         }
