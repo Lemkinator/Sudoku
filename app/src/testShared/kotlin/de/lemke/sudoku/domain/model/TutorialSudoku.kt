@@ -27,11 +27,7 @@ private const val TUTORIAL_SOLUTION =
 private const val TUTORIAL_GIVEN_MASK =
     "111101111" + "111111111" + "111001011" + "101101100" + "111101011" + "110101111" + "010001001" + "001001101" + "001111111"
 
-/**
- * A fixed, hand-authored 9×9 "very easy" puzzle used as [IntroActivity][de.lemke.sudoku.ui.IntroActivity]'s
- * onboarding preview board. Also reused by test fixtures ([de.lemke.sudoku.testLevelSudoku]) needing a real,
- * pre-verified board to render, rather than a second hardcoded copy.
- */
+/** A fixed, hand-authored 9×9 "very easy" puzzle for tests that need a real, pre-verified board. */
 fun tutorialSudoku(
     sudokuId: SudokuId = SudokuId.generate(),
     mode: GameMode = GameMode.Normal,
