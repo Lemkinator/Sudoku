@@ -30,7 +30,7 @@ import java.time.format.FormatStyle.MEDIUM
 import java.util.UUID
 
 private const val MAX_STANDARD_DIGIT = 9
-private val MAX_LARGE_DIGIT = SudokuSize.entries.maxOf { it.value }
+private val MAX_LARGE_DIGIT = SudokuSize.entries.map { it.value }.max()
 private const val LARGE_DIGIT_OFFSET = 10
 
 @JvmInline
