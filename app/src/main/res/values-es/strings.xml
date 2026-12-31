@@ -137,6 +137,8 @@
     <string name="cell_notes">%1$s, notas %2$s</string>
     <string name="cell_missing_notes">%1$s, notas que faltan: %2$s</string>
     <string name="cell_reason">%1$s, motivo</string>
+    <string name="cell_note_filled">%1$s, %2$s con círculo relleno</string>
+    <string name="cell_note_outlined">%1$s, %2$s con círculo vacío</string>
     <string name="cell_target">%1$s, objetivo</string>
     <string name="cell_ruled_out">%1$s, %2$s se elimina</string>
     <string name="restart">Reiniciar</string>

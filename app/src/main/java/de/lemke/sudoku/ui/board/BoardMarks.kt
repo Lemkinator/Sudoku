@@ -59,7 +59,14 @@ data class BoardMarks(
     val target: Int? = null,
     val candidates: Map<Int, NoteMask> = emptyMap(),
 ) {
-    fun isReason(cell: Int): Boolean = cell in blockers || filled.any { it.cell == cell } || outlined.any { it.cell == cell }
+    /** Whether the words must tell the two groups of notes apart. */
+    val hasTwoGroups: Boolean get() = outlined.isNotEmpty()
+
+    fun isReason(cell: Int): Boolean = cell in blockers || filled.any { !hasTwoGroups && it.cell == cell }
+
+    fun digitsFilledIn(cell: Int): NoteMask = filled.digitsIn(cell)
+
+    fun digitsOutlinedIn(cell: Int): NoteMask = outlined.digitsIn(cell)
 
     fun digitsRuledOutIn(cell: Int): NoteMask = ruledOut.digitsIn(cell)
 

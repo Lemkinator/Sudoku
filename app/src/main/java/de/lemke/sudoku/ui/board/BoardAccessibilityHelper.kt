@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui.board
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.annotation.StringRes
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat
 import androidx.customview.widget.ExploreByTouchHelper
@@ -156,10 +157,21 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
         val resources = view.resources
         val withReason = if (marks.isReason(index)) resources.getString(R.string.cell_reason, content) else content
         val withTarget = if (index == marks.target) resources.getString(R.string.cell_target, withReason) else withReason
-        return marks.digitsRuledOutIn(index).digits.fold(withTarget) { text, digit ->
-            resources.getString(R.string.cell_ruled_out, text, digit.toSudokuDigitChar())
-        }
+        val withSpots =
+            if (marks.hasTwoGroups) {
+                withTarget
+                    .withEach(marks.digitsFilledIn(index), R.string.cell_note_filled)
+                    .withEach(marks.digitsOutlinedIn(index), R.string.cell_note_outlined)
+            } else {
+                withTarget
+            }
+        return withSpots.withEach(marks.digitsRuledOutIn(index), R.string.cell_ruled_out)
     }
+
+    private fun String.withEach(
+        notes: NoteMask,
+        @StringRes text: Int,
+    ): String = notes.digits.fold(this) { before, digit -> view.resources.getString(text, before, digit.toSudokuDigitChar()) }
 
     private fun NoteMask.spoken(): String = digits.joinToString(", ") { it.toSudokuDigitChar().toString() }
 }

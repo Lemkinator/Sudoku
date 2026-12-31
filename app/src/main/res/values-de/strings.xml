@@ -136,6 +136,8 @@
     <string name="cell_notes">%1$s, Notizen %2$s</string>
     <string name="cell_missing_notes">%1$s, fehlende Notizen %2$s</string>
     <string name="cell_reason">%1$s, Grund</string>
+    <string name="cell_note_filled">%1$s, %2$s gefüllt</string>
+    <string name="cell_note_outlined">%1$s, %2$s umrandet</string>
     <string name="cell_target">%1$s, Ziel</string>
     <string name="cell_ruled_out">%1$s, %2$s fällt weg</string>
     <string name="restart">Neustart</string>

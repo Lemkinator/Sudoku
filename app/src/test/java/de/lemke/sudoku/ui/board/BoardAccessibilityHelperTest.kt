@@ -191,11 +191,46 @@ class BoardAccessibilityHelperTest {
     }
 
     @Test
-    fun `both groups of a coloring are reasons`() {
+    fun `two groups are told apart by their spots`() {
         show(COLORING.render(HintStage.WHY))
 
-        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, reason"
-        description(18) shouldBe "Row 3, column 1, empty, notes 4, 7, reason"
+        description(18) shouldBe "Row 3, column 1, empty, notes 4, 7, 7 filled"
+        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, 7 outlined"
+        description(22) shouldBe "Row 3, column 5, empty, notes 6, 7, 7 goes away"
+    }
+
+    @Test
+    fun `a cell can hold notes of both groups and a filled cell stays a reason`() {
+        val marks =
+            BoardMarks(
+                area = emptySet(),
+                blockers = setOf(0),
+                filled = notesOf(4, 10),
+                outlined = notesOf(7, 10),
+                candidates = mapOf(10 to NoteMask.of(4, 7)),
+            )
+        show(BoardRender(COLORING.noted(), marks = marks))
+
+        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, 4 filled, 7 outlined"
+        description(0) shouldBe "Row 1, column 1, 8, reason"
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the words of the spots are German`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(18) shouldBe "Zeile 3, Spalte 1, leer, Notizen 4, 7, 7 gefüllt"
+        description(10) shouldBe "Zeile 2, Spalte 2, leer, Notizen 4, 7, 7 umrandet"
+    }
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `the words of the spots are Spanish`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(18) shouldBe "Fila 3, columna 1, vacía, notas 4, 7, 7 con círculo relleno"
+        description(10) shouldBe "Fila 2, columna 2, vacía, notas 4, 7, 7 con círculo vacío"
     }
 
     @Test
