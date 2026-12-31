@@ -160,6 +160,22 @@ class ImportSudokuUseCaseTest {
         }
 
     @Test
+    fun `a solved file replacing an imported win with an unreadable board stays an imported game`() =
+        runTest {
+            val replacedId = SudokuId("stored-game")
+            val created = LocalDateTime.of(2026, 11, 3, 12, 0, 5)
+            val won = testSudoku(sudokuId = replacedId, created = created, completed = true)
+            sudokusRepository.storeUnreadable(won.copy(info = won.info.copy(source = GameSource.IMPORTED)))
+            val uri = uriFor(fileOf(won))
+
+            useCase(uri)
+                .shouldBeInstanceOf<SudokuImport.Imported>()
+                .sudoku.info.source shouldBe GameSource.IMPORTED
+
+            sudokusRepository.saves.map { it.info.source } shouldBe listOf(GameSource.IMPORTED)
+        }
+
+    @Test
     fun `a solved file of an unfinished own game opens the stored unfinished game`() =
         runTest {
             val storedId = SudokuId("stored-game")
