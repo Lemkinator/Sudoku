@@ -87,6 +87,15 @@ class PatternTest : ShouldSpec() {
             step.pattern.blockers shouldBe setOf(6, 23, 37)
         }
 
+        should("show a box of two rows and three columns on a 6x6 board") {
+            val digits = List(36) { if (it in setOf(9, 19, 26)) 1 else 0 }
+
+            val step = ENGINE.steps(Rules.boxes(2, 3), digits, Technique.BOX_SINGLE).single { it.places == Candidate(0, 1) }
+
+            step.pattern.units shouldContainExactly listOf(listOf(0, 1, 2, 6, 7, 8))
+            step.pattern.blockers shouldBe setOf(9, 19, 26)
+        }
+
         should("show the box, the row and the column of a naked single and a filled cell for each other digit") {
             val step = stepOf("3")
 

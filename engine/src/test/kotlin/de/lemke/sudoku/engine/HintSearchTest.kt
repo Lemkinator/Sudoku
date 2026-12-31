@@ -20,6 +20,7 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -28,6 +29,7 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 
 private const val EXPERT = 4
 private const val GAMES = 200L
+private const val SMALL_GAMES = 20L
 
 private val ENGINE = SudokuEngine()
 
@@ -47,8 +49,9 @@ private fun player(
 private fun HintPlayer.shouldHint(
     technique: Technique,
     step: String,
+    near: String? = null,
 ) {
-    val hint = hint().shouldNotBeNull()
+    val hint = hint(near?.let(::cell)).shouldNotBeNull()
     val places = if ('=' in step) Candidate(cell(step), step.last().digitToInt()) else null
     withClue("${hint.technique} ${hint.places} ${hint.removes}") {
         hint.technique shouldBe technique
@@ -56,6 +59,26 @@ private fun HintPlayer.shouldHint(
         hint.removes shouldBe removes(step)
     }
     carryOut(hint)
+}
+
+/** Counts the checks of one search and expects each of [cancelAt] to be the last one if it throws. */
+private fun HintPlayer.shouldCheck(
+    times: Int,
+    cancelAt: List<Int>,
+) {
+    var total = 0
+    hint { total++ }
+    total shouldBe times
+
+    cancelAt.forEach { last ->
+        val cancelled = IllegalStateException("cancelled")
+        var calls = 0
+
+        val thrown = shouldThrow<IllegalStateException> { hint { if (++calls == last) throw cancelled } }
+
+        thrown shouldBeSameInstanceAs cancelled
+        calls shouldBe last
+    }
 }
 
 class HintSearchTest : ShouldSpec() {
@@ -107,6 +130,42 @@ class HintSearchTest : ShouldSpec() {
             player.hint()?.places shouldBe places.minBy { it.cell }
             places.forEach { place -> player.hint(near = place.cell)?.places?.cell shouldBe place.cell }
             player.hint(near = cell("r1c2"))?.places shouldBe places.minBy { it.cell }
+        }
+
+        should("give the removal that changes the selected cell before the one with the lowest cell") {
+            player("4").shouldHint(Technique.POINTING, "r6c7:8 r6c9:8", near = "r6c7")
+            player("4").shouldHint(Technique.POINTING, "r4c9:8 r6c9:8", near = "r6c9")
+        }
+
+        should("give the lower digit of two removals with the same lowest cell, also if it removes more") {
+            val position = board("47..681.918.49..7.369....8.8.6725.9.....8...7......8.....8569..6.893175.9512....8")
+            val removals = ENGINE.steps(RULES, position, Technique.POINTING).map { it.removes }
+            removals shouldContainAll listOf(removes("r5c3:2 r6c3:2 r7c3:2"), removes("r5c3:5 r6c3:5"))
+
+            HintPlayer(RULES, position).shouldHint(Technique.POINTING, "r5c3:2 r6c3:2 r7c3:2")
+        }
+
+        should("give the smaller of two removals with the same lowest cell and digit") {
+            val position = board(".3479....589..6...67.583.49316275498748639.5.925814637.57..8..4.9........6.....2.")
+            val removals = ENGINE.steps(RULES, position, Technique.NAKED_PAIR).map { it.removes }
+            removals shouldContainAll listOf(removes("r1c7:12 r1c8:1 r1c9:12"), removes("r1c7:12 r2c7:12 r7c7:1 r8c7:1 r9c7:1"))
+
+            HintPlayer(RULES, position).shouldHint(Technique.NAKED_PAIR, "r1c7:12 r1c8:1 r1c9:12")
+        }
+
+        should("solve 6x6 Expert games by hints alone") {
+            val rules = Rules.boxes(2, 3)
+            for (seed in 0 until SMALL_GAMES) {
+                withClue("seed $seed") {
+                    val puzzle = ENGINE.generate(rules, LEVELS_6X6, EXPERT, seed).puzzle
+                    val player = HintPlayer(rules, puzzle.puzzleDigits())
+                    while (player.openCells > 0) {
+                        val step = player.hint().shouldNotBeNull()
+                        step.mistakes(puzzle.solution).shouldBeEmpty()
+                        player.carryOut(step)
+                    }
+                }
+            }
         }
 
         should("solve the Expert games of $GAMES seeds by hints alone") {
@@ -172,20 +231,16 @@ class HintSearchTest : ShouldSpec() {
             player.openCells shouldBe 53
         }
 
-        should("pass on what the cancellation check throws and check no further") {
-            val player = player("4")
-            var total = 0
-            player.hint { total++ }
+        should("check for a cancellation before each of the 29 searches for the step of example 4") {
+            player("4").shouldCheck(times = 29, cancelAt = listOf(1, 15, 29))
+        }
 
-            listOf(1, total).forEach { cancelAt ->
-                val cancelled = IllegalStateException("cancelled")
-                var calls = 0
+        should("check for a cancellation on the way from the givens too") {
+            val player = HintPlayer(RULES, expert(13).puzzleDigits())
+            repeat(35) { player.carryOut(player.hint().shouldNotBeNull()) }
 
-                val thrown = shouldThrow<IllegalStateException> { player.hint { if (++calls == cancelAt) throw cancelled } }
-
-                thrown shouldBeSameInstanceAs cancelled
-                calls shouldBe cancelAt
-            }
+            // The checks 59 to 181 belong to the way from the givens.
+            player.shouldCheck(times = 183, cancelAt = listOf(59, 120, 181))
         }
 
         should("refuse givens, digits and notes that do not fit the board") {

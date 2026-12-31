@@ -65,7 +65,7 @@ internal val RULES = Rules.boxes(3, 3)
 
 internal fun cell(name: String) = (name[1].digitToInt() - 1) * 9 + name[3].digitToInt() - 1
 
-private fun board(text: String) = text.map { if (it == '.') 0 else it.digitToInt() }
+internal fun board(text: String) = text.map { if (it == '.') 0 else it.digitToInt() }
 
 /** A step is written `r4c3=7` to place a digit, or `r4c9:38` for the digits that leave a cell. */
 internal fun removes(step: String): Set<Candidate> =
