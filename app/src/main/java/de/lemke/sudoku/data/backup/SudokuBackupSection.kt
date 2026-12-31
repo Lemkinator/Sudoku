@@ -22,6 +22,8 @@ import de.lemke.commonutils.backup.core.encodedOrder
 import de.lemke.commonutils.backup.core.higherRankWins
 import de.lemke.commonutils.backup.core.newerWins
 import de.lemke.sudoku.data.database.GameDao
+import de.lemke.sudoku.domain.model.StampClock
+import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
@@ -31,13 +33,14 @@ import kotlinx.serialization.json.JsonObject
 /** All saved games. A normal sudoku clashes by id, a daily one by day and a level one by size and level. */
 class SudokuBackupSection @Inject constructor(
     private val dao: GameDao,
+    @param:StampClock private val clock: Clock,
 ) : MergeableSection<SudokuBackupEntry, SudokuBackupKey> {
     override val id: String = ID
     override val version: Int = 2
     override val minReadableVersion: Int = 2
     override val serializer: KSerializer<SudokuBackupEntry> = SudokuBackupEntry.serializer()
 
-    private val zone: ZoneId get() = ZoneId.systemDefault()
+    private val zone: ZoneId get() = clock.zone
     private val newest = newerWins<SudokuBackupEntry, Instant>({ it.updated.toInstant() }, encodedOrder(serializer))
     private val furthest =
         higherRankWins<SudokuBackupEntry, Int, Instant>(

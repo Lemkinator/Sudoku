@@ -77,7 +77,7 @@ class SharedPuzzlePin(
 
 fun sharedPuzzlePins(dispatcher: CoroutineDispatcher): List<SharedPuzzlePin> {
     val generateFields = GenerateFieldsUseCase(dispatcher, EnginePuzzleGenerator())
-    val generateLevel = GenerateSudokuLevelUseCase(generateFields, dispatcher)
+    val generateLevel = GenerateSudokuLevelUseCase(generateFields, Clock.systemUTC(), dispatcher)
     val generateDaily = GenerateDailySudokuUseCase(generateFields, Clock.systemUTC(), dispatcher)
     val levels =
         LEVEL_ROWS.map { row ->

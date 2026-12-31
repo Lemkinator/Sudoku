@@ -166,8 +166,8 @@ class SudokuViewModelTest : ShouldSpec(
                 ShareSudokuUseCase(shareFiles, clock, shareDispatcher),
                 WinAftermath(
                     GetMaxSudokuLevelUseCase(repository, dispatcher),
-                    GenerateSudokuUseCase(generateFields, generateDispatcher),
-                    GenerateSudokuLevelUseCase(generateFields, generateDispatcher),
+                    GenerateSudokuUseCase(generateFields, clock, generateDispatcher),
+                    GenerateSudokuLevelUseCase(generateFields, clock, generateDispatcher),
                     CalculatePlayGamesSyncUseCase(repository, dispatcher),
                 ),
                 userSettings,

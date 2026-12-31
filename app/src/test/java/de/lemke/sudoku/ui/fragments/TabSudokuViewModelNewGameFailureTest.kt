@@ -79,7 +79,7 @@ class TabSudokuViewModelNewGameFailureTest {
     private fun newViewModel(puzzleGenerator: PuzzleGenerator) =
         TabSudokuViewModel(
             UserSettings(freshTestPreferences(), settingsScope),
-            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), dispatcher),
+            GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), Clock.systemUTC(), dispatcher),
             SaveSudokuUseCase(repository, dispatcher),
             ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
             ObserveDailySudokuCompletedUseCase(repository, dispatcher),

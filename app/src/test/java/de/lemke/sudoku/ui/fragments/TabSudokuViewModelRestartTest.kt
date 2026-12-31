@@ -72,7 +72,7 @@ class TabSudokuViewModelRestartTest {
         viewModel =
             TabSudokuViewModel(
                 UserSettings(freshTestPreferences(), settingsScope),
-                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), dispatcher),
+                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, TestPuzzleGenerator()), Clock.systemUTC(), dispatcher),
                 SaveSudokuUseCase(repository, dispatcher),
                 ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
                 ObserveDailySudokuCompletedUseCase(repository, dispatcher),

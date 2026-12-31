@@ -166,8 +166,8 @@ the `@IoDispatcher`/`@DefaultDispatcher`/`@MainDispatcher`-qualified `CoroutineD
 `@DefaultDispatcher` or `@IoDispatcher` work through the injected `TestDispatchers` and resets it in `@After`.
 
 **Clocks:** `ClockModule` provides a `Clock` that follows the time zone of the device; it tells the day and drives the light behind the home
-page. Loading, saving, sharing, importing and ticking a game take the `@StampClock Clock`, whose zone stays the same while the app runs:
-a loaded game holds local times.
+page. Making, loading, saving, sharing, importing, ticking and backing up a game take the `@StampClock Clock`, whose zone stays the same
+while the app runs: a loaded game holds local times.
 
 **Use cases:** Single-responsibility, `@Inject` constructor. Return domain types or `Flow<>`. Named with action-verb field names (parent
 CLAUDE.md convention).

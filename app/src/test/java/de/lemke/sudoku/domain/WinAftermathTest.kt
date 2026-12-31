@@ -29,6 +29,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,8 +43,8 @@ class WinAftermathTest : ShouldSpec(
         val winAftermath =
             WinAftermath(
                 GetMaxSudokuLevelUseCase(sudokusRepository, dispatcher),
-                GenerateSudokuUseCase(generateFields, dispatcher),
-                GenerateSudokuLevelUseCase(generateFields, dispatcher),
+                GenerateSudokuUseCase(generateFields, Clock.systemUTC(), dispatcher),
+                GenerateSudokuLevelUseCase(generateFields, Clock.systemUTC(), dispatcher),
                 CalculatePlayGamesSyncUseCase(sudokusRepository, dispatcher),
             )
 

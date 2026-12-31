@@ -22,10 +22,14 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.sudoku.data.codec.SudokuFileCodec
 import de.lemke.sudoku.data.database.AppDatabase
 import de.lemke.sudoku.data.database.SudokusRepository
+import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.updatedAt
+import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -58,6 +62,12 @@ class StampClockTest {
     @Inject
     lateinit var shareSudoku: ShareSudokuUseCase
 
+    @Inject
+    lateinit var generateSudoku: GenerateSudokuUseCase
+
+    @Inject
+    lateinit var generateSudokuLevel: GenerateSudokuLevelUseCase
+
     @Before
     fun startInBerlin() {
         TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
@@ -84,5 +94,19 @@ class StampClockTest {
             Instant.ofEpochMilli(stored.updatedAt) shouldBe Instant.parse("2026-03-01T12:00:00Z")
             shared.info.created shouldBe LocalDateTime.of(2026, 3, 1, 11, 0)
             shared.info.updated shouldBe LocalDateTime.of(2026, 3, 1, 12, 0)
+        }
+
+    @Test
+    fun `a game made after the time zone changed is dated with the present moment`() =
+        runTest {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+            val games = listOf(generateSudoku(SudokuSize.FOUR, Difficulty.VERY_EASY), generateSudokuLevel(SudokuSize.FOUR, level = 1))
+
+            games.forEach { repository.saveSudoku(it) }
+
+            games.forEach { game ->
+                val stored = database.gameDao().getHeaderById(game.info.id.value).shouldNotBeNull()
+                Duration.between(Instant.ofEpochMilli(stored.createdAt), Instant.now()).abs().toMinutes() shouldBeLessThan 1L
+            }
         }
 }

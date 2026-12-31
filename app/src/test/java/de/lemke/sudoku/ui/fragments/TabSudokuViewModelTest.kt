@@ -83,7 +83,7 @@ class TabSudokuViewModelTest : ShouldSpec(
                 }
             return TabSudokuViewModel(
                 userSettings,
-                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), dispatcher),
+                GenerateSudokuUseCase(GenerateFieldsUseCase(dispatcher, puzzleGenerator), clock, dispatcher),
                 SaveSudokuUseCase(repository, dispatcher),
                 ObserveRecentlyUpdatedNormalSudokuUseCase(repository, dispatcher),
                 ObserveDailySudokuCompletedUseCase(repository, dispatcher),
