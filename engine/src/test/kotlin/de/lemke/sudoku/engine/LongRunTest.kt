@@ -36,6 +36,7 @@ internal val LONG_RUN_LIMIT = 3.hours
 
 private class LevelRows(
     val boxRows: Int,
+    val boxColumns: Int,
     val levels: List<Level>,
     val seedsPerSeed: Int,
 )
@@ -80,7 +81,7 @@ class LongRunTest : ShouldSpec() {
         rows: LevelRows,
         seeds: Int,
     ) {
-        val rules = Rules.boxes(rows.boxRows, rows.boxRows)
+        val rules = Rules.boxes(rows.boxRows, rows.boxColumns)
         rows.levels.forEachIndexed { wanted, level ->
             val open =
                 Level(
@@ -136,9 +137,10 @@ class LongRunTest : ShouldSpec() {
         ) {
             val seeds = checkNotNull(longRun)
 
-            measure(LevelRows(2, LEVELS_4X4, seedsPerSeed = 1), seeds)
-            measure(LevelRows(3, LEVELS_9X9, seedsPerSeed = 1), seeds)
-            measure(LevelRows(4, LEVELS_16X16, seedsPerSeed = SEEDS_PER_16X16_LEVEL_SEED), seeds)
+            measure(LevelRows(2, 2, LEVELS_4X4, seedsPerSeed = 1), seeds)
+            measure(LevelRows(2, 3, LEVELS_6X6, seedsPerSeed = 1), seeds)
+            measure(LevelRows(3, 3, LEVELS_9X9, seedsPerSeed = 1), seeds)
+            measure(LevelRows(4, 4, LEVELS_16X16, seedsPerSeed = SEEDS_PER_16X16_LEVEL_SEED), seeds)
         }
 
         should("recheck puzzles of new seeds").config(

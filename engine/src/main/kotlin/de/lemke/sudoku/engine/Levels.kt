@@ -56,6 +56,47 @@ val LEVELS_4X4: List<Level> =
         ),
     )
 
+/** The levels of 6x6, the easiest first. */
+val LEVELS_6X6: List<Level> =
+    listOf(
+        Level(
+            givens = 23,
+            easiest = Technique.FULL_HOUSE,
+            hardest = Technique.BOX_SINGLE,
+            leastEffort = 6.2,
+            mostEffort = 9.0,
+        ),
+        Level(
+            givens = 19,
+            easiest = Technique.FULL_HOUSE,
+            hardest = Technique.BOX_SINGLE,
+            leastEffort = 7.2,
+            mostEffort = 11.5,
+        ),
+        Level(
+            givens = 15,
+            easiest = Technique.FULL_HOUSE,
+            hardest = Technique.BOX_SINGLE,
+            leastEffort = 10.2,
+            mostEffort = 15.0,
+        ),
+        Level(
+            givens = 11,
+            easiest = Technique.LINE_SINGLE,
+            hardest = Technique.LINE_SINGLE,
+            leastEffort = 19.7,
+            mostEffort = 23.7,
+        ),
+        Level(
+            givens = 9,
+            mostGivens = 10,
+            easiest = Technique.NAKED_SINGLE,
+            hardest = Technique.XY_CHAIN,
+            leastEffort = 26.8,
+            mostEffort = 48.0,
+        ),
+    )
+
 /** The levels of 9x9, the easiest first. */
 val LEVELS_9X9: List<Level> =
     listOf(
