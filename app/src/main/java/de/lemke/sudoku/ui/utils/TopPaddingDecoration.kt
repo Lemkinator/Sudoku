@@ -42,7 +42,7 @@ class TopPaddingDecoration(context: Context) : RecyclerView.ItemDecoration() {
         parent: RecyclerView,
         state: RecyclerView.State,
     ) {
-        val firstRow = parent.findViewHolderForAdapterPosition(0)?.itemView ?: return
+        val firstRow = (parent.findViewHolderForAdapterPosition(0) ?: return).itemView
         canvas.drawRect(0f, 0f, parent.width.toFloat(), firstRow.top.toFloat(), paint)
         card.set(firstRow.left, firstRow.top, firstRow.right, parent.height)
         corners.drawRoundedCorner(card, canvas)

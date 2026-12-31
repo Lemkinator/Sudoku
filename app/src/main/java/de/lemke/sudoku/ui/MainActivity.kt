@@ -131,7 +131,7 @@ class MainActivity :
         ) ?: return
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        openMain(savedInstanceState?.getString(KEY_SELECTED_TAB)?.let(MainTab::valueOf) ?: MainTab.SUDOKU)
+        openMain(MainTab.entries[savedInstanceState?.getInt(KEY_SELECTED_TAB) ?: MainTab.SUDOKU.ordinal])
     }
 
     override fun onStart() {
@@ -154,7 +154,7 @@ class MainActivity :
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(KEY_SELECTED_TAB, selectedTab.name)
+        outState.putInt(KEY_SELECTED_TAB, selectedTab.ordinal)
     }
 
     override fun onDestroy() {
