@@ -18,12 +18,17 @@ package de.lemke.sudoku.engine
 
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.comparables.shouldBeLessThan
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import java.io.File
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.measureTimedValue
 
 /** The seeds of the other tests stay below this one. */
 private const val FIRST_NEW_SEED = 1_000_000L
@@ -33,6 +38,9 @@ private const val PERCENT = 100
 
 /** Kotest ends a test after ten minutes without its own limit. */
 internal val LONG_RUN_LIMIT = 3.hours
+
+/** What 99 of 100 searches for a hint on 9x9 must stay below. */
+private val HINT_LIMIT = 20.milliseconds
 
 private class LevelRows(
     val boxRows: Int,
@@ -120,6 +128,44 @@ class LongRunTest : ShouldSpec() {
         }
     }
 
+    /** Plays the hardest level and prints how long a search takes. */
+    private fun playByHints(
+        rows: LevelRows,
+        seeds: Int,
+    ) {
+        val rules = Rules.boxes(rows.boxRows, rows.boxColumns)
+        val searches = mutableListOf<Duration>()
+        val stuck = mutableListOf<Long>()
+        val fallbacks = mutableListOf<Long>()
+        val games = firstSeed until firstSeed + seeds / rows.seedsPerSeed
+        for (seed in games) {
+            withClue("${rules.digits}x${rules.digits}, seed $seed") {
+                val puzzle = engine.generate(rules, rows.levels, rows.levels.lastIndex, seed).puzzle
+                val player = HintPlayer(rules, puzzle.puzzleDigits())
+                var usesEarlierNotes = false
+                while (player.openCells > 0) {
+                    val (step, time) = measureTimedValue { player.hint() }
+                    searches += time
+                    if (step == null) {
+                        stuck += seed
+                        break
+                    }
+                    step.mistakes(puzzle.solution).shouldBeEmpty()
+                    usesEarlierNotes = usesEarlierNotes || step.usesEarlierNotes
+                    player.carryOut(step)
+                }
+                if (usesEarlierNotes) fallbacks += seed
+            }
+        }
+        searches.sort()
+        println(
+            "HINTS ${rules.digits} seeds $games stuck ${stuck.size} fallback ${fallbacks.size} searches ${searches.size} " +
+                "p50 ${searches.percentile(50)} p99 ${searches.percentile(99)} max ${searches.last()}",
+        )
+        stuck.shouldBeEmpty()
+        if (rules.digits == 9) searches.percentile(99) shouldBeLessThan HINT_LIMIT
+    }
+
     private fun ratingOf(
         rules: Rules,
         puzzle: Generated,
@@ -152,6 +198,18 @@ class LongRunTest : ShouldSpec() {
 
             recheck(Rules.boxes(3, 3), givens = 23, seeds)
             recheck(Rules.boxes(4, 4), givens = 116, seeds / SEEDS_PER_16X16_SEED)
+        }
+
+        should("solve new Expert games by hints alone").config(
+            enabled = longRun != null,
+            timeout = LONG_RUN_LIMIT,
+            invocationTimeout = LONG_RUN_LIMIT,
+        ) {
+            val seeds = checkNotNull(longRun)
+
+            playByHints(LevelRows(2, 3, LEVELS_6X6, seedsPerSeed = 1), seeds)
+            playByHints(LevelRows(3, 3, LEVELS_9X9, seedsPerSeed = 1), seeds)
+            playByHints(LevelRows(4, 4, LEVELS_16X16, seedsPerSeed = SEEDS_PER_16X16_SEED), seeds)
         }
 
         should("find one solution for every puzzle of a file").config(

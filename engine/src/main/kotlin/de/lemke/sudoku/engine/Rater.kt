@@ -32,11 +32,7 @@ internal fun rate(
     var needed = Technique.FULL_HOUSE
     var effort = 0.0
     while (!notes.isComplete) {
-        val steps =
-            allowed.firstNotNullOfOrNull { technique ->
-                checkCancelled()
-                notes.steps(technique).ifEmpty { null }
-            } ?: return null
+        val steps = notes.easiestSteps(allowed, checkCancelled).ifEmpty { return null }
         val technique = steps.first().technique
         effort += technique.cost * (1..steps.size).sumOf { 1.0 / it }
         needed = maxOf(needed, technique)
@@ -44,3 +40,14 @@ internal fun rate(
     }
     return Rating(needed, effort)
 }
+
+/** Every step of the first of [techniques] that offers one. */
+internal fun Notes.easiestSteps(
+    techniques: List<Technique>,
+    checkCancelled: () -> Unit,
+): List<Step> =
+    techniques
+        .firstNotNullOfOrNull { technique ->
+            checkCancelled()
+            steps(technique).ifEmpty { null }
+        }.orEmpty()

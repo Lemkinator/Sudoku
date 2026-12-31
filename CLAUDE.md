@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
-./gradlew :engine:test --tests '*.LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
+./gradlew :engine:test --tests '*.LongRunTest' -Pengine.longRun=<count>   # Recheck puzzles of new seeds and solve them by hints, from -Pengine.firstSeed=<seed> on; -Pengine.puzzleFile=<absolute path> a list
 ./gradlew :engine:test --tests '*SharedPuzzlesLongRunTest' -Pengine.longRun=<count>   # Recheck the shared levels and dailies
 ./gradlew connectedAndroidTest   # Instrumented tests on every connected device, or on ANDROID_SERIAL
 ./gradlew spotlessCheck detektMain detektTest   # Static analysis (formatting + code smells)
@@ -110,6 +110,8 @@ de.lemke.sudoku/
 and clears clues in one pass while the solution stays the only one, so a puzzle can keep more clues than wanted. Its work limits count
 search states (nodes), never time, and its random numbers come from its own `SplitMix64`, so a seed gives the same puzzle on every
 device. A puzzle is rated by the hardest `Technique` it needs and by an effort, the summed cost of its steps.
+`SudokuEngine.hint` finds the next `HintStep` of a `PlayedBoard`, a digit before a removal. The notes of the player never prove a step,
+they only tell which removals are done. `SudokuEngine.steps` lists the steps of one technique. Both give each step its `Pattern`.
 `Levels.kt` holds one row per board size and difficulty: givens, steps and effort. The engine tries seeded puzzles until one fits
 its row, and else returns the hardest one with the level it really has. A stored game is never rated again. The app reaches it through `PuzzleGenerator`, which `di/PuzzleGeneratorModule.kt` binds to `EnginePuzzleGenerator`.
 `SharedPuzzles` derives the fixed seeds of dailies and levels and the difficulty of a day; web and Windows versions use the same rule.
