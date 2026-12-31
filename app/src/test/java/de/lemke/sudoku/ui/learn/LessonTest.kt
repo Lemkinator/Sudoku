@@ -41,6 +41,47 @@ private val atNotes = atAll.enter(13, 3)
 private val atCleanup = atNotes.enterBothNotes()
 private val atFree = atCleanup.toggleNotes().enter(11, 2)
 
+/** A tap on a number button; the button of a complete number is off. */
+private fun LessonState.press(digit: Int): LessonState = if (digit in board.completedDigits) this else tap(InputTap.Digit(digit))
+
+private fun LessonState.canToggleNotes(): Boolean = task >= LessonTask.NOTES
+
+/** Every state one input of the player can lead to, without the count of the replies, which never ends. */
+private fun LessonState.next(): List<LessonState> =
+    (
+        (0..15).map { tap(InputTap.Cell(it)) } +
+            (1..4).map { press(it) } +
+            task.cells.map { erase(it) } +
+            listOfNotNull(if (canToggleNotes()) toggleNotes() else null)
+    ).map { it.copy(replyCount = 0) }
+
+private fun reachableStates(): Set<LessonState> {
+    val seen = mutableSetOf(LessonState())
+    val open = ArrayDeque(seen)
+    while (open.isNotEmpty()) {
+        open += open.removeFirst().next().filter { it.end == null && seen.add(it) }
+    }
+    return seen
+}
+
+/** Does what the shown text says, and reads it again as soon as it changes. */
+private fun LessonState.follow(cellFirst: Boolean): LessonState {
+    val wantsNotes = task == LessonTask.NOTES
+    if (canToggleNotes() && input.notesMode != wantsNotes) return toggleNotes()
+    val cell = task.cells.first { !board[it].correct }
+    val digit = if (wantsNotes) listOf(1, 2).first { it !in board[cell].notes } else board[cell].solution
+    val first = if (cellFirst) tap(InputTap.Cell(cell)) else press(digit)
+    val textChanged = first.task != task || first.end != null || first.reply !in setOf(null, reply)
+    return when {
+        textChanged -> first
+        cellFirst -> first.press(digit)
+        else -> first.tap(InputTap.Cell(cell))
+    }
+}
+
+private fun LessonState.endsWhenFollowed(cellFirst: Boolean): Boolean =
+    generateSequence(this) { if (it.end == null) it.follow(cellFirst) else null }.take(60).any { it.end == LessonEnd.SOLVED }
+
 class LessonTest : ShouldSpec(
     {
         should("the puzzle has one solution, and it is the one of the lesson") {
@@ -132,10 +173,19 @@ class LessonTest : ShouldSpec(
             LessonState().enter(2, 3).enter(2, 1).task shouldBe LessonTask.COLUMN
         }
 
-        should("the same wrong number again changes nothing on the board") {
+        should("the same wrong number again changes nothing on the board and gets the same reply") {
             val wrong = LessonState().enter(2, 3)
+            val again = wrong.enter(2, 3)
 
-            wrong.enter(2, 3).board shouldBe wrong.board
+            again.board shouldBe wrong.board
+            again.reply shouldBe LessonReply.AlreadyIn(Region.ROW, 3)
+            again.replyCount shouldBe 2
+        }
+
+        should("a number on a cell that is right already changes nothing and gets no reply") {
+            val one = atFree.enter(5, 1)
+
+            one.enter(5, 2) shouldBe one
         }
 
         should("a tap that selects a cell brings the text of the task back") {
@@ -148,7 +198,7 @@ class LessonTest : ShouldSpec(
         should("a long press erases a number of the player and nothing else") {
             val wrong = LessonState().enter(2, 3)
 
-            wrong.erase(2) shouldBe LessonState()
+            wrong.erase(2) shouldBe LessonState(replyCount = 1)
             wrong.erase(0) shouldBe wrong
             LessonState().erase(2) shouldBe LessonState()
         }
@@ -174,6 +224,21 @@ class LessonTest : ShouldSpec(
             first.reply shouldBe LessonReply.SecondNote
             first.task shouldBe LessonTask.NOTES
             first.enter(15, 2).reply.shouldBeNull()
+        }
+
+        should("the text after a first note works when the number was selected first") {
+            val first = atNotes.toggleNotes().tap(InputTap.Digit(1)).tap(InputTap.Cell(15))
+            first.reply shouldBe LessonReply.SecondNote
+
+            first.tap(InputTap.Cell(15)).tap(InputTap.Digit(2)).task shouldBe LessonTask.CLEANUP
+        }
+
+        should("the texts lead to the end from every state, cell first and number first") {
+            val states = reachableStates()
+
+            states.map { it.task }.toSet() shouldBe LessonTask.entries.toSet()
+            states.firstOrNull { !it.endsWhenFollowed(cellFirst = true) }.shouldBeNull()
+            states.firstOrNull { !it.endsWhenFollowed(cellFirst = false) }.shouldBeNull()
         }
 
         should("the cleanup task refuses a note while Note is on") {

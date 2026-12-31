@@ -112,7 +112,7 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         binding.board.render =
             boardRenderOf(lesson.board, lesson.input, highlightRegional = false, highlightNumber = true).copy(highlighted = lesson.marked)
         when {
-            end == null -> renderTask(lesson, isNew = previous?.task != lesson.task)
+            end == null -> renderTask(lesson, isNew = previous?.task != lesson.task, isReplied = previous?.replyCount != lesson.replyCount)
             end == LessonEnd.SOLVED && isJustSolved(previous) && userSettings.animationsEnabled -> celebrate { showEnd(end) }
             else -> showEnd(end)
         }
@@ -125,13 +125,18 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
     private fun renderTask(
         lesson: LessonState,
         isNew: Boolean,
+        isReplied: Boolean,
     ) {
         binding.toolbarLayout.setSubtitle(getString(R.string.lesson_progress, lesson.task.ordinal + 1, LessonTask.entries.size))
         val completedDigits = lesson.board.completedDigits
         val reply = lesson.reply
+        val newText = if (reply == null) getString(lesson.task.text) else reply.text(this)
         with(binding.controls) {
-            text.text = if (reply == null) getString(lesson.task.text) else reply.text(this@HowToPlayActivity)
-            textScroll.scrollTo(0, 0)
+            // Setting the text makes TalkBack read it, the same text included.
+            if (isReplied || newText != text.text.toString()) {
+                text.text = newText
+                textScroll.scrollTo(0, 0)
+            }
             noteButton.isEnabled = lesson.task >= LessonTask.NOTES
             noteButton.isSelected = lesson.input.notesMode
         }

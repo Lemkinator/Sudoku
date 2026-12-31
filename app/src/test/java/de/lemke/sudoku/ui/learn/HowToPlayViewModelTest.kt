@@ -53,7 +53,7 @@ class HowToPlayViewModelTest : ShouldSpec(
             viewModel.onTap(InputTap.Digit(3))
 
             viewModel.onErased(2)
-            viewModel.lesson.value shouldBe LessonState()
+            viewModel.lesson.value.board shouldBe LessonState().board
             viewModel.onNotesToggled()
             viewModel.lesson.value.input.notesMode
                 .shouldBeTrue()

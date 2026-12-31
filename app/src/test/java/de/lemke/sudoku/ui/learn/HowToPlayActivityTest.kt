@@ -21,6 +21,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -205,6 +206,45 @@ class HowToPlayActivityTest {
             activity.enter(15, 2)
             activity.enter(11, 2)
             activity.text shouldBe "Note is still on. Turn it off first."
+        }
+
+    private fun HowToPlayActivity.countTextChanges(taps: () -> Unit): Int {
+        var changes = 0
+        binding.controls.text.doAfterTextChanged { changes++ }
+        taps()
+        idleMainLooper()
+        return changes
+    }
+
+    @Test
+    fun `a tap that keeps the text does not announce it again`() =
+        launch { activity -> activity.countTextChanges { activity.tapCell(2) } shouldBe 0 }
+
+    @Test
+    fun `the same refusal is announced each time`() =
+        launch { activity ->
+            activity.countTextChanges {
+                activity.tapCell(0)
+                activity.tapCell(0)
+            } shouldBe 2
+        }
+
+    @Test
+    fun `the same wrong number is refused each time when the number was selected first`() =
+        launch { activity ->
+            activity.countTextChanges {
+                activity.tapDigit(3)
+                activity.tapCell(2)
+                activity.tapCell(2)
+            } shouldBe 2
+            activity.text shouldBe "The 3 is already in this row. Try another number."
+        }
+
+    @Test
+    fun `the keyboard can reach the board`() =
+        launch { activity ->
+            activity.binding.board.isFocusable
+                .shouldBeTrue()
         }
 
     @Test

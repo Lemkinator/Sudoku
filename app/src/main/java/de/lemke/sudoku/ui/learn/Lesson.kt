@@ -131,6 +131,7 @@ data class LessonState(
     private val digits: List<Int?> = lessonSudoku.board.cells.map { it.value },
     private val notes: List<Int> = lessonSudoku.board.cells.map { it.notes.bits },
     val reply: LessonReply? = null,
+    val replyCount: Int = 0,
     val end: LessonEnd? = null,
 ) : Serializable {
     val board: Board
@@ -152,7 +153,7 @@ data class LessonState(
     fun tap(tap: InputTap): LessonState =
         when {
             end != null -> this
-            tap is InputTap.Cell && tap.index !in task.cells -> copy(reply = task.cells.singleOrNull()?.let(LessonReply::Elsewhere))
+            tap is InputTap.Cell && tap.index !in task.cells -> elsewhere()
             else -> step(tap)
         }
 
@@ -167,7 +168,7 @@ data class LessonState(
         val refusal = step.move?.let(::refusalOf)
         return when {
             step.move == null -> copy(input = step.input, reply = null)
-            refusal != null -> copy(reply = refusal)
+            refusal != null -> replied(refusal)
             else -> copy(input = step.input).play(step.move)
         }
     }
@@ -180,15 +181,35 @@ data class LessonState(
             else -> null
         }
 
+    private fun elsewhere(): LessonState {
+        val cell = task.cells.singleOrNull() ?: return copy(reply = null)
+        return replied(LessonReply.Elsewhere(cell))
+    }
+
+    /** Counts each reply, so that the same one twice is still a new state. */
+    private fun replied(reply: LessonReply): LessonState = copy(reply = reply, replyCount = replyCount + 1)
+
     private fun play(move: BoardMove): LessonState {
-        val result = board.apply(move) ?: return copy(reply = null)
-        val played = copy(digits = result.board.cells.map { it.value }, notes = result.board.cells.map { it.notes.bits }, reply = null)
-        val wrong = (move as? BoardMove.Enter)?.takeIf { result.error }
+        val result = board.apply(move)
+        val next = if (result == null) board else result.board
+        val cell = next[move.index]
+        val played = copy(digits = next.cells.map { it.value }, notes = next.cells.map { it.notes.bits }, reply = null)
         return when {
-            task.isDone(result.board) -> played.advance()
-            wrong != null -> played.copy(reply = LessonReply.AlreadyIn(regionWith(wrong.digit, move.index), wrong.digit))
-            task == LessonTask.NOTES && result.noteAdded -> played.copy(reply = LessonReply.SecondNote)
-            else -> played
+            task.isDone(next) -> {
+                played.advance()
+            }
+
+            move is BoardMove.Enter && cell.error -> {
+                played.replied(LessonReply.AlreadyIn(regionWith(move.digit, move.index), move.digit))
+            }
+
+            task == LessonTask.NOTES && move is BoardMove.ToggleNote && move.digit in cell.notes -> {
+                played.copy(input = input.copy(selection = null)).replied(LessonReply.SecondNote)
+            }
+
+            else -> {
+                played
+            }
         }
     }
 
