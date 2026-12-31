@@ -91,7 +91,11 @@ class QueueSudokuSaveUseCase @Inject constructor(
             previous?.join()
             return block()
         } finally {
-            previous?.invokeOnCompletion { finished.complete(Unit) } ?: finished.complete(Unit)
+            if (previous == null) {
+                finished.complete(Unit)
+            } else {
+                previous.invokeOnCompletion { finished.complete(Unit) }
+            }
         }
     }
 

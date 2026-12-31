@@ -419,14 +419,14 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     }
 
     private fun showGameOver(playing: SudokuGame.Playing) {
-        AlertDialog
-            .Builder(this@SudokuActivity)
-            .setTitle(R.string.gameover)
-            .setMessage(getString(R.string.error_limit_reached, playing.errorLimit))
-            .setPositiveButton(R.string.restart) { _, _ -> singleLaunch { viewModel.onRestart() } }
-            .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
-            .showOnce(GAME_OVER_DIALOG_TAG)
-            ?.let { gameOverDialog = it }
+        gameOverDialog =
+            AlertDialog
+                .Builder(this@SudokuActivity)
+                .setTitle(R.string.gameover)
+                .setMessage(getString(R.string.error_limit_reached, playing.errorLimit))
+                .setPositiveButton(R.string.restart) { _, _ -> singleLaunch { viewModel.onRestart() } }
+                .setNeutralButton(commonutilsAndroidR.string.commonutils_ok, null)
+                .showOnce(GAME_OVER_DIALOG_TAG)
     }
 
     private fun showMove(

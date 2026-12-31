@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.AlarmManager
 import android.content.Context
 import android.content.DialogInterface.BUTTON_NEGATIVE
@@ -158,7 +159,7 @@ class IntroActivityLaunchOutcomeTest {
             idleMainLooper()
 
             shadowOf(activity).lastRequestedPermission.shouldBeNull()
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission
+            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
 
             controller.pause().resume()
             idleMainLooper()

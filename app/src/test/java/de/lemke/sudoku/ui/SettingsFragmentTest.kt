@@ -356,6 +356,8 @@ class SettingsFragmentTest {
             val pref = fragment.pref<SeslSwitchPreferenceScreen>("dailySudokuNotificationEnabled")
             pref.onPreferenceClickListener?.onPreferenceClick(pref)
             pref.isChecked.shouldBeFalse()
+            val request = shadowOf(fragment.requireActivity()).lastRequestedPermission.shouldNotBeNull()
+            request.requestedPermissions.toList() shouldBe listOf(POST_NOTIFICATIONS)
         }
 
     @Test

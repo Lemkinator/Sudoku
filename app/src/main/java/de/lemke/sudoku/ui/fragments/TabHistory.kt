@@ -126,7 +126,7 @@ class TabHistory :
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (!this::binding.isInitialized) return
+        if (view == null) return
         outState.saveSearchAndActionMode(
             isActionMode = drawerLayout.isActionMode,
             selectedIds = sudokuListAdapter.getSelectedIds(),

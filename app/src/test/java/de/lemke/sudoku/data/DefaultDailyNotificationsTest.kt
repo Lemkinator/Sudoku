@@ -148,20 +148,20 @@ class DefaultDailyNotificationsTest {
     }
 
     @Test
-    fun `isPermissionGranted follows the POST_NOTIFICATIONS grant`() {
+    fun `the POST_NOTIFICATIONS permission is missing until granted`() {
         shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        dailyNotifications.isPermissionGranted() shouldBe true
+        dailyNotifications.missingPermission().shouldBeNull()
 
         shadowOf(context).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        dailyNotifications.isPermissionGranted() shouldBe false
+        dailyNotifications.missingPermission() shouldBe Manifest.permission.POST_NOTIFICATIONS
     }
 
     @Test
     @Config(sdk = [32])
-    fun `isPermissionGranted is true below Android 13 without a POST_NOTIFICATIONS grant`() {
+    fun `no permission is missing below Android 13 without a POST_NOTIFICATIONS grant`() {
         shadowOf(context as Application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
-        dailyNotifications.isPermissionGranted() shouldBe true
+        dailyNotifications.missingPermission().shouldBeNull()
     }
 
     @Test

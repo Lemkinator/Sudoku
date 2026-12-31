@@ -40,16 +40,16 @@ class GenerateSudokuLevelUseCase @Inject constructor(
         level: Int,
     ): Sudoku =
         withContext(defaultDispatcher) {
+            val mode = GameMode.Level(level)
             val difficulty =
-                when (level) {
-                    in 1..30 -> Difficulty.VERY_EASY
-                    in 31..100 -> Difficulty.EASY
-                    in 101..200 -> Difficulty.MEDIUM
-                    in 201..500 -> Difficulty.HARD
+                when {
+                    level <= 30 -> Difficulty.VERY_EASY
+                    level <= 100 -> Difficulty.EASY
+                    level <= 200 -> Difficulty.MEDIUM
+                    level <= 500 -> Difficulty.HARD
                     else -> Difficulty.EXPERT
                 }
             val now = LocalDateTime.now(clock)
-            val mode = GameMode.Level(level)
             val puzzle = generateFields(size, difficulty, mode)
             return@withContext Sudoku(
                 info =

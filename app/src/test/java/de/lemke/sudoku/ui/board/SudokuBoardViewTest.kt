@@ -22,6 +22,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Picture
+import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
@@ -44,6 +45,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -60,11 +62,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
 private const val BOARD_COLOR = 0xFFFCFCFF.toInt()
 private const val FRAMES_INTO_ANIMATION = 6
+private const val PULSE_FRAME_MILLIS = 50L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -522,6 +526,50 @@ class SudokuBoardViewTest {
         moving.sameAs(rest).shouldBeFalse()
         draw().sameAs(rest).shouldBeTrue()
         ended shouldBe 1
+    }
+
+    @Test
+    fun `a pulse on a filled cell grows the digit with the cell, without rotation`() {
+        val board = testSudoku(SudokuSize.NINE).board
+        view.render = BoardRender(board.with(40, Cell(board[40].solution, value = board[40].solution, origin = CellOrigin.GIVEN)))
+        val cell = view.geometry.shouldNotBeNull().cellBox(40)
+        val rest = draw().inkBounds(context.getColor(R.color.board_given), cell.left, cell.top, cell.right, cell.bottom)
+
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(PULSE_FRAME_MILLIS))
+        view.animateCells(listOf(listOf(40)), CellAnimation.PULSE)
+        repeat((CellAnimation.PULSE.legMillis / PULSE_FRAME_MILLIS).toInt()) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PULSE_FRAME_MILLIS))
+        }
+        val halfWidth = (cell.right - cell.left) * CellAnimation.PULSE.scale / 2
+        val halfHeight = (cell.bottom - cell.top) * CellAnimation.PULSE.scale / 2
+        val pulsed =
+            draw().inkBounds(
+                context.getColor(R.color.board_given),
+                cell.centerX - halfWidth,
+                cell.centerY - halfHeight,
+                cell.centerX + halfWidth,
+                cell.centerY + halfHeight,
+            )
+
+        pulsed.width().toFloat() / rest.width() shouldBe (1.5f plusOrMinus 0.15f)
+        pulsed.height().toFloat() / rest.height() shouldBe (1.5f plusOrMinus 0.15f)
+    }
+
+    private fun Bitmap.inkBounds(
+        color: Int,
+        left: Float,
+        top: Float,
+        right: Float,
+        bottom: Float,
+    ): Rect {
+        val bounds = Rect()
+        for (x in left.toInt() until right.toInt()) {
+            for (y in top.toInt() until bottom.toInt()) {
+                if (getPixel(x, y) == color) bounds.union(x, y, x + 1, y + 1)
+            }
+        }
+        return bounds
     }
 
     @Test

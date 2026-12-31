@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -146,7 +147,7 @@ class SettingsViewModelTest {
         userSettings.dailySudokuNotificationEnabled = false
         dailyNotifications.permissionGranted = false
         val result = viewModel.onDailyNotificationToggleRequested(true)
-        result shouldBe DailyNotificationToggleResult.NeedsPermission
+        result shouldBe DailyNotificationToggleResult.NeedsPermission(POST_NOTIFICATIONS)
         userSettings.dailySudokuNotificationEnabled.shouldBeFalse()
         dailyNotifications.scheduledAt.shouldBeNull()
     }

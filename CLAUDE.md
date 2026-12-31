@@ -274,7 +274,7 @@ Four tools run as part of `./gradlew build`, and dependency analysis runs separa
   The androidTest task skips `src/testShared`, which the unit-test task analyzes.
 - **Lint** — `app/lint.xml` lists the approved Overdraw files; `app/lint-baseline.xml` holds the other known findings.
 - **Kover** — the `android-app` plugin holds the excluded classes and verifies the `debug` variant;
-  `app/build.gradle.kts` sets the floor (`androidApp { coverageFloor = 99 }`). `engine/build.gradle.kts` holds its own
+  `app/build.gradle.kts` sets the floor (`androidApp { coverageFloor = 100 }`). `engine/build.gradle.kts` holds its own
   `kover { reports { total { ... } } }` rule.
   Verify: `./gradlew koverVerifyDebug :engine:koverVerify`. CI strips zero-instruction `<line>` entries from the
   Kover XML (`.github/scripts/strip-zero-instruction-lines.py`) before the Codecov upload.

@@ -47,7 +47,8 @@ fun interface TodaysDailyIntent {
 
 /** Shows the daily sudoku notification and schedules the alarm that triggers it. */
 interface DailyNotifications {
-    fun isPermissionGranted(): Boolean
+    /** The permission that the user still has to grant before a notification can be posted, or null. */
+    fun missingPermission(): String?
 
     /** Whether the system keeps the daily notification from the user: notifications, its channel or the permission is off. */
     fun isBlocked(): Boolean
@@ -70,8 +71,12 @@ class DefaultDailyNotifications @Inject constructor(
 ) : DailyNotifications {
     private val channelId = context.getString(R.string.daily_sudoku_notification_channel_id)
 
-    override fun isPermissionGranted(): Boolean =
-        SDK_INT < TIRAMISU || ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PERMISSION_GRANTED
+    override fun missingPermission(): String? =
+        if (SDK_INT >= TIRAMISU && ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) != PERMISSION_GRANTED) {
+            POST_NOTIFICATIONS
+        } else {
+            null
+        }
 
     override fun isBlocked(): Boolean {
         val notificationManager = NotificationManagerCompat.from(context)

@@ -16,25 +16,20 @@
 
 package de.lemke.sudoku.ui
 
+import android.app.AlarmManager
 import android.content.DialogInterface.BUTTON_POSITIVE
 import androidx.appcompat.app.AlertDialog
 import androidx.test.core.app.ApplicationProvider
-import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
-import dagger.hilt.android.testing.UninstallModules
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.utils.setupOnboarding
-import de.lemke.sudoku.data.DailyNotifications
-import de.lemke.sudoku.data.FakeDailyNotifications
-import de.lemke.sudoku.di.DailyNotificationsModule
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import java.time.LocalTime
-import java.time.ZoneId
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -47,19 +42,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
 
 /** API 32 has no runtime notification permission, so it counts as granted. */
-@UninstallModules(DailyNotificationsModule::class)
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
 @Config(application = HiltTestApplication::class, sdk = [32])
 class IntroActivityLegacyPermissionTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
-
-    private val fakeDailyNotifications = FakeDailyNotifications(permissionGranted = false)
-
-    @BindValue
-    @JvmField
-    val dailyNotifications: DailyNotifications = fakeDailyNotifications
 
     private val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
 
@@ -84,7 +72,7 @@ class IntroActivityLegacyPermissionTest {
             idleMainLooper()
 
             shadowOf(activity).lastRequestedPermission.shouldBeNull()
-            fakeDailyNotifications.scheduledAt?.atZone(ZoneId.systemDefault())?.toLocalTime() shouldBe LocalTime.of(9, 0)
+            shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms shouldHaveSize 1
             shadowOf(activity)
                 .nextStartedActivity
                 .shouldNotBeNull()

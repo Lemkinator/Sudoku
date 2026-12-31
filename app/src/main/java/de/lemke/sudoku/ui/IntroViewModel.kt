@@ -38,7 +38,7 @@ sealed interface NotificationChoice : Serializable {
 
     data object Pending : NotificationChoice
 
-    data object RequestPermission : Result
+    data class RequestPermission(val permission: String) : Result
 
     data object Saved : Result
 }
@@ -71,10 +71,11 @@ class IntroViewModel @Inject constructor(
     fun onNotificationsDeclined() = setNotificationsEnabledAndAdvance(false)
 
     fun onNotificationsAccepted() {
-        if (dailyNotifications.isPermissionGranted()) {
+        val permission = dailyNotifications.missingPermission()
+        if (permission == null) {
             setNotificationsEnabledAndAdvance(true)
         } else {
-            notificationChoice.value = NotificationChoice.RequestPermission
+            notificationChoice.value = NotificationChoice.RequestPermission(permission)
         }
     }
 

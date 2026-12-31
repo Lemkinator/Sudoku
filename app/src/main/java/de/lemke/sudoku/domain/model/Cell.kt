@@ -33,7 +33,7 @@ data class Cell(
     val origin: CellOrigin = CellOrigin.PLAYER,
     val notes: NoteMask = NoteMask.EMPTY,
 ) {
-    val error: Boolean get() = value != null && value != solution
-    val correct: Boolean get() = value != null && value == solution
+    val error: Boolean get() = value != null && !correct
+    val correct: Boolean get() = value == solution
     val locked: Boolean get() = origin != CellOrigin.PLAYER
 }

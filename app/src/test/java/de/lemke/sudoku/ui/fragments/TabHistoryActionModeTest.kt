@@ -326,6 +326,22 @@ class TabHistoryActionModeTest {
     }
 
     @Test
+    fun `a block multi-selection outside action mode starts it`() =
+        withThreeRows {
+            val listener = binding.sudokuHistoryList.seslGetOnMultiSelectedListener().shouldNotBeNull()
+
+            val x = row(0).left + row(0).width / 2
+            val y = row(0).top + row(0).height / 2
+
+            listener.onMultiSelectStart(x, y)
+            listener.onMultiSelectStop(x, y)
+            idleMainLooper()
+
+            requireActivity().findViewById<DrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+            selectedRows() shouldBe listOf(0)
+        }
+
+    @Test
     fun `a long click without a finger on an untouched list selects that row`() =
         withThreeRows {
             longClickWithoutFinger(1)

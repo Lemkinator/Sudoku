@@ -169,12 +169,7 @@ class SudokuListAdapter(
                 override fun areContentsTheSame(
                     oldItem: SudokuListItem,
                     newItem: SudokuListItem,
-                ): Boolean =
-                    when (oldItem) {
-                        is SudokuItem if newItem is SudokuItem -> oldItem.summary == newItem.summary
-                        is SeparatorItem if newItem is SeparatorItem -> oldItem == newItem
-                        else -> false
-                    }
+                ): Boolean = oldItem == newItem
             }
     }
 

@@ -53,8 +53,8 @@ kover {
         total {
             verify {
                 rule {
-                    minBound(99, coverageUnits = CoverageUnit.INSTRUCTION)
-                    minBound(99, coverageUnits = CoverageUnit.BRANCH)
+                    minBound(100, coverageUnits = CoverageUnit.INSTRUCTION)
+                    minBound(100, coverageUnits = CoverageUnit.BRANCH)
                 }
             }
         }

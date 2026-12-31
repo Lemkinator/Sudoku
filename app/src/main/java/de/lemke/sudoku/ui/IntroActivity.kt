@@ -16,12 +16,9 @@
 
 package de.lemke.sudoku.ui
 
-import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.content.DialogInterface
 import android.content.DialogInterface.BUTTON_NEGATIVE
-import android.os.Build
-import android.os.Build.VERSION.SDK_INT
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -279,12 +276,8 @@ class IntroActivity : AbsFloatingScrollActivity() {
                     advanceOnboarding().isSettled
                 }
 
-                NotificationChoice.RequestPermission -> {
-                    if (SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        requestPermissionLauncher.tryLaunch(POST_NOTIFICATIONS)
-                    } else {
-                        true.also { viewModel.onNotificationPermissionResult(isGranted = true) }
-                    }
+                is NotificationChoice.RequestPermission -> {
+                    requestPermissionLauncher.tryLaunch(result.permission)
                 }
             }
         if (settled) viewModel.onNotificationChoiceHandled(result)

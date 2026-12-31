@@ -392,6 +392,23 @@ class MainActivityMenuTest {
     }
 
     @Test
+    fun `a file tapped above an open game whose task closed meanwhile closes the main screen`() {
+        val sudoku = serveSudoku()
+        val goneTask =
+            mockk<AppTask> {
+                every { taskInfo } returns RecentTaskInfo().apply { id = 0 }
+                every { finishAndRemoveTask() } throws IllegalArgumentException("Unable to find task ID 0")
+            }
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context.getSystemService(ActivityManager::class.java)).setAppTasks(listOf(goneTask))
+
+        openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
+            activity.startedAboveMain().shouldOpen(sudoku)
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
     fun `a file tapped in another app's task closes only the main screen there`() {
         val sudoku = serveSudoku()
         openFile(tappedFileIntent(), isTaskRoot = false) { activity ->
