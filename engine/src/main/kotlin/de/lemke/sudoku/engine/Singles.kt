@@ -18,7 +18,10 @@ package de.lemke.sudoku.engine
 
 internal fun Notes.fullHouses(): List<Step> =
     units.mapNotNull { unit ->
-        unit.singleOrNull { mask(it) != 0 }?.let { placing(Technique.FULL_HOUSE, it, mask(it)) }
+        unit.singleOrNull { mask(it) != 0 }?.let { cell ->
+            val place = firstCandidate(cell)
+            placing(Technique.FULL_HOUSE, place) { singleIn(unit, place) }
+        }
     }
 
 /** A digit with one place left in one of [units]. */
@@ -30,7 +33,10 @@ internal fun Notes.hiddenSingles(
         units.forEach { unit ->
             rules.allDigits.forEachBit { digit ->
                 val places = positions(unit, 1 shl digit)
-                if (places.countOneBits() == 1) add(placing(technique, unit[places.countTrailingZeroBits()], 1 shl digit))
+                if (places.countOneBits() == 1) {
+                    val place = Candidate(unit[places.countTrailingZeroBits()], digit + 1)
+                    add(placing(technique, place) { singleIn(unit, place) })
+                }
             }
         }
     }
@@ -38,10 +44,15 @@ internal fun Notes.hiddenSingles(
 internal fun Notes.nakedSingles(): List<Step> =
     (0 until rules.cellCount)
         .filter { mask(it).countOneBits() == 1 }
-        .map { placing(Technique.NAKED_SINGLE, it, mask(it)) }
+        .map { cell ->
+            placing(Technique.NAKED_SINGLE, firstCandidate(cell)) {
+                Pattern(unitsAround(cell), groups = emptyList(), blockersOf(cell))
+            }
+        }
 
-private fun placing(
-    technique: Technique,
-    cell: Int,
-    mask: Int,
-) = Step(technique, Candidate(cell, mask.countTrailingZeroBits() + 1), emptySet())
+private fun Notes.firstCandidate(cell: Int) = Candidate(cell, mask(cell).countTrailingZeroBits() + 1)
+
+private fun Notes.singleIn(
+    unit: IntArray,
+    place: Candidate,
+) = Pattern(listOf(unit.toList()), groups = emptyList(), blockersIn(unit, place))

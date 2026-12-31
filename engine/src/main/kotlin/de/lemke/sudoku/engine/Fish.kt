@@ -29,7 +29,9 @@ internal fun Notes.fish(
                 val open = base.indices.filter { places[it].countOneBits() in 2..size }
                 choose(IntArray(open.size) { places[open[it]] }, size, limit = size) { chosen, crossing ->
                     val used = chosen.map { open[it] }
-                    removalOrNull(technique, outside(cover, crossing, used), mask)?.let(::add)
+                    removalOrNull(technique, outside(cover, crossing, used), mask) {
+                        fishPattern(used.map { base[it] }, cover, crossing, mask)
+                    }?.let(::add)
                 }
             }
         }
@@ -55,13 +57,27 @@ internal fun Notes.finnedFish(
                     forEachSubset(union, size) { covered ->
                         val box = finBox(base, used, places, covered)
                         if (box != NO_BOX) {
-                            removalOrNull(technique, outside(cover, covered, used).filter { boxOf(it) == box }, mask)?.let(::add)
+                            removalOrNull(technique, outside(cover, covered, used).filter { boxOf(it) == box }, mask) {
+                                fishPattern(used.map { base[it] }, cover, covered, mask)
+                            }?.let(::add)
                         }
                     }
                 }
             }
         }
     }
+
+/** The digit of [mask] in the [base] lines: where the [cover] lines in [crossing] meet them, and in a second group the fins. */
+private fun Notes.fishPattern(
+    base: List<IntArray>,
+    cover: List<IntArray>,
+    crossing: Int,
+    mask: Int,
+): Pattern {
+    val covers = cover.filterIndexed { index, _ -> crossing and (1 shl index) != 0 }
+    val (body, fins) = base.flatMap { cellsWith(it, mask) }.partition { cell -> covers.any { cell in it } }
+    return Pattern((base + covers).map { it.toList() }, listOf(body, fins).filter { it.isNotEmpty() }.map { candidatesIn(it, mask) })
+}
 
 /** Calls [action] with every subset of the bits of [mask] that has [size] of them. */
 private inline fun forEachSubset(

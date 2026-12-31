@@ -38,22 +38,44 @@ internal fun distances(
     return distances
 }
 
+/** The cells from [end] to the start of [distances], each a neighbor of the one before. */
+private fun wayBack(
+    end: Int,
+    distances: IntArray,
+    neighbors: (Int) -> List<Int>,
+): List<Int> = (distances[end] downTo 1).runningFold(end) { cell, left -> neighbors(cell).first { distances[it] == left - 1 } }
+
+/** The links between [cells], and their candidates in two groups in turn. */
+private fun Notes.chainPattern(cells: List<Int>): Pattern {
+    val (odd, even) = cells.withIndex().partition { it.index % 2 == 0 }
+    return Pattern(
+        cells.zipWithNext(::unitWith).distinct(),
+        listOf(odd, even).map { turn -> candidatesIn(turn.map { it.value }, rules.allDigits) },
+    )
+}
+
 /** Cells with the same two candidates take them in turn: two that lie an odd number of steps apart hold both. */
 internal fun Notes.remotePairs(): List<Step> =
     buildList {
         cellsWithCount(2).groupBy { mask(it) }.forEach { (pair, cells) ->
+            val neighbors = { cell: Int -> cells.filter { sees(cell, it) } }
             cells.forEach { start ->
-                val distances = distances(rules.cellCount, start) { cell -> cells.filter { sees(cell, it) } }
+                val distances = distances(rules.cellCount, start, neighbors)
                 cells
                     .filter { it > start && distances[it] >= SHORTEST_REMOTE_CHAIN && distances[it] % 2 == 1 }
-                    .forEach { end -> removalSeenByAllOrNull(Technique.REMOTE_PAIRS, pair, listOf(start, end))?.let(::add) }
+                    .forEach { end ->
+                        removalSeenByAllOrNull(Technique.REMOTE_PAIRS, pair, listOf(start, end)) {
+                            chainPattern(wayBack(end, distances, neighbors))
+                        }?.let(::add)
+                    }
             }
         }
     }
 
 /**
  * A chain of cells with two candidates, each linked to the next by a digit they share. If the first is not its free digit, the last is
- * it, so what sees both ends loses it. Each start cell and digit gives what its shortest such chains remove together.
+ * it, so what sees both ends loses it. Each start cell and digit gives what its shortest such chains remove together, or only one of
+ * them if the notes explain their steps.
  */
 internal fun Notes.xyChains(): List<Step> =
     buildList {
@@ -71,6 +93,8 @@ private class Link(
 ) {
     val length: Int = (previous?.length ?: 0) + 1
 
+    val cells: List<Int> get() = generateSequence(this) { it.previous }.map { it.cell }.toList()
+
     operator fun contains(other: Int): Boolean = cell == other || previous?.contains(other) == true
 }
 
@@ -84,15 +108,18 @@ private fun Notes.xyChain(
     while (chains.isNotEmpty()) {
         chains = chains.flatMap { longer(pairs, it) }.filter { it.cell to it.leaves !in seen }
         chains.forEach { seen += it.cell to it.leaves }
-        val removes =
+        val steps =
             chains
                 .filter { it.leaves == free && it.length >= SHORTEST_XY_CHAIN }
-                .mapNotNull { removalSeenByAllOrNull(Technique.XY_CHAIN, free, listOf(start, it.cell)) }
-                .flatMap { it.removes }
-        if (removes.isNotEmpty()) return Step(Technique.XY_CHAIN, places = null, removes.toSet())
+                .mapNotNull { chain ->
+                    removalSeenByAllOrNull(Technique.XY_CHAIN, free, listOf(start, chain.cell)) { chainPattern(chain.cells) }
+                }
+        if (steps.isNotEmpty()) return if (explain) steps.first() else merged(steps)
     }
     return null
 }
+
+private fun merged(steps: List<Step>) = Step(Technique.XY_CHAIN, places = null, steps.flatMap { it.removes }.toSet(), NO_PATTERN)
 
 private fun Notes.longer(
     pairs: Set<Int>,
