@@ -64,7 +64,7 @@ android {
 }
 
 androidApp {
-    coverageFloor = 99
+    coverageFloor = 100
 }
 
 dependencies {
