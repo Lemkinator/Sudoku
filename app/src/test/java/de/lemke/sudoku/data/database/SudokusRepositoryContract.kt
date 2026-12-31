@@ -65,6 +65,20 @@ abstract class SudokusRepositoryContract {
         }
 
     @Test
+    fun `a second save keeps the stored creation time`() =
+        runTest {
+            val created = LocalDateTime.of(2026, 3, 1, 12, 0)
+            val saved = sudoku(created = created)
+            repository.saveSudoku(saved)
+
+            repository.saveSudoku(saved.copy(info = saved.info.copy(created = created.plusHours(8), updated = created.plusHours(9))))
+
+            val stored = allSummaries().single().info
+            stored.created shouldBe created
+            stored.updated shouldBe created.plusHours(9)
+        }
+
+    @Test
     fun `saveSudoku then observeAllSummaries lists the sudoku`() =
         runTest {
             val saved = sudoku()

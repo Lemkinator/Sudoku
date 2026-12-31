@@ -33,6 +33,9 @@ interface GameDao {
     @Query("SELECT * FROM game WHERE id = :id")
     suspend fun getById(id: String): GameEntity?
 
+    @Query("SELECT createdAt FROM game WHERE id = :id")
+    suspend fun getCreatedAt(id: String): Long?
+
     @Query("SELECT * FROM game WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<String>): List<GameEntity>
 
