@@ -37,6 +37,8 @@ data class BoardMetrics(
     val border: Float,
     val ring: Float,
 ) {
+    fun lineWidth(isBoxLine: Boolean): Float = if (isBoxLine) boxLine else thinLine
+
     companion object {
         fun of(
             side: Float,

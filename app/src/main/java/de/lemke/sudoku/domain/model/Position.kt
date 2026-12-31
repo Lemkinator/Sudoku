@@ -51,7 +51,7 @@ class Position(
                 index = row * size.value + column,
                 row = row,
                 column = column,
-                block = row / size.blockSize * size.blockSize + column / size.blockSize,
+                block = row / size.boxRows * size.boxRows + column / size.boxColumns,
             )
     }
 }

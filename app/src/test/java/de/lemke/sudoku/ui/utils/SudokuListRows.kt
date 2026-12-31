@@ -59,10 +59,10 @@ internal fun listSudoku(
             Board(
                 LIST_SIZE,
                 List(LIST_SIZE.cellCount) { index ->
-                    val blockSize = LIST_SIZE.blockSize
                     val row = index / LIST_SIZE.value
                     val col = index % LIST_SIZE.value
-                    val solution = (blockSize * (row % blockSize) + row / blockSize + col) % LIST_SIZE.value + 1
+                    val solution =
+                        (LIST_SIZE.boxColumns * (row % LIST_SIZE.boxRows) + row / LIST_SIZE.boxRows + col) % LIST_SIZE.value + 1
                     Cell(solution, value = if (index < filled) solution else null)
                 },
             ),

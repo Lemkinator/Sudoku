@@ -219,7 +219,7 @@ private fun solutionOf(size: SudokuSize): List<Int> =
     List(size.cellCount) { index ->
         val row = index / size.value
         val column = index % size.value
-        (row * size.blockSize + row / size.blockSize + column) % size.value + 1
+        (size.boxColumns * (row % size.boxRows) + row / size.boxRows + column) % size.value + 1
     }
 
 private fun board(

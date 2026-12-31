@@ -77,7 +77,7 @@ class EnginePuzzleGeneratorTest : ShouldSpec(
                 val puzzle = EnginePuzzleGenerator { 1L }.generate(expected.size, expected.difficulty, GameMode.Normal)
                 val board = puzzle.board
 
-                val rules = Rules.boxes(expected.size.blockSize, expected.size.blockSize)
+                val rules = Rules.boxes(expected.size.boxRows, expected.size.boxColumns)
                 puzzle.difficulty shouldBe expected.difficulty
                 board.size shouldBe expected.size
                 SudokuEngine().solve(rules, board.puzzle()) shouldBe Solutions.Unique(board.cells.map { it.solution })
