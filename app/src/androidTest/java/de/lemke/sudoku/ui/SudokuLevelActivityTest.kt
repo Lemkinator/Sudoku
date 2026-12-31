@@ -99,7 +99,7 @@ class SudokuLevelActivityTest {
 
     @Test
     fun levelSolvedWhileTheLevelFlowStillRanShowsItsNextLevelAtTheTopAfterReturning() {
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         runBlocking { (1..COMPLETED_LEVELS).forEach { saveSudoku(completedLevel(it, SudokuId.generate())) } }
         ActivityScenario
             .launch<SudokuLevelActivity>(

@@ -21,6 +21,7 @@ import android.content.SharedPreferences
 import de.lemke.commonutils.data.assertDelegatedKeys
 import de.lemke.commonutils.freshTestPreferences
 import de.lemke.sudoku.domain.model.Difficulty
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
@@ -65,7 +66,7 @@ class UserSettingsTest {
     @Test
     fun `defaults on fresh store`() {
         settings.difficultySliderValue shouldBe 2
-        settings.sizeSliderValue shouldBe 1
+        settings.newGameSize shouldBe SudokuSize.NINE
         settings.keepScreenOn.shouldBeTrue()
         settings.animationsEnabled.shouldBeTrue()
         settings.highlightRegional.shouldBeTrue()
@@ -75,7 +76,7 @@ class UserSettingsTest {
         settings.dailySudokuNotificationEnabled.shouldBeTrue()
         settings.dailySudokuNotificationHour shouldBe 9
         settings.dailySudokuNotificationMinute shouldBe 0
-        settings.currentLevelTab shouldBe 1
+        settings.levelSize shouldBe SudokuSize.NINE
     }
 
     @Test
@@ -110,6 +111,32 @@ class UserSettingsTest {
                 settings.difficultySliderValue.shouldBeInRange(0..Difficulty.max)
             }
         }
+    }
+
+    @Test
+    fun `newGameSize persists as the value of the size`() {
+        settings.newGameSize = SudokuSize.SIXTEEN
+        prefs.getInt("newGameSize", -1) shouldBe 16
+        reload().newGameSize shouldBe SudokuSize.SIXTEEN
+    }
+
+    @Test
+    fun `newGameSize falls back to 9x9 for a stored value without a size`() {
+        prefs.edit().putInt("newGameSize", 5).apply()
+        reload().newGameSize shouldBe SudokuSize.NINE
+    }
+
+    @Test
+    fun `levelSize persists as the value of the size`() {
+        settings.levelSize = SudokuSize.SIXTEEN
+        prefs.getInt("levelSize", -1) shouldBe 16
+        reload().levelSize shouldBe SudokuSize.SIXTEEN
+    }
+
+    @Test
+    fun `levelSize falls back to 9x9 for a stored value without a size`() {
+        prefs.edit().putInt("levelSize", 5).apply()
+        reload().levelSize shouldBe SudokuSize.NINE
     }
 
     @Test
@@ -176,7 +203,7 @@ class UserSettingsTest {
             UserSettings::class.java,
             setOf(
                 "difficultySliderValue",
-                "sizeSliderValue",
+                "newGameSize",
                 "keepScreenOn",
                 "animationsEnabled",
                 "highlightRegional",
@@ -186,7 +213,7 @@ class UserSettingsTest {
                 "dailySudokuNotificationEnabled",
                 "dailySudokuNotificationHour",
                 "dailySudokuNotificationMinute",
-                "currentLevelTab",
+                "levelSize",
             ),
         )
     }

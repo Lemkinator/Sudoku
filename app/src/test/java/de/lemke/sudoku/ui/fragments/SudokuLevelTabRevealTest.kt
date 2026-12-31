@@ -100,7 +100,7 @@ class SudokuLevelTabRevealTest {
     fun setup() {
         hiltRule.inject()
         settings.bypassOobe()
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
         (1..COMPLETED_LEVELS).forEach { save(completedLevel(SudokuId.generate(), it)) }
     }
 
@@ -240,6 +240,7 @@ class SudokuLevelTabRevealTest {
             listOf(1 to SudokuSize.NINE, 2 to SudokuSize.SIXTEEN, 0 to SudokuSize.FOUR).forEach { (page, size) ->
                 scenario.onActivity { it.findViewById<ViewPager2>(R.id.viewPagerLevel).currentItem = page }
                 awaitMainLooperUntil { scenario.read { it.levelTab(size).lifecycle.currentState == Lifecycle.State.RESUMED } }
+                userSettings.levelSize shouldBe size
                 scenario.read { it.levelList(size).firstVisiblePosition() } shouldBe if (size == SudokuSize.FOUR) scrolledTo else 0
             }
 

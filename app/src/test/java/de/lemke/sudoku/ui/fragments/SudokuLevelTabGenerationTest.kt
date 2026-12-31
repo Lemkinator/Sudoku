@@ -95,7 +95,7 @@ class SudokuLevelTabGenerationTest {
         hiltRule.inject()
         testDispatchers.default.redirectTo(generationThread.asCoroutineDispatcher())
         settings.bypassOobe()
-        userSettings.currentLevelTab = 0
+        userSettings.levelSize = SudokuSize.FOUR
     }
 
     @After

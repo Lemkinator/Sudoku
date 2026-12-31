@@ -22,13 +22,14 @@ import de.lemke.sudoku.R
 
 enum class SudokuSize(
     val value: Int,
-    val blockSize: Int,
+    val boxRows: Int,
+    val boxColumns: Int,
     val hintLimit: Int,
     @param:StringRes private val labelRes: Int,
 ) {
-    FOUR(value = 4, blockSize = 2, hintLimit = 1, labelRes = R.string.size4),
-    NINE(value = 9, blockSize = 3, hintLimit = 3, labelRes = R.string.size9),
-    SIXTEEN(value = 16, blockSize = 4, hintLimit = 8, labelRes = R.string.size16),
+    FOUR(value = 4, boxRows = 2, boxColumns = 2, hintLimit = 1, labelRes = R.string.size4),
+    NINE(value = 9, boxRows = 3, boxColumns = 3, hintLimit = 3, labelRes = R.string.size9),
+    SIXTEEN(value = 16, boxRows = 4, boxColumns = 4, hintLimit = 8, labelRes = R.string.size16),
     ;
 
     val cellCount: Int get() = value * value

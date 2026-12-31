@@ -32,10 +32,11 @@ class SharedPuzzlesLongRunTest : ShouldSpec() {
 
     private fun checkLevels(
         boxRows: Int,
+        boxColumns: Int,
         levels: List<Level>,
         count: Int,
     ) {
-        val rules = Rules.boxes(boxRows, boxRows)
+        val rules = Rules.boxes(boxRows, boxColumns)
         for (number in 1..count) {
             val wanted = LAST_NUMBERS.count { number > it }
             withClue("${rules.digits}x${rules.digits} level $number") {
@@ -62,9 +63,10 @@ class SharedPuzzlesLongRunTest : ShouldSpec() {
         ) {
             val count = checkNotNull(longRun)
 
-            checkLevels(2, LEVELS_4X4, count)
-            checkLevels(3, LEVELS_9X9, count)
-            checkLevels(4, LEVELS_16X16, count / LEVELS_PER_16X16_LEVEL)
+            checkLevels(2, 2, LEVELS_4X4, count)
+            checkLevels(2, 3, LEVELS_6X6, count)
+            checkLevels(3, 3, LEVELS_9X9, count)
+            checkLevels(4, 4, LEVELS_16X16, count / LEVELS_PER_16X16_LEVEL)
             checkDailies(count)
         }
     }

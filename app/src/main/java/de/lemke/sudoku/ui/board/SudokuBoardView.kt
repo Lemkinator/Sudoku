@@ -297,9 +297,8 @@ class SudokuBoardView @JvmOverloads constructor(
         }
         val stepOfCell = IntArray(board.size.cellCount) { NO_CELL }
         steps.forEachIndexed { step, cells -> cells.forEach { stepOfCell[it] = step } }
-        val blockSize = board.size.blockSize
-        val animator = ValueAnimator.ofFloat(0f, style.totalMillis(steps.size, blockSize).toFloat())
-        animator.duration = style.totalMillis(steps.size, blockSize)
+        val animator = ValueAnimator.ofFloat(0f, style.totalMillis(steps.size, board.size).toFloat())
+        animator.duration = style.totalMillis(steps.size, board.size)
         val running = RunningAnimation(style, stepOfCell, animator)
         animations += running
         animator.addUpdateListener { updatePeaks() }
@@ -327,11 +326,11 @@ class SudokuBoardView @JvmOverloads constructor(
     }
 
     private fun updatePeaks() {
-        val blockSize = (geometry ?: return).size.blockSize
+        val size = (geometry ?: return).size
         cellPeaks.fill(0f)
         for (running in animations) {
             val elapsed = running.animator.animatedValue as Float
-            val stepMillis = running.style.stepMillis(blockSize)
+            val stepMillis = running.style.stepMillis(size)
             for (index in cellPeaks.indices) {
                 val step = running.stepOfCell[index]
                 if (step == NO_CELL) continue
@@ -417,7 +416,7 @@ class SudokuBoardView @JvmOverloads constructor(
     ) {
         val cellCount = render.board.size.cellCount
         for (index in 0 until cellCount) drawTone(canvas, geometry, render.toneOf(index), index)
-        drawLines(canvas, geometry, render.board.size.blockSize)
+        drawLines(canvas, geometry)
         for (index in 0 until cellCount) {
             drawValue(canvas, geometry, render, index)
             drawNotes(canvas, render, index)
@@ -442,19 +441,21 @@ class SudokuBoardView @JvmOverloads constructor(
     private fun drawLines(
         canvas: Canvas,
         geometry: BoardGeometry,
-        blockSize: Int,
     ) {
+        val size = geometry.size
         val metrics = geometry.metrics
         linePaint.color = colors.line
-        for (i in 1 until geometry.size.value) {
-            val isBoxLine = i % blockSize == 0
-            val width = if (isBoxLine) metrics.boxLine else metrics.thinLine
-            linePaint.strokeWidth = width
-            val position = geometry.edge(i) + if (width.toInt() % 2 == 1) HALF else 0f
-            canvas.drawLine(position, 0f, position, metrics.side, linePaint)
-            canvas.drawLine(0f, position, metrics.side, position, linePaint)
+        for (i in 1 until size.value) {
+            linePaint.strokeWidth = metrics.lineWidth(isBoxLine = i % size.boxColumns == 0)
+            val x = geometry.edge(i) + linePaint.pixelOffset()
+            canvas.drawLine(x, 0f, x, metrics.side, linePaint)
+            linePaint.strokeWidth = metrics.lineWidth(isBoxLine = i % size.boxRows == 0)
+            val y = geometry.edge(i) + linePaint.pixelOffset()
+            canvas.drawLine(0f, y, metrics.side, y, linePaint)
         }
     }
+
+    private fun Paint.pixelOffset(): Float = if (strokeWidth.toInt() % 2 == 1) HALF else 0f
 
     private fun drawValue(
         canvas: Canvas,

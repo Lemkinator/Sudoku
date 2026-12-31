@@ -44,7 +44,7 @@ class EnginePuzzleGenerator internal constructor(
         mode: GameMode,
     ): Puzzle {
         val context = currentCoroutineContext()
-        val rules = Rules.boxes(size.blockSize, size.blockSize)
+        val rules = Rules.boxes(size.boxRows, size.boxColumns)
         val levels =
             when (size) {
                 SudokuSize.FOUR -> LEVELS_4X4

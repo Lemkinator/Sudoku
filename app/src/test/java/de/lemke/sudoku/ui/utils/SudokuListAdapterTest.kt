@@ -66,10 +66,9 @@ import org.robolectric.annotation.Config
 private val SIZE = SudokuSize.FOUR
 
 private fun solutionFor(index: Int): Int {
-    val blockSize = SIZE.blockSize
     val row = index / SIZE.value
     val col = index % SIZE.value
-    return (blockSize * (row % blockSize) + row / blockSize + col) % SIZE.value + 1
+    return (SIZE.boxColumns * (row % SIZE.boxRows) + row / SIZE.boxRows + col) % SIZE.value + 1
 }
 
 private fun sudokuFixture(

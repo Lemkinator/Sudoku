@@ -29,21 +29,24 @@ class SudokuSizeTest : ShouldSpec(
 
         should("define the 4x4 board's dimensions, hint limit") {
             SudokuSize.FOUR.value shouldBe 4
-            SudokuSize.FOUR.blockSize shouldBe 2
+            SudokuSize.FOUR.boxRows shouldBe 2
+            SudokuSize.FOUR.boxColumns shouldBe 2
             SudokuSize.FOUR.hintLimit shouldBe 1
             SudokuSize.FOUR.cellCount shouldBe 16
         }
 
         should("define the 9x9 board's dimensions, hint limit") {
             SudokuSize.NINE.value shouldBe 9
-            SudokuSize.NINE.blockSize shouldBe 3
+            SudokuSize.NINE.boxRows shouldBe 3
+            SudokuSize.NINE.boxColumns shouldBe 3
             SudokuSize.NINE.hintLimit shouldBe 3
             SudokuSize.NINE.cellCount shouldBe 81
         }
 
         should("define the 16x16 board's dimensions, hint limit") {
             SudokuSize.SIXTEEN.value shouldBe 16
-            SudokuSize.SIXTEEN.blockSize shouldBe 4
+            SudokuSize.SIXTEEN.boxRows shouldBe 4
+            SudokuSize.SIXTEEN.boxColumns shouldBe 4
             SudokuSize.SIXTEEN.hintLimit shouldBe 8
             SudokuSize.SIXTEEN.cellCount shouldBe 256
         }

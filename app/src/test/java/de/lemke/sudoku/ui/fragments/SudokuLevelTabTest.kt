@@ -130,10 +130,10 @@ class SudokuLevelTabTest {
     }
 
     private fun launch(
-        currentLevelTab: Int = 0,
+        levelSize: SudokuSize = SudokuSize.FOUR,
         block: (SudokuLevelTab) -> Unit,
     ) {
-        settings.currentLevelTab = currentLevelTab
+        settings.levelSize = levelSize
         ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
@@ -169,7 +169,7 @@ class SudokuLevelTabTest {
 
     @Test
     fun `an offscreen tab shows its loaded level list instead of the progress bar`() =
-        launch(currentLevelTab = 1) { fragment ->
+        launch(levelSize = SudokuSize.NINE) { fragment ->
             fragment.isResumed.shouldBeFalse()
 
             fragment.binding.tabLevelProgressBar.isVisible
@@ -298,7 +298,7 @@ class SudokuLevelTabTest {
     fun `a failing query shows the level load error once and marks it handled`() {
         runBlocking { saveSudoku(levelSudoku(level = 1, completed = false)) }
         database.openHelper.writableDatabase.execSQL("DROP TABLE game")
-        settings.currentLevelTab = 0
+        settings.levelSize = SudokuSize.FOUR
         ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
             idleMainLooper()
 
@@ -392,7 +392,7 @@ class SudokuLevelTabTest {
     fun `a level opened while a launch is pending starts once the activity resumes again`() {
         val level = levelSudoku(level = 1, completed = false)
         runBlocking { saveSudoku(level) }
-        settings.currentLevelTab = 0
+        settings.levelSize = SudokuSize.FOUR
         ActivityScenario.launch(SudokuLevelActivity::class.java).use { scenario ->
             idleMainLooper()
             lateinit var fragment: SudokuLevelTab

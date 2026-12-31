@@ -51,7 +51,7 @@ fun patternSolution(
 ): Int {
     val row = index / size.value
     val column = index % size.value
-    return (size.blockSize * (row % size.blockSize) + row / size.blockSize + column) % size.value + 1
+    return (size.boxColumns * (row % size.boxRows) + row / size.boxRows + column) % size.value + 1
 }
 
 /** The fields of a pattern board of [size] where every cell is empty except the cells in [given] and the cells [filled] reports. */

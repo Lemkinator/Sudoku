@@ -18,6 +18,7 @@ package de.lemke.sudoku.di
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.TestScope
@@ -43,8 +44,8 @@ class SettingsProvideModuleTest {
     fun `settings written through one instance are read by the next one`() {
         val context = ApplicationProvider.getApplicationContext<Application>()
 
-        SettingsProvideModule.provideUserSettings(context, firstScope).sizeSliderValue = 2
+        SettingsProvideModule.provideUserSettings(context, firstScope).newGameSize = SudokuSize.SIXTEEN
 
-        SettingsProvideModule.provideUserSettings(context, secondScope).sizeSliderValue shouldBe 2
+        SettingsProvideModule.provideUserSettings(context, secondScope).newGameSize shouldBe SudokuSize.SIXTEEN
     }
 }

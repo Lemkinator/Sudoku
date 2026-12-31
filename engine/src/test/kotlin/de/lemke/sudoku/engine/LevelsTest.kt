@@ -35,6 +35,15 @@ private class Table(
     val seeds: Int,
 )
 
+private class SixBySixTry(
+    val wanted: Int,
+    val seed: Long,
+    val hardest: Technique,
+    val effort: Double,
+    val level: Int,
+    val givens: Int,
+)
+
 private val TABLES =
     listOf(
         Table(
@@ -47,6 +56,19 @@ private val TABLES =
                 "7 7 FULL_HOUSE BOX_SINGLE 5.2 7.0",
                 "6 6 FULL_HOUSE BOX_SINGLE 5.3 7.7",
                 "4 4 FULL_HOUSE BOX_SINGLE 4.8 8.8",
+            ),
+            seeds = 200,
+        ),
+        Table(
+            2,
+            3,
+            LEVELS_6X6,
+            listOf(
+                "23 23 FULL_HOUSE BOX_SINGLE 6.2 9.0",
+                "19 19 FULL_HOUSE BOX_SINGLE 7.2 11.5",
+                "15 15 FULL_HOUSE BOX_SINGLE 10.2 15.0",
+                "11 11 LINE_SINGLE LINE_SINGLE 19.7 23.7",
+                "9 10 NAKED_SINGLE XY_CHAIN 26.8 48.0",
             ),
             seeds = 200,
         ),
@@ -176,6 +198,25 @@ class LevelsTest : ShouldSpec() {
             hit.level shouldBe MEDIUM
             rating(miss).hardest shouldBe Technique.BOX_SINGLE
             miss.level shouldBe 1
+        }
+
+        listOf(
+            SixBySixTry(wanted = HARD, seed = 15, Technique.LINE_SINGLE, effort = 21.4167, level = HARD, givens = 11),
+            SixBySixTry(wanted = HARD, seed = 1, Technique.BOX_SINGLE, effort = 16.7833, level = MEDIUM, givens = 11),
+            SixBySixTry(wanted = EXPERT, seed = 2, Technique.SKYSCRAPER, effort = 29.8333, level = EXPERT, givens = 10),
+            SixBySixTry(wanted = EXPERT, seed = 11, Technique.LINE_SINGLE, effort = 20.7833, level = HARD, givens = 10),
+        ).forEach { expected ->
+            should("give the 6x6 try of level ${expected.wanted} and seed ${expected.seed} the level ${expected.level}") {
+                val six = Rules.boxes(2, 3)
+
+                val leveled = oneTry.generate(six, LEVELS_6X6, expected.wanted, expected.seed)
+                val rating = rate(six, leveled.puzzle.puzzleDigits()).shouldNotBeNull()
+
+                rating.hardest shouldBe expected.hardest
+                rating.effort shouldBe (expected.effort plusOrMinus 0.0001)
+                leveled.level shouldBe expected.level
+                leveled.puzzle.givens.size shouldBe expected.givens
+            }
         }
 
         should("fail when no try needs only known steps") {

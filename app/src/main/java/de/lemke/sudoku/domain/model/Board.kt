@@ -104,10 +104,9 @@ class Board private constructor(
     private fun columnIndices(column: Int): List<Int> = List(size.value) { it * size.value + column }
 
     private fun blockIndices(block: Int): List<Int> {
-        val blockSize = size.blockSize
-        val firstRow = block / blockSize * blockSize
-        val firstColumn = block % blockSize * blockSize
-        return List(size.value) { (firstRow + it / blockSize) * size.value + firstColumn + it % blockSize }
+        val firstRow = block / size.boxRows * size.boxRows
+        val firstColumn = block % size.boxRows * size.boxColumns
+        return List(size.value) { (firstRow + it / size.boxColumns) * size.value + firstColumn + it % size.boxColumns }
     }
 
     companion object {

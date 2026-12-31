@@ -37,12 +37,11 @@ fun testSudoku(
     created: LocalDateTime = LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS),
     completed: Boolean = false,
 ): Sudoku {
-    val blockSize = size.blockSize
     val solution =
         List(size.cellCount) { index ->
             val row = index / size.value
             val column = index % size.value
-            (blockSize * (row % blockSize) + row / blockSize + column) % size.value + 1
+            (size.boxColumns * (row % size.boxRows) + row / size.boxRows + column) % size.value + 1
         }
     val board = Board.of(size, solution, givens = solution.indices.filter { it % 3 == 0 }.toSet())
     return Sudoku(

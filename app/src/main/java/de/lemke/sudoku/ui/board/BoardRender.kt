@@ -53,10 +53,9 @@ data class BoardRender(
 
     private fun isTinted(index: Int): Boolean {
         val position = board.position(index)
-        val blockSize = board.size.blockSize
-        val period = blockSize * 2
-        val rowInOddBand = position.row % period >= blockSize
-        val columnInOddBand = position.column % period >= blockSize
+        val size = board.size
+        val rowInOddBand = position.row % (2 * size.boxRows) >= size.boxRows
+        val columnInOddBand = position.column % (2 * size.boxColumns) >= size.boxColumns
         return rowInOddBand != columnInOddBand
     }
 }

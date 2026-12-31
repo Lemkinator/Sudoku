@@ -25,12 +25,11 @@ private fun boardOf(
     size: SudokuSize,
     givens: Set<Int> = emptySet(),
 ): Board {
-    val block = size.blockSize
     val solution =
         List(size.cellCount) { index ->
             val row = index / size.value
             val column = index % size.value
-            (block * (row % block) + row / block + column) % size.value + 1
+            (size.boxColumns * (row % size.boxRows) + row / size.boxRows + column) % size.value + 1
         }
     return Board.of(size, solution, givens)
 }
