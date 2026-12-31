@@ -330,11 +330,15 @@ class TabHistoryActionModeTest {
         withThreeRows {
             val listener = binding.sudokuHistoryList.seslGetOnMultiSelectedListener().shouldNotBeNull()
 
-            listener.onMultiSelectStart(1, 1)
-            listener.onMultiSelectStop(1, 1)
+            val x = row(0).left + row(0).width / 2
+            val y = row(0).top + row(0).height / 2
+
+            listener.onMultiSelectStart(x, y)
+            listener.onMultiSelectStop(x, y)
             idleMainLooper()
 
             requireActivity().findViewById<DrawerLayout>(R.id.drawerLayout).isActionMode.shouldBeTrue()
+            selectedRows() shouldBe listOf(0)
         }
 
     @Test
