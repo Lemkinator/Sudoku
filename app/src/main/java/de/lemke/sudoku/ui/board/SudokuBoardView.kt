@@ -107,17 +107,19 @@ class SudokuBoardView @JvmOverloads constructor(
                 override fun onDown(e: MotionEvent): Boolean = true
 
                 override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    val onClick = onCellClick ?: return true
                     cellAt(e.x, e.y)?.let { index ->
                         performClick()
-                        onCellClick?.invoke(index)
+                        onClick(index)
                     }
                     return true
                 }
 
                 override fun onLongPress(e: MotionEvent) {
+                    val onLongClick = onCellLongClick ?: return
                     cellAt(e.x, e.y)?.let { index ->
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        onCellLongClick?.invoke(index)
+                        onLongClick(index)
                     }
                 }
 
@@ -169,8 +171,19 @@ class SudokuBoardView @JvmOverloads constructor(
     private val touchExplorationListener = TouchExplorationStateChangeListener { enabled -> if (enabled) resetZoom() }
 
     var onCellClick: ((Int) -> Unit)? = null
+        set(value) {
+            field = value
+            accessibilityHelper.invalidateRoot()
+        }
 
     var onCellLongClick: ((Int) -> Unit)? = null
+        set(value) {
+            field = value
+            accessibilityHelper.invalidateRoot()
+        }
+
+    /** Whether the board only shows a position: nobody listens to its cells. */
+    internal val isPassive: Boolean get() = onCellClick == null && onCellLongClick == null
 
     var render: BoardRender? = null
         set(value) {

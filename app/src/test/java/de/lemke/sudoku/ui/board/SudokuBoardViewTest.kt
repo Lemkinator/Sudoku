@@ -26,6 +26,7 @@ import android.graphics.Rect
 import android.os.Looper
 import android.os.SystemClock
 import android.view.ContextThemeWrapper
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
@@ -197,15 +198,29 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `a view without a click callback survives a tap and a long press`() {
+    fun `a tap clicks the view and a long press vibrates`() {
+        var viewClicks = 0
+        view.setOnClickListener { viewClicks++ }
+
+        tap(450f, 450f)
+        longPress(450f, 450f)
+
+        viewClicks shouldBe 1
+        shadowOf(view).lastHapticFeedbackPerformed() shouldBe HapticFeedbackConstants.LONG_PRESS
+    }
+
+    @Test
+    fun `a passive board neither clicks nor vibrates`() {
+        var viewClicks = 0
+        view.setOnClickListener { viewClicks++ }
         view.onCellClick = null
         view.onCellLongClick = null
 
-        longPress(450f, 450f)
         tap(450f, 450f)
+        longPress(450f, 450f)
 
-        clicked.shouldBeNull()
-        longClicked.shouldBeNull()
+        viewClicks shouldBe 0
+        shadowOf(view).lastHapticFeedbackPerformed() shouldBe -1
     }
 
     @Test

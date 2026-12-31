@@ -134,6 +134,7 @@
         <item quantity="other">Notes written in %1$d cells</item>
     </plurals>
     <string name="hint">Hint (%1$d)</string>
+    <string name="board_description">Sudoku board, %1$d by %1$d</string>
     <string name="cell_description">Row %1$d, column %2$d, %3$s</string>
     <string name="day_solved">%1$s, solved</string>
     <string name="day_not_solved">%1$s, not solved</string>

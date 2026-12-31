@@ -124,6 +124,7 @@
         <item quantity="other">Notizen in %1$d Feldern eingetragen</item>
     </plurals>
     <string name="hint">Hinweis (%1$d)</string>
+    <string name="board_description">Sudoku-Spielfeld, %1$d mal %1$d</string>
     <string name="cell_description">Zeile %1$d, Spalte %2$d, %3$s</string>
     <string name="day_solved">%1$s, gelöst</string>
     <string name="day_not_solved">%1$s, nicht gelöst</string>

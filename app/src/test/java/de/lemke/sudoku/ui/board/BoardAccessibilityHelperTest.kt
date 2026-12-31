@@ -162,14 +162,92 @@ class BoardAccessibilityHelperTest {
         clicked shouldBe null
     }
 
-    @Test
-    fun `a view without callbacks still accepts the actions`() {
+    private fun makePassive() {
         view.onCellClick = null
         view.onCellLongClick = null
+    }
+
+    @Test
+    fun `a passive board refuses the actions`() {
+        makePassive()
         val provider = helper.getAccessibilityNodeProvider(view)!!
 
-        provider.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeTrue()
-        provider.performAction(2, AccessibilityNodeInfo.ACTION_LONG_CLICK, null).shouldBeTrue()
+        provider.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeFalse()
+        provider.performAction(2, AccessibilityNodeInfo.ACTION_LONG_CLICK, null).shouldBeFalse()
+    }
+
+    @Test
+    fun `a passive board is one entry with one description`() {
+        makePassive()
+
+        val host = node(ExploreByTouchHelper.HOST_ID)
+
+        host.childCount shouldBe 0
+        host.contentDescription shouldBe "Sudoku board, 4 by 4"
+        host.collectionInfo shouldBe null
+    }
+
+    @Test
+    fun `a passive board keeps the description of its page`() {
+        makePassive()
+        view.contentDescription = "Example of an X-Wing"
+
+        node(ExploreByTouchHelper.HOST_ID).contentDescription shouldBe "Example of an X-Wing"
+    }
+
+    @Test
+    fun `a 9x9 board with a listener has an entry for each cell`() {
+        view.render = BoardRender(Board.of(SudokuSize.NINE, List(81) { it % 9 + 1 }, emptySet()))
+
+        node(ExploreByTouchHelper.HOST_ID).childCount shouldBe 81
+        node(ExploreByTouchHelper.HOST_ID).contentDescription shouldBe null
+    }
+
+    private fun actionsOf(id: Int): List<Int> {
+        val cellActions = setOf(AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK)
+        return node(id).actionList.map { it.id }.filter { it in cellActions }
+    }
+
+    @Test
+    fun `a cell offers only the actions that have a listener`() {
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK)
+
+        view.onCellLongClick = null
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_CLICK)
+
+        view.onCellClick = null
+        view.onCellLongClick = { longClicked = it }
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+    }
+
+    @Test
+    fun `a new listener invalidates the whole tree`() {
+        makePassive()
+        val parent = watchParent()
+
+        view.onCellClick = { clicked = it }
+
+        parent.sourceViews shouldBe listOf(ExploreByTouchHelper.HOST_ID)
+    }
+
+    @Test
+    fun `changing a cell of a passive board sends no event`() {
+        makePassive()
+        val parent = watchParent()
+
+        view.render = BoardRender(golden4().with(8, Cell(1, value = 1)))
+
+        parent.sourceViews.shouldBeEmpty()
+    }
+
+    @Test
+    fun `hovering a cell of a passive board finds no virtual view`() {
+        makePassive()
+        val manager = shadowOf(context.getSystemService(AccessibilityManager::class.java))
+        manager.setEnabled(true)
+        manager.setTouchExplorationEnabled(true)
+
+        view.dispatchGenericMotionEvent(hover(150f, 50f)).shouldBeFalse()
     }
 
     @Test

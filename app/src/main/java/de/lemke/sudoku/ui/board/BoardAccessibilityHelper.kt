@@ -34,10 +34,11 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
     override fun getVirtualViewAt(
         x: Float,
         y: Float,
-    ): Int = view.cellAt(x, y) ?: NO_VIEW
+    ): Int = if (view.isPassive) NO_VIEW else view.cellAt(x, y) ?: NO_VIEW
 
     override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
         val render = view.render ?: return
+        if (view.isPassive) return
         virtualViewIds.addAll(0 until render.board.size.cellCount)
     }
 
@@ -58,14 +59,18 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
         node.contentDescription = describe(board[virtualViewId], position.row + 1, position.column + 1)
         setBoundsInScreenFromBoundsInParent(node, Rect(box.left.toInt(), box.top.toInt(), box.right.toInt(), box.bottom.toInt()))
         node.isSelected = virtualViewId == render.selected
-        node.addAction(AccessibilityActionCompat.ACTION_CLICK)
-        node.addAction(AccessibilityActionCompat.ACTION_LONG_CLICK)
+        if (view.onCellClick != null) node.addAction(AccessibilityActionCompat.ACTION_CLICK)
+        if (view.onCellLongClick != null) node.addAction(AccessibilityActionCompat.ACTION_LONG_CLICK)
         node.setCollectionItemInfo(AccessibilityNodeInfoCompat.CollectionItemInfoCompat.obtain(position.row, 1, position.column, 1, false))
     }
 
     override fun onPopulateNodeForHost(node: AccessibilityNodeInfoCompat) {
         val render = view.render ?: return
         val size = render.board.size.value
+        if (view.isPassive) {
+            node.contentDescription = view.contentDescription ?: view.resources.getString(R.string.board_description, size)
+            return
+        }
         node.setCollectionInfo(AccessibilityNodeInfoCompat.CollectionInfoCompat.obtain(size, size, false))
     }
 
@@ -75,20 +80,19 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
         arguments: Bundle?,
     ): Boolean =
         when (action) {
-            AccessibilityNodeInfo.ACTION_CLICK -> {
-                view.onCellClick?.invoke(virtualViewId)
-                true
-            }
-
-            AccessibilityNodeInfo.ACTION_LONG_CLICK -> {
-                view.onCellLongClick?.invoke(virtualViewId)
-                true
-            }
-
-            else -> {
-                false
-            }
+            AccessibilityNodeInfo.ACTION_CLICK -> report(virtualViewId, view.onCellClick)
+            AccessibilityNodeInfo.ACTION_LONG_CLICK -> report(virtualViewId, view.onCellLongClick)
+            else -> false
         }
+
+    private fun report(
+        index: Int,
+        listener: ((Int) -> Unit)?,
+    ): Boolean {
+        if (listener == null) return false
+        listener(index)
+        return true
+    }
 
     fun onRenderChanged(
         old: BoardRender?,
@@ -98,6 +102,7 @@ class BoardAccessibilityHelper(private val view: SudokuBoardView) : ExploreByTou
             invalidateRoot()
             return
         }
+        if (view.isPassive) return
         val changed =
             (0 until new.board.size.cellCount).filter { index ->
                 val wasSelected = index == old.selected
