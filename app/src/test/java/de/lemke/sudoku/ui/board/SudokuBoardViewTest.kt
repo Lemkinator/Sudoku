@@ -540,10 +540,29 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `the highlighted digit stays emphasized in a pale note`() {
-        val emphasized = POINTING.render(HintStage.WHY, POINTING.board).copy(highlightedDigit = 7)
+    fun `marks hide the highlights of the player until they go`() {
+        val board = POINTING.noted(8, 53)
+        val marked = POINTING.render(HintStage.WHY, board)
+        val highlights = BoardRender(board, selected = 40, highlightedDigit = 7, showPeers = true)
+        view.render = highlights
+        val before = draw()
 
-        drawFresh(emphasized).sameAs(drawFresh(emphasized.copy(highlightedDigit = null))).shouldBeFalse()
+        view.render = highlights.copy(marks = marked.marks)
+        draw().sameAs(drawFresh(marked)).shouldBeTrue()
+
+        view.render = highlights
+        draw().sameAs(before).shouldBeTrue()
+        before.sameAs(drawFresh(marked)).shouldBeFalse()
+    }
+
+    @Test
+    fun `a pale note on an outlined spot is weaker than a note of the player`() {
+        val given = context.getColor(R.color.board_given)
+
+        val pale = drawFresh(COLORING.render(HintStage.WHY, COLORING.noted(10, 76)))
+        val own = drawFresh(COLORING.render(HintStage.WHY))
+
+        pale.countPixels(given) shouldBeLessThan own.countPixels(given)
     }
 
     @Test

@@ -76,8 +76,27 @@ class BoardMarksTest : ShouldSpec(
             render.ringed shouldBe 11
         }
 
-        should("keep the ring on the selected cell while no mark has a target") {
-            BoardRender(POINTING.board, selected = 5, marks = marksOf(POINTING.step, HintStage.WHY)).ringed shouldBe 5
+        should("show no ring while no mark has a target") {
+            BoardRender(POINTING.board, selected = 5, marks = marksOf(POINTING.step, HintStage.WHY)).ringed.shouldBeNull()
+        }
+
+        should("hide the highlights of the player behind the marks and show them again without") {
+            val highlights =
+                BoardRender(HIDDEN_SINGLE.board, selected = 40, highlightedDigit = 5, showPeers = true, highlighted = setOf(80))
+            val marked = highlights.copy(marks = marksOf(HIDDEN_SINGLE.step, HintStage.WHY))
+            val plain = HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board)
+            val cells = HIDDEN_SINGLE.board.cells.indices
+
+            cells.map(marked::toneOf) shouldBe cells.map(plain::toneOf)
+            marked.ringed shouldBe 11
+            marked.isEmphasizedNote(5) shouldBe false
+            marked.selected shouldBe 40
+
+            val unmarked = marked.copy(marks = null)
+            listOf(40, 3, 37, 80, 11).map(unmarked::toneOf) shouldBe
+                listOf(CellTone.SELECTED, CellTone.SAME_DIGIT, CellTone.PEER, CellTone.PEER, CellTone.NONE)
+            unmarked.ringed shouldBe 40
+            unmarked.isEmphasizedNote(5) shouldBe true
         }
 
         should("show the notes that the player lacks pale") {

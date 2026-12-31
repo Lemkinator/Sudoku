@@ -38,11 +38,17 @@ data class BoardRender(
     val highlighted: Set<Int> = emptySet(),
     val marks: BoardMarks? = null,
 ) {
-    /** The cell with the ring. */
-    val ringed: Int? = marks?.target ?: selected
+    /** The cell with the ring. The marks hide the highlights of the player, because both look the same. */
+    val ringed: Int? = if (marks == null) selected else marks.target
+
+    private val emphasizedDigit: Int? = highlightedDigit.takeIf { marks == null }
 
     private val peers: Set<Int> =
-        selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty() + highlighted + marks?.area.orEmpty()
+        if (marks == null) {
+            selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty() + highlighted
+        } else {
+            marks.area
+        }
 
     fun toneOf(index: Int): CellTone {
         val cell = board[index]
@@ -50,14 +56,14 @@ data class BoardRender(
             cell.error -> CellTone.ERROR
             index == ringed -> CellTone.SELECTED
             marks != null && index in marks.blockers -> CellTone.SAME_DIGIT
-            highlightedDigit != null && cell.value == highlightedDigit -> CellTone.SAME_DIGIT
+            emphasizedDigit != null && cell.value == emphasizedDigit -> CellTone.SAME_DIGIT
             index in peers -> CellTone.PEER
             isTinted(index) -> CellTone.BOX_TINT
             else -> CellTone.NONE
         }
     }
 
-    fun isEmphasizedNote(digit: Int): Boolean = digit == highlightedDigit
+    fun isEmphasizedNote(digit: Int): Boolean = digit == emphasizedDigit
 
     /**
      * The notes that the cell shows. A cell with a marked note shows those of the explanation. On 16x16 it shows only the marked ones,
