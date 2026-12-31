@@ -94,6 +94,13 @@ class SudokuActivitySelectionTest {
     ): Sudoku = testSudoku(size = size, difficulty = Difficulty.VERY_EASY, sudokuId = sudokuId)
 
     @Test
+    fun `the keyboard can reach the board`() =
+        launch { activity ->
+            activity.binding.board.isFocusable
+                .shouldBeTrue()
+        }
+
+    @Test
     fun `tapping a number, the delete and the hint button selects each control`() =
         launch { activity ->
             activity.tapDigit(2)

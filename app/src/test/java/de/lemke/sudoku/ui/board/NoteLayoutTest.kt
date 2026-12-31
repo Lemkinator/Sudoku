@@ -78,6 +78,13 @@ class NoteLayoutTest : ShouldSpec(
             noteSlots(Box(0f, 0f, 100f, 50f), 4)[0].shouldBeNear(Box(25f, 0f, 50f, 25f))
         }
 
+        should("give a single big note the whole cell and more of them the usual grid") {
+            listOf(1, 2, 4, 5).map(::bigNoteGridSide) shouldBe listOf(1, 2, 2, 3)
+            noteSlots(content, 1, bigNoteGridSide(1)).single().shouldBeNear(content)
+            bigNoteTextSize(content, 1).shouldBeNear(61.6f)
+            bigNoteTextSize(content, 2).shouldBeNear(30.8f)
+        }
+
         should("have no slots and no text for zero notes") {
             noteSlots(content, 0) shouldBe emptyList()
             noteTextSize(content, 0, 62f).shouldBeNear(0f)

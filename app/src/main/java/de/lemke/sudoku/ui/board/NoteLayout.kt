@@ -27,6 +27,9 @@ private const val MIN_NOTE_GRID_SIDE = 2
 
 fun noteGridSide(count: Int): Int = if (count == 0) 0 else ceil(sqrt(count.toDouble())).toInt().coerceAtLeast(MIN_NOTE_GRID_SIDE)
 
+/** The grid of notes that fill their cell: a single one takes all of it. */
+fun bigNoteGridSide(count: Int): Int = ceil(sqrt(count.toDouble())).toInt()
+
 fun valueTextSize(cellSide: Float): Float = VALUE_TEXT_RATIO * cellSide
 
 fun noteTextSize(
@@ -39,11 +42,16 @@ fun noteTextSize(
     return min(NOTE_SLOT_RATIO * slotSide(content, side), NOTE_VALUE_RATIO * valueTextSize)
 }
 
+fun bigNoteTextSize(
+    content: Box,
+    count: Int,
+): Float = NOTE_SLOT_RATIO * slotSide(content, bigNoteGridSide(count))
+
 fun noteSlots(
     content: Box,
     count: Int,
+    side: Int = noteGridSide(count),
 ): List<Box> {
-    val side = noteGridSide(count)
     if (side == 0) return emptyList()
     val slot = slotSide(content, side)
     val left = content.left + (content.width - slot * side) / 2

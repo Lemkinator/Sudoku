@@ -87,6 +87,13 @@ class IntroActivityFlowTest {
         }
 
     @Test
+    fun `the keyboard can reach the board`() =
+        launch { activity ->
+            activity.binding.board.isFocusable
+                .shouldBeTrue()
+        }
+
+    @Test
     fun `the controls end above the navigation bar`() =
         launch { activity ->
             idleMainLooper()

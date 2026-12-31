@@ -125,6 +125,7 @@
         <item quantity="other">Notas escritas en %1$d casillas</item>
     </plurals>
     <string name="hint">Pista (%1$d)</string>
+    <string name="board_description">Tablero de Sudoku, %1$d por %1$d</string>
     <string name="cell_description">Fila %1$d, columna %2$d, %3$s</string>
     <string name="day_solved">%1$s, resuelto</string>
     <string name="day_not_solved">%1$s, sin resolver</string>
@@ -134,6 +135,12 @@
     <string name="cell_hint">%1$s, pista</string>
     <string name="cell_wrong">%1$s, incorrecta</string>
     <string name="cell_notes">%1$s, notas %2$s</string>
+    <string name="cell_missing_notes">%1$s, notas que faltan: %2$s</string>
+    <string name="cell_reason">%1$s, motivo</string>
+    <string name="cell_note_filled">%1$s, %2$s con círculo relleno</string>
+    <string name="cell_note_outlined">%1$s, %2$s con círculo vacío</string>
+    <string name="cell_target">%1$s, objetivo</string>
+    <string name="cell_ruled_out">%1$s, %2$s se elimina</string>
     <string name="restart">Reiniciar</string>
     <string name="gameover">Fin del juego</string>
     <string name="share_sudoku">Compartir Sudoku</string>

@@ -141,6 +141,98 @@ class BoardAccessibilityHelperTest {
         description(5) shouldBe "Row 1, column 6, empty, notes 1, A, G"
     }
 
+    private fun show(render: BoardRender) {
+        view.render = render
+        view.measure(MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(SIDE, MeasureSpec.EXACTLY))
+        view.layout(0, 0, SIDE, SIDE)
+    }
+
+    @Test
+    fun `a cell with a note that goes says so at the end`() {
+        show(POINTING.render(HintStage.WHY))
+
+        description(35) shouldBe "Row 4, column 9, empty, notes 3, 8, 8 goes away"
+        description(26) shouldBe "Row 3, column 9, empty, notes 7, 8, reason"
+    }
+
+    @Test
+    fun `a cell without notes names the missing ones`() {
+        show(POINTING.render(HintStage.WHY, POINTING.noted(53)))
+
+        description(53) shouldBe "Row 6, column 9, empty, missing notes 2, 3, 6, 8, 8 goes away"
+    }
+
+    @Test
+    fun `a cell with some of its notes names its own and the missing ones`() {
+        val board = POINTING.noted()
+        show(POINTING.render(HintStage.WHY, board.with(53, board[53].copy(notes = NoteMask.of(3, 6)))))
+
+        description(53) shouldBe "Row 6, column 9, empty, notes 3, 6, missing notes 2, 8, 8 goes away"
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the words of the marks are translated`() {
+        show(POINTING.render(HintStage.WHY, POINTING.noted(8, 53)))
+        description(53) shouldBe "Zeile 6, Spalte 9, leer, fehlende Notizen 2, 3, 6, 8, 8 fällt weg"
+        description(8) shouldBe "Zeile 1, Spalte 9, leer, fehlende Notizen 7, 8, Grund"
+
+        show(HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board))
+        description(11) shouldBe "Zeile 2, Spalte 3, leer, Ziel"
+    }
+
+    @Test
+    fun `a filled cell that proves a single is a reason and the empty cell the target`() {
+        show(HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board))
+
+        description(6) shouldBe "Row 1, column 7, 8, given, reason"
+        description(11) shouldBe "Row 2, column 3, empty, target"
+        description(0) shouldBe "Row 1, column 1, empty"
+    }
+
+    @Test
+    fun `two groups are told apart by their spots`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(18) shouldBe "Row 3, column 1, empty, notes 4, 7, 7 filled"
+        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, 7 outlined"
+        description(22) shouldBe "Row 3, column 5, empty, notes 6, 7, 7 goes away"
+    }
+
+    @Test
+    fun `a cell can hold notes of both groups and a filled cell stays a reason`() {
+        val marks =
+            BoardMarks(
+                area = emptySet(),
+                blockers = setOf(0),
+                filled = notesOf(4, 10),
+                outlined = notesOf(7, 10),
+                candidates = mapOf(10 to NoteMask.of(4, 7)),
+            )
+        show(BoardRender(COLORING.noted(), marks = marks))
+
+        description(10) shouldBe "Row 2, column 2, empty, notes 4, 7, 4 filled, 7 outlined"
+        description(0) shouldBe "Row 1, column 1, 8, reason"
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the words of the spots are German`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(18) shouldBe "Zeile 3, Spalte 1, leer, Notizen 4, 7, 7 gefüllt"
+        description(10) shouldBe "Zeile 2, Spalte 2, leer, Notizen 4, 7, 7 umrandet"
+    }
+
+    @Test
+    @Config(qualifiers = "es")
+    fun `the words of the spots are Spanish`() {
+        show(COLORING.render(HintStage.WHY))
+
+        description(18) shouldBe "Fila 3, columna 1, vacía, notas 4, 7, 7 con círculo relleno"
+        description(10) shouldBe "Fila 2, columna 2, vacía, notas 4, 7, 7 con círculo vacío"
+    }
+
     @Test
     fun `the click action selects the cell`() {
         helper.getAccessibilityNodeProvider(view)!!.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeTrue()
@@ -162,14 +254,99 @@ class BoardAccessibilityHelperTest {
         clicked shouldBe null
     }
 
-    @Test
-    fun `a view without callbacks still accepts the actions`() {
+    private fun makePassive() {
         view.onCellClick = null
         view.onCellLongClick = null
+    }
+
+    @Test
+    fun `a passive board refuses the actions`() {
+        makePassive()
         val provider = helper.getAccessibilityNodeProvider(view)!!
 
-        provider.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeTrue()
-        provider.performAction(2, AccessibilityNodeInfo.ACTION_LONG_CLICK, null).shouldBeTrue()
+        provider.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null).shouldBeFalse()
+        provider.performAction(2, AccessibilityNodeInfo.ACTION_LONG_CLICK, null).shouldBeFalse()
+    }
+
+    @Test
+    fun `a passive board is one entry with one description`() {
+        makePassive()
+
+        val host = node(ExploreByTouchHelper.HOST_ID)
+
+        host.childCount shouldBe 0
+        host.contentDescription shouldBe "Sudoku board, 4 by 4"
+        host.collectionInfo shouldBe null
+    }
+
+    @Test
+    fun `a passive board keeps the description of its page`() {
+        makePassive()
+        view.contentDescription = "Example of an X-Wing"
+
+        node(ExploreByTouchHelper.HOST_ID).contentDescription shouldBe "Example of an X-Wing"
+    }
+
+    @Test
+    fun `a 9x9 board with a listener has an entry for each cell`() {
+        view.render = BoardRender(Board.of(SudokuSize.NINE, List(81) { it % 9 + 1 }, emptySet()))
+
+        node(ExploreByTouchHelper.HOST_ID).childCount shouldBe 81
+        node(ExploreByTouchHelper.HOST_ID).contentDescription shouldBe null
+    }
+
+    private fun actionsOf(id: Int): List<Int> {
+        val cellActions = setOf(AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK)
+        return node(id).actionList.map { it.id }.filter { it in cellActions }
+    }
+
+    @Test
+    fun `a cell offers only the actions that have a listener`() {
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_CLICK, AccessibilityNodeInfo.ACTION_LONG_CLICK)
+
+        view.onCellLongClick = null
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_CLICK)
+
+        view.onCellClick = null
+        view.onCellLongClick = { longClicked = it }
+        actionsOf(2) shouldBe listOf(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+    }
+
+    @Test
+    fun `a board that only reports long presses has an entry for each cell`() {
+        view.onCellClick = null
+
+        node(ExploreByTouchHelper.HOST_ID).childCount shouldBe 16
+    }
+
+    @Test
+    fun `a new listener invalidates the whole tree`() {
+        makePassive()
+        val parent = watchParent()
+
+        view.onCellClick = { clicked = it }
+
+        parent.sourceViews shouldBe listOf(ExploreByTouchHelper.HOST_ID)
+    }
+
+    @Test
+    fun `changing a cell of a passive board sends no event`() {
+        makePassive()
+        val parent = watchParent()
+
+        view.render = BoardRender(golden4().with(8, Cell(1, value = 1)))
+
+        parent.sourceViews.shouldBeEmpty()
+    }
+
+    @Test
+    fun `hovering a cell of a passive board finds no virtual view`() {
+        makePassive()
+        val manager = shadowOf(context.getSystemService(AccessibilityManager::class.java))
+        manager.setEnabled(true)
+        manager.setTouchExplorationEnabled(true)
+
+        view.dispatchGenericMotionEvent(hover(150f, 50f)).shouldBeFalse()
     }
 
     @Test
@@ -295,6 +472,16 @@ class BoardAccessibilityHelperTest {
 
         parent.sourceViews shouldBe listOf(8)
         parent.contentChanges shouldBe listOf(AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED)
+    }
+
+    @Test
+    fun `new marks invalidate only the cells whose words change`() {
+        show(POINTING.render(HintStage.LOOK))
+        val parent = watchParent()
+
+        view.render = POINTING.render(HintStage.WHY)
+
+        parent.sourceViews shouldBe listOf(8, 26, 35, 53)
     }
 
     @Test
