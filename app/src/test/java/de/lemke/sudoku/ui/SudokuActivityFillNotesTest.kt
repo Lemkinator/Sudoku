@@ -28,6 +28,7 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.Sudoku
@@ -133,6 +134,20 @@ class SudokuActivityFillNotesTest {
 
             activity.binding.fillNotesButton.isEnabled
                 .shouldBeTrue()
+            activity.fillNotesState().shouldBeNull()
+        }
+
+    @Test
+    fun `the next number ends the message although no cell lacks notes`() =
+        launch { activity ->
+            activity.tapFillNotes()
+            idleMainLooper()
+
+            activity.viewModel.onMove(BoardMove.Enter(7, 4))
+            idleMainLooper()
+
+            activity.binding.fillNotesButton.isEnabled
+                .shouldBeFalse()
             activity.fillNotesState().shouldBeNull()
         }
 

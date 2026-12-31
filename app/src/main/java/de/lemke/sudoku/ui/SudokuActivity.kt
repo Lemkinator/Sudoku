@@ -119,6 +119,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
             }
     private val gameEnded get() = playing?.ended == true
     private var renderedMenuState: Pair<Boolean, Phase>? = null
+    private var boardWithWrittenNotes: Board? = null
     private val accelerateDecelerateInterpolator = AccelerateDecelerateInterpolator()
 
     @Inject
@@ -333,6 +334,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     private fun fillNotes() {
         val cells = viewModel.onFillNotes()
         if (cells == 0) return
+        withPlaying { boardWithWrittenNotes = it.sudoku.board }
         ViewCompat.setStateDescription(binding.fillNotesButton, resources.getQuantityString(R.plurals.notes_written, cells, cells))
     }
 
@@ -496,10 +498,9 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         info: GameInfo,
         board: Board,
     ) {
-        val fillable = board.cellsWithoutNotes.isNotEmpty()
         binding.fillNotesButton.isVisible = info.canFillNotes
-        binding.fillNotesButton.isEnabled = fillable
-        if (fillable) ViewCompat.setStateDescription(binding.fillNotesButton, null)
+        binding.fillNotesButton.isEnabled = board.cellsWithoutNotes.isNotEmpty()
+        if (board != boardWithWrittenNotes) ViewCompat.setStateDescription(binding.fillNotesButton, null)
     }
 
     private fun setTitle(info: GameInfo) {
