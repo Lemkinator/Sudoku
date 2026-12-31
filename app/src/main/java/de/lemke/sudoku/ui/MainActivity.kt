@@ -87,6 +87,7 @@ import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.layout.Badge
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import dev.oneuiproject.oneui.design.R as designR
@@ -106,6 +107,9 @@ class MainActivity :
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var clock: Clock
 
     @Inject
     lateinit var gamesSignIn: GamesSignIn
@@ -162,6 +166,7 @@ class MainActivity :
         initTabs()
         initNavigation()
         initFragments()
+        binding.homeBackground.clock = clock
         showTab(tab)
         intent.tappedFile?.let(viewModel::onFileOpened)
         collectState(viewModel.importedSudoku) { renderImportProgress(it) }
@@ -356,6 +361,7 @@ class MainActivity :
         // A hidden tab stays resumed, so its statistics would be calculated on every game write.
         val statisticsState = if (tab == MainTab.STATISTICS) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
         transaction.setMaxLifecycle(fragments.getValue(MainTab.STATISTICS), statisticsState).commitNowAllowingStateLoss()
+        binding.homeBackground.isVisible = tab == MainTab.SUDOKU
         binding.bottomTab.setSelectedItem(tab.menuId)
         val pages = MainTab.entries.map { binding.navigationView.findMenuItem(it.menuId) }.filterNotNull()
         pages.forEach { it.isChecked = it.itemId == tab.menuId }

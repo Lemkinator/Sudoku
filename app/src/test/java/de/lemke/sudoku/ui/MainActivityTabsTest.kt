@@ -17,7 +17,12 @@
 package de.lemke.sudoku.ui
 
 import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.appcompat.view.menu.SeslMenuItem
+import androidx.appcompat.widget.SeslSeekBar
+import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -31,11 +36,14 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.sudoku.R
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import java.time.Clock
 import javax.inject.Inject
 import org.junit.After
 import org.junit.Before
@@ -54,6 +62,9 @@ class MainActivityTabsTest {
 
     @Inject
     lateinit var settings: SettingsRepository
+
+    @Inject
+    lateinit var clock: Clock
 
     @Before
     fun setup() {
@@ -136,6 +147,40 @@ class MainActivityTabsTest {
                 activity.visiblePages shouldBe listOf("HISTORY")
                 activity.binding.drawerLayout.isExpanded
                     .shouldBeFalse()
+            }
+        }
+
+    @Test
+    fun `only the home page has the light behind it`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.binding.homeBackground.isVisible
+                    .shouldBeTrue()
+                activity.binding.homeBackground.clock shouldBe clock
+
+                activity.tap(MainTab.HISTORY)
+                activity.binding.homeBackground.isVisible
+                    .shouldBeFalse()
+
+                activity.tap(MainTab.SUDOKU)
+                activity.binding.homeBackground.isVisible
+                    .shouldBeTrue()
+            }
+        }
+
+    @Test
+    fun `one card holds the labels and the sliders of a new game`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                val card = activity.findViewById<ViewGroup>(R.id.gameOptions)
+
+                card.descendants
+                    .filterIsInstance<TextView>()
+                    .map { it.text.toString() }
+                    .toList() shouldBe
+                    listOf("4×4", "9×9", "16×16", "Very easy", "Medium", "Expert")
+                card.descendants.count { it is SeslSeekBar } shouldBe 2
+                activity.findViewById<View>(R.id.newGameButton).topInWindow() shouldBeGreaterThan card.bottomInWindow()
             }
         }
 
