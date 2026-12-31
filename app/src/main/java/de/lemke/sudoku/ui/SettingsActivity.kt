@@ -27,16 +27,16 @@ import android.text.format.DateFormat.is24HourFormat
 import android.util.Log
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
-import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.viewModels
 import androidx.picker.app.SeslTimePickerDialog
 import androidx.picker.widget.SeslTimePicker
 import androidx.preference.DropDownPreference
-import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceScreen
 import androidx.preference.SeslSwitchPreferenceScreen
 import com.google.android.gms.games.PlayGames
 import dagger.hilt.android.AndroidEntryPoint
+import de.lemke.commonutils.ui.activity.FloatingPreferenceFragment
 import de.lemke.commonutils.ui.utils.bindBackupPreferences
 import de.lemke.commonutils.ui.utils.initCommonUtilsPreferences
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
@@ -50,9 +50,11 @@ import de.lemke.commonutils.ui.utils.tappedFile
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySettingsBinding
+import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.ktx.addRelativeLinksCard
 import dev.oneuiproject.oneui.ktx.onNewValue
 import dev.oneuiproject.oneui.ktx.onNewValueConditional
+import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.widget.RelativeLink
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -62,7 +64,7 @@ import de.lemke.commonutils.R as commonutilsR
 private const val TAG = "SettingsActivity"
 
 @AndroidEntryPoint
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : AbsFloatingScrollActivity() {
     private lateinit var binding: ActivitySettingsBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,8 +74,13 @@ class SettingsActivity : AppCompatActivity() {
         if (savedInstanceState == null) supportFragmentManager.beginTransaction().replace(R.id.settings, SettingsFragment()).commit()
     }
 
+    override fun getLayout(): ToolbarLayout = binding.root
+
+    /** Null, because the list belongs to the fragment. */
+    override fun getScrollingView(): SeslScrollable? = null
+
     @AndroidEntryPoint
-    class SettingsFragment : PreferenceFragmentCompat() {
+    class SettingsFragment : FloatingPreferenceFragment() {
         private val viewModel: SettingsViewModel by viewModels()
 
         @Inject

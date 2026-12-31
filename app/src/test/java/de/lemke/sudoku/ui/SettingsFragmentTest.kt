@@ -150,6 +150,16 @@ class SettingsFragmentTest {
         }
     }
 
+    @Test
+    @Config(qualifiers = "w320dp-h480dp")
+    fun `the links below the settings end above the navigation bar`() =
+        launch { fragment ->
+            val activity = fragment.requireActivity()
+            activity.showNavigationBar()
+
+            assertLastRowAbove(activity.page.bottomInWindow() - NAVIGATION_BAR_HEIGHT, fragment.listView)
+        }
+
     // region errorLimit
 
     @Test
