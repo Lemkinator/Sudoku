@@ -148,7 +148,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:drawableTop="@drawable/ic_oui_pen"
+                android:drawableTop="@drawable/ic_oui_add"
                 android:minHeight="90dp"
                 android:text="@string/new_game" />
 
@@ -181,7 +181,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:drawableTop="@drawable/ic_oui_list"
+                android:drawableTop="@drawable/ic_oui_text_numbering"
                 android:minHeight="90dp"
                 android:text="@string/level" />
 

@@ -21,7 +21,7 @@
     <group android:id="@+id/group_daily_sudoku_info">
         <item
             android:id="@+id/menuitem_daily_sudoku_info"
-            android:icon="@drawable/ic_oui_help_outline"
+            android:icon="@drawable/ic_oui_info_outline"
             android:title="@string/commonutils_more_information"
             app:iconTint="?actionMenuTextColor"
             app:showAsAction="ifRoom"

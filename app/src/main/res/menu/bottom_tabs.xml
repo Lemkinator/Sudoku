@@ -38,7 +38,7 @@
 
     <item
         android:id="@+id/leaderboards_dest"
-        android:icon="@drawable/ic_oui_community_outline"
+        android:icon="@drawable/ic_leaderboards"
         android:title="@string/play_games_leaderboards" />
 
     <item
