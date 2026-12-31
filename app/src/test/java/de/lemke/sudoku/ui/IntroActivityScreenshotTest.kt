@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -25,6 +26,7 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
+import de.lemke.commonutils.startColorOnPrimaryCheck
 import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +51,7 @@ class IntroActivityScreenshotTest {
     @Before
     fun setup() {
         hiltRule.inject()
+        ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
         settings.bypassOobe()
     }
 
