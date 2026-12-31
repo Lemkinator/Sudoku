@@ -42,3 +42,5 @@ internal fun SudokuActivity.tapDigit(digit: Int) = sudokuButtons[digit - 1].perf
 internal fun SudokuActivity.tapDelete() = binding.deleteButton.performClick()
 
 internal fun SudokuActivity.tapHint() = binding.hintButton.performClick()
+
+internal fun SudokuActivity.tapFillNotes() = binding.fillNotesButton.performClick()

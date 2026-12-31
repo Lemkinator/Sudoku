@@ -144,7 +144,8 @@ the helper and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 bo
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
-largest square the controls leave, centered in the rest. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
+largest square the controls leave, centered in the rest. `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
+lines of two when a word or a button would not fit. `SudokuActivity` and `IntroActivity` have no orientation lock, so a rotation recreates them. The tutorial runs on the same view and
 layout; `IntroViewModel.state` (`IntroState`: the `IntroStep` lesson, the `BoardInput` and the numbers entered, which the tutorial board
 replays) sits in the saved state, and the activity only draws it and runs the lesson animations.
 

@@ -165,40 +165,38 @@
 
                 </LinearLayout>
 
-                <LinearLayout
+                <de.lemke.sudoku.ui.game.ControlGrid
                     android:layout_width="wrap_content"
                     android:layout_height="match_parent"
                     android:orientation="vertical">
 
                     <de.lemke.sudoku.ui.game.StackedIconButton
                         android:id="@+id/delete_button"
-                        style="@style/ButtonStyle.SudokuButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_margin="1dp"
+                        style="@style/ButtonStyle.SudokuButton.Labeled"
                         android:drawableTop="@drawable/ic_oui_pen_eraser_outline"
                         android:text="@string/commonutils_delete" />
 
                     <de.lemke.sudoku.ui.game.StackedIconButton
                         android:id="@+id/hint_button"
-                        style="@style/ButtonStyle.SudokuButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_margin="1dp"
+                        style="@style/ButtonStyle.SudokuButton.Labeled"
                         android:drawableTop="@drawable/ic_oui_tips_outline"
                         android:text="@string/hints"
                         android:visibility="gone" />
 
                     <de.lemke.sudoku.ui.game.StackedIconButton
                         android:id="@+id/note_button"
-                        style="@style/ButtonStyle.SudokuButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="0dp"
-                        android:layout_margin="1dp"
+                        style="@style/ButtonStyle.SudokuButton.Labeled"
                         android:drawableTop="@drawable/ic_oui_pen"
                         android:text="@string/note" />
 
-                </LinearLayout>
+                    <de.lemke.sudoku.ui.game.StackedIconButton
+                        android:id="@+id/fill_notes_button"
+                        style="@style/ButtonStyle.SudokuButton.Labeled"
+                        android:drawableTop="@drawable/ic_oui_list_grid"
+                        android:text="@string/fill_notes"
+                        android:visibility="gone" />
+
+                </de.lemke.sudoku.ui.game.ControlGrid>
 
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 

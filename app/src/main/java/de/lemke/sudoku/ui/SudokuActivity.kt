@@ -34,6 +34,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.DialogCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.CREATED
@@ -52,6 +53,7 @@ import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivitySudokuBinding
+import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.CompletedRegions
 import de.lemke.sudoku.domain.model.FollowUp
@@ -324,7 +326,14 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         }
         binding.deleteButton.setOnClickListener { viewModel.onTap(InputTap.Delete) }
         binding.hintButton.setOnClickListener { viewModel.onTap(InputTap.Hint) }
+        binding.fillNotesButton.setOnClickListener { fillNotes() }
         binding.resumeButton.setOnClickListener { resumeGame() }
+    }
+
+    private fun fillNotes() {
+        val cells = viewModel.onFillNotes()
+        if (cells == 0) return
+        ViewCompat.setStateDescription(binding.fillNotesButton, resources.getQuantityString(R.plurals.notes_written, cells, cells))
     }
 
     fun resumeGame() {
@@ -461,6 +470,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         binding.board.render = boardRenderOf(board, input, userSettings.highlightRegional, userSettings.highlightNumber)
         renderControls(input, board.completedDigits)
         refreshHintButton(playing.sudoku.info)
+        refreshFillNotesButton(playing.sudoku.info, board)
     }
 
     private fun renderControls(
@@ -480,6 +490,16 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     private fun refreshHintButton(info: GameInfo) {
         binding.hintButton.isVisible = info.isHintAvailable
         binding.hintButton.text = getString(R.string.hint, info.availableHints)
+    }
+
+    private fun refreshFillNotesButton(
+        info: GameInfo,
+        board: Board,
+    ) {
+        val fillable = board.cellsWithoutNotes.isNotEmpty()
+        binding.fillNotesButton.isVisible = info.canFillNotes
+        binding.fillNotesButton.isEnabled = fillable
+        if (fillable) ViewCompat.setStateDescription(binding.fillNotesButton, null)
     }
 
     private fun setTitle(info: GameInfo) {

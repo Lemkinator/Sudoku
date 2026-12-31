@@ -118,6 +118,12 @@
     <string name="sudoku_solving">Mira, estoy resolviendo este Sudoku en este momento: \nProgreso: %1$d\%% \n</string>
     <string name="sudokuStatisticsString">Tipo: %1$s \nTamaño: %2$d×%2$d \nDificultad: %3$s \nTiempo: %4$s \nErrores: %5$d \nPistas: %6$d \nNotas: %7$d \nResaltado regional usado: %8$s \nNúmero seleccionado resaltado: %9$s \nCreado: %10$s \nModificado: %11$s</string>
     <string name="note">Notas</string>
+    <string name="fill_notes">Rellenar notas</string>
+    <plurals name="notes_written">
+        <item quantity="one">Notas escritas en %1$d casilla</item>
+        <item quantity="many">Notas escritas en %1$d casillas</item>
+        <item quantity="other">Notas escritas en %1$d casillas</item>
+    </plurals>
     <string name="hint">Pista (%1$d)</string>
     <string name="cell_description">Fila %1$d, columna %2$d, %3$s</string>
     <string name="day_solved">%1$s, resuelto</string>

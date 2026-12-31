@@ -24,6 +24,10 @@
         <attr name="controlsScroll" format="boolean" />
     </declare-styleable>
 
+    <declare-styleable name="ControlGrid">
+        <attr name="android:orientation" />
+    </declare-styleable>
+
     <declare-styleable name="BarChartView">
         <attr name="plotHeight" format="dimension" />
         <attr name="valueTextSize" format="dimension" />
