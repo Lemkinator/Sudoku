@@ -241,6 +241,16 @@ class StatisticsCalculationTest : ShouldSpec(
             lost.map { inOrder(win(), it).statistics(TODAY, errorLimit = 0).streak.current } shouldBe listOf(0, 0)
         }
 
+        should("lose a 16x16 level at five errors") {
+            val streaks =
+                listOf(4, 5).map { errors ->
+                    val level = paused { copy(size = SIXTEEN, mode = GameMode.Level(1), errorsMade = errors) }
+                    inOrder(win(), level).statistics().streak.current
+                }
+
+            streaks shouldBe listOf(1, 0)
+        }
+
         should("count the days in a row from yesterday while today is open") {
             val games = (21..25).map { daily(it) } + daily(26, completed = false)
 

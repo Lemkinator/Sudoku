@@ -32,7 +32,6 @@ import de.lemke.commonutils.ui.utils.singleLaunchActivity
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.FragmentTabLevelBinding
-import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_LEVEL_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.domain.model.SudokuSize
@@ -52,7 +51,7 @@ import dev.oneuiproject.oneui.utils.SemItemDecoration
 class SudokuLevelTab : AbsFloatingScrollFragment(R.layout.fragment_tab_level) {
     internal lateinit var binding: FragmentTabLevelBinding
     internal val viewModel: SudokuLevelTabViewModel by viewModels()
-    internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(requireContext(), MODE_LEVEL_ERROR_LIMIT, LEVEL) }
+    internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(requireContext(), mode = LEVEL) }
 
     override fun onViewCreated(
         view: View,

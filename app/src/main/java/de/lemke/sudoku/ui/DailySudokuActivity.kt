@@ -33,7 +33,6 @@ import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.commonutils.ui.utils.toast
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityDailySudokuBinding
-import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_DAILY_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuListItem.SeparatorItem
 import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.ui.InfoBottomSheet.Companion.showInfoBottomSheet
@@ -50,7 +49,7 @@ import dev.oneuiproject.oneui.utils.SemItemDecoration
 @AndroidEntryPoint
 class DailySudokuActivity : AbsFloatingScrollActivity() {
     internal lateinit var binding: ActivityDailySudokuBinding
-    internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(this, MODE_DAILY_ERROR_LIMIT, DAILY) }
+    internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(this, mode = DAILY) }
     internal val viewModel: DailySudokuViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

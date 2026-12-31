@@ -45,7 +45,7 @@ import dev.oneuiproject.oneui.widget.Separator
 
 class SudokuListAdapter(
     private val context: Context,
-    var errorLimit: Int = 0,
+    var normalErrorLimit: Int = 0,
     val mode: Mode = Mode.NORMAL,
     onAllSelectorStateChanged: ((AllSelectorState) -> Unit) = {},
     onBlockActionMode: (() -> Unit)? = null,
@@ -204,6 +204,7 @@ class SudokuListAdapter(
                         )
                     }
                 }
+            val errorLimit = summary.info.errorLimit(normalErrorLimit)
             val (icon, stateDescription) =
                 when {
                     summary.info.errorLimitReached(errorLimit) -> {

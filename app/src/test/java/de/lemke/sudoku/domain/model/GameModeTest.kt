@@ -43,13 +43,6 @@ class GameModeTest : ShouldSpec(
 
         should("read no mode for an unknown code") { GameMode.fromCode(3, null, null) shouldBe null }
 
-        should("take the error limit of the settings for a normal game only") {
-            val modes = listOf(GameMode.Normal, GameMode.Daily(LocalDate.of(2026, 3, 14)), GameMode.Level(3))
-
-            modes.map { it.errorLimit(normalLimit = 5) } shouldBe listOf(5, 3, 3)
-            modes.map { it.errorLimit(normalLimit = 0) } shouldBe listOf(0, 3, 3)
-        }
-
         should("reject a level number below 1") { shouldThrow<IllegalArgumentException> { GameMode.Level(0) } }
     },
 )

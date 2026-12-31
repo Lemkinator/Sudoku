@@ -21,6 +21,7 @@ import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
+import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.shouldBe
 import java.time.Instant
@@ -86,6 +87,14 @@ class SudokuViewModelPhaseTest {
         val sudoku = testSudoku(mode = GameMode.Level(4)).withErrors(3)
 
         playing(sudoku).game.value.shouldBePlaying(SudokuKind.Level, 3, Phase.Lost)
+    }
+
+    @Test
+    fun `a 16x16 level with four errors is playing and with five errors is lost`() {
+        val level = testSudoku(size = SudokuSize.SIXTEEN, mode = GameMode.Level(4))
+
+        playing(level.withErrors(4)).game.value.shouldBePlaying(SudokuKind.Level, 5, Phase.Playing)
+        playing(level.withErrors(5)).game.value.shouldBePlaying(SudokuKind.Level, 5, Phase.Lost)
     }
 
     @Test

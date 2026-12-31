@@ -113,11 +113,6 @@ data class Sudoku(val info: GameInfo, val board: Board) {
         } else {
             resources.getString(R.string.sudoku_solving, progress)
         } + getLocalStatisticsString(resources)
-
-    companion object {
-        const val MODE_LEVEL_ERROR_LIMIT = 3
-        const val MODE_DAILY_ERROR_LIMIT = 3
-    }
 }
 
 data class GameMove(val sudoku: Sudoku, val result: MoveResult)

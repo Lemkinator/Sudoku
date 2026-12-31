@@ -45,7 +45,6 @@ import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.FollowUp
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
-import de.lemke.sudoku.domain.model.Sudoku.Companion.MODE_LEVEL_ERROR_LIMIT
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
@@ -557,7 +556,7 @@ class SudokuActivityCompletionTest {
         val sudokuId = SudokuId.generate()
         fakeSudokusRepository.store(
             almostSolvedSudoku(sudokuId, mode = GameMode.Level(1)).let {
-                it.copy(info = it.info.copy(errorsMade = MODE_LEVEL_ERROR_LIMIT))
+                it.copy(info = it.info.copy(errorsMade = 3))
             },
         )
         val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
@@ -570,7 +569,7 @@ class SudokuActivityCompletionTest {
             ShadowDialog.getShownDialogs().filterIsInstance<AlertDialog>().filter { it.isShowing } shouldBe emptyList()
             scenario.onActivity { activity ->
                 activity.sudoku.info.id shouldBe sudokuId
-                activity.sudoku.info.errorsMade shouldBe MODE_LEVEL_ERROR_LIMIT
+                activity.sudoku.info.errorsMade shouldBe 3
                 activity.viewModel.game.value
                     .shouldBeInstanceOf<SudokuGame.Playing>()
                     .phase shouldBe Phase.Lost
