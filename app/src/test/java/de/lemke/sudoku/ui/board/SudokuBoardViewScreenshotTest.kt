@@ -131,6 +131,22 @@ class SudokuBoardViewScreenshotTest {
     fun board_9x9_states_dark() = capture(states9(), "board_9x9_states_dark.png")
 
     @Test
+    fun board_4x4_origins() = capture(BoardRender(origins(SudokuSize.FOUR)), "board_4x4_origins.png")
+
+    @Test
+    fun board_9x9_origins() = capture(BoardRender(origins(SudokuSize.NINE)), "board_9x9_origins.png")
+
+    @Test
+    @Config(qualifiers = "+night")
+    fun board_9x9_origins_dark() = capture(BoardRender(origins(SudokuSize.NINE)), "board_9x9_origins_dark.png")
+
+    @Test
+    fun board_16x16_origins() = capture(BoardRender(origins(SudokuSize.SIXTEEN)), "board_16x16_origins.png")
+
+    @Test
+    fun board_16x16_origins_zoomed() = capture(BoardRender(origins(SudokuSize.SIXTEEN)), "board_16x16_origins_zoomed.png") { pinchOpen() }
+
+    @Test
     fun board_9x9_selected_error() {
         val board = fresh(SudokuSize.NINE)
         val cell = board.firstEmpty(1).single()
@@ -150,6 +166,16 @@ class SudokuBoardViewScreenshotTest {
     @Test
     @Config(qualifiers = "+night")
     fun board_9x9_dark() = capture(BoardRender(notes9()), "board_9x9_dark.png")
+
+    /** A full board whose digits are given, from a hint and from the player in turn. */
+    private fun origins(size: SudokuSize): Board =
+        fresh(size).let { board ->
+            board.cells.indices.fold(board) { filled, index ->
+                val solution = board[index].solution
+                val origin = CellOrigin.entries[(index + index / size.value) % CellOrigin.entries.size]
+                filled.with(index, Cell(solution, value = solution, origin = origin))
+            }
+        }
 
     private fun corners16(): BoardRender {
         val board = fresh(SudokuSize.SIXTEEN)

@@ -135,7 +135,8 @@ counters and returns a new `Sudoku`. The domain holds no timer and no listener; 
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
 tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
 entry per cell. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
-contrast stays. A ring marks the selected cell, whose fill is the plain board color. These classes import no `android.*` except the view,
+contrast stays. Hint digits have normal weight, given and player digits are bold, so a hint never differs in color only.
+A ring marks the selected cell, whose fill is the plain board color. These classes import no `android.*` except the view,
 the helper and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
