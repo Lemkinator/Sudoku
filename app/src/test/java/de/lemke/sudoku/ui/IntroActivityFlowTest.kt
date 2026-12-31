@@ -445,7 +445,7 @@ class IntroActivityFlowTest {
             dialog.getButton(BUTTON_NEGATIVE).performClick()
             idleMainLooper()
             activity.isFinishing.shouldBeTrue()
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Pending
         }
 
     @Test
@@ -476,7 +476,7 @@ class IntroActivityFlowTest {
                 .requestedPermissions
                 .toList() shouldBe
                 listOf("android.permission.POST_NOTIFICATIONS")
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Pending
         }
 
     @Test

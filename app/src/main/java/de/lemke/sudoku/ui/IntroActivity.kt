@@ -17,29 +17,20 @@
 package de.lemke.sudoku.ui
 
 import android.annotation.SuppressLint
-import android.content.DialogInterface
-import android.content.DialogInterface.BUTTON_NEGATIVE
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
-import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.lifecycle.Lifecycle.State.STARTED
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import de.lemke.commonutils.ui.utils.SingleLaunchResultLauncher
-import de.lemke.commonutils.ui.utils.advanceOnboarding
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
-import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
-import de.lemke.commonutils.ui.utils.showOnce
 import de.lemke.commonutils.ui.utils.singleLaunchMenuItem
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityIntroBinding
@@ -57,8 +48,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import de.lemke.commonutils.android.R as commonutilsAndroidR
-import dev.oneuiproject.oneui.design.R as designR
 
 private const val DEMO_BLOCK_CELL_6 = 6
 private const val DEMO_ROW_1_CELL = 9
@@ -85,6 +74,8 @@ class IntroActivity : AbsFloatingScrollActivity() {
     private val tutorial = tutorialSudoku()
     private val tutorialBoard: Board get() = tutorial.board
     internal val viewModel: IntroViewModel by viewModels()
+    internal val reminderViewModel: DailyReminderViewModel by viewModels()
+    private lateinit var dailyReminderQuestion: DailyReminderQuestion
 
     private val sudokuButtons: List<AppCompatButton>
         get() =
@@ -102,11 +93,6 @@ class IntroActivity : AbsFloatingScrollActivity() {
                 )
             }
 
-    private val requestPermissionLauncher: SingleLaunchResultLauncher<String> =
-        registerForSingleLaunchResult(RequestPermission()) { isGranted: Boolean ->
-            viewModel.onNotificationPermissionResult(isGranted)
-        }
-
     override fun getLayout(): ToolbarLayout = binding.sudokuToolbarLayout
 
     /** Null, because the board keeps its pans to itself. */
@@ -123,9 +109,7 @@ class IntroActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityIntroBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        collectState(viewModel.notificationChoice, minActiveState = RESUMED) {
-            if (it is NotificationChoice.Result) onNotificationChoice(it)
-        }
+        dailyReminderQuestion = DailyReminderQuestion(this, reminderViewModel)
         binding.sudokuToolbarLayout.setTitle(getString(R.string.intro))
         binding.hintButton.isVisible = true
         binding.hintButton.text = getString(R.string.hint, tutorial.info.availableHints)
@@ -139,7 +123,7 @@ class IntroActivity : AbsFloatingScrollActivity() {
         binding.hintButton.setOnClickListener { tap(InputTap.Hint) }
         binding.noteButton.setOnClickListener { viewModel.onNotesToggled() }
         binding.introNextButton.setOnClickListener { viewModel.onNext() }
-        binding.introContinueButton.onSingleLaunchClick { showNotificationsDialogOrFinish() }
+        binding.introContinueButton.onSingleLaunchClick { finishOrAskForReminder() }
         collectState(viewModel.state) { render(it) }
     }
 
@@ -150,7 +134,7 @@ class IntroActivity : AbsFloatingScrollActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem) =
         when (item.itemId) {
-            R.id.menu_skip -> singleLaunchMenuItem { showNotificationsDialogOrFinish() }
+            R.id.menu_skip -> singleLaunchMenuItem { finishOrAskForReminder() }
             else -> super.onOptionsItemSelected(item)
         }
 
@@ -269,45 +253,12 @@ class IntroActivity : AbsFloatingScrollActivity() {
         }
     }
 
-    private fun onNotificationChoice(result: NotificationChoice.Result) {
-        val settled =
-            when (result) {
-                NotificationChoice.Saved -> {
-                    advanceOnboarding().isSettled
-                }
-
-                is NotificationChoice.RequestPermission -> {
-                    requestPermissionLauncher.tryLaunch(result.permission)
-                }
-            }
-        if (settled) viewModel.onNotificationChoiceHandled(result)
-    }
-
-    private fun showNotificationsDialogOrFinish() {
-        when (val choice = viewModel.notificationChoice.value) {
-            is NotificationChoice.Result -> onNotificationChoice(choice)
-            NotificationChoice.Pending -> if (viewModel.openedFromSettings) finishAfterTransition() else notificationsDialog()
-        }
-    }
-
-    private fun notificationsDialog() {
-        val dialog =
-            AlertDialog
-                .Builder(this)
-                .setTitle(getString(R.string.notifications_title))
-                .setMessage(getString(R.string.daily_sudoku_notification_channel_description))
-                .setNegativeButton(R.string.decline_notifications) { _: DialogInterface, _: Int ->
-                    viewModel.onNotificationsDeclined()
-                }.setPositiveButton(commonutilsAndroidR.string.commonutils_ok) { _: DialogInterface, _: Int ->
-                    viewModel.onNotificationsAccepted()
-                }.setCancelable(false)
-                .showOnce(NOTIFICATIONS_DIALOG_TAG) ?: return
-        dialog.getButton(BUTTON_NEGATIVE).setTextColor(getColor(designR.color.oui_des_functional_red_color))
+    private fun finishOrAskForReminder() {
+        if (viewModel.openedFromSettings) finishAfterTransition() else dailyReminderQuestion.ask()
     }
 
     companion object {
         const val KEY_OPENED_FROM_SETTINGS = "openedFromSettings"
-        private const val NOTIFICATIONS_DIALOG_TAG = "notifications"
     }
 }
 

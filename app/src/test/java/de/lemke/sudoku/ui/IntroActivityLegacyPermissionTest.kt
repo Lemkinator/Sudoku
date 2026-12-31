@@ -79,7 +79,7 @@ class IntroActivityLegacyPermissionTest {
                 .component
                 ?.className shouldBe "de.lemke.sudoku.ui.MainActivity"
             activity.isFinishing.shouldBeTrue()
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Pending
         } finally {
             controller.pause().stop().destroy()
         }

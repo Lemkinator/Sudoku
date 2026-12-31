@@ -99,7 +99,7 @@ class IntroActivityLaunchOutcomeTest {
             .component
             ?.className shouldBe "de.lemke.sudoku.ui.MainActivity"
         isFinishing.shouldBeTrue()
-        viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
+        reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Pending
     }
 
     @Test
@@ -122,7 +122,7 @@ class IntroActivityLaunchOutcomeTest {
 
             shadowOf(activity).nextStartedActivity.shouldBeNull()
             activity.isFinishing.shouldBeFalse()
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.Saved
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Saved
 
             controller.pause().resume()
             idleMainLooper()
@@ -159,14 +159,14 @@ class IntroActivityLaunchOutcomeTest {
             idleMainLooper()
 
             shadowOf(activity).lastRequestedPermission.shouldBeNull()
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.RequestPermission(POST_NOTIFICATIONS)
 
             controller.pause().resume()
             idleMainLooper()
 
             val request = shadowOf(activity).lastRequestedPermission.shouldNotBeNull()
             request.requestedPermissions.toList() shouldBe listOf("android.permission.POST_NOTIFICATIONS")
-            activity.viewModel.notificationChoice.value shouldBe NotificationChoice.Pending
+            activity.reminderViewModel.notificationChoice.value shouldBe NotificationChoice.Pending
 
             val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
             alarms.peekNextScheduledAlarm().shouldBeNull()
