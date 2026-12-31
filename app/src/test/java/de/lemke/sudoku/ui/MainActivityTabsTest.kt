@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.content.Context
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -50,6 +51,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -149,6 +151,17 @@ class MainActivityTabsTest {
                     .shouldBeFalse()
             }
         }
+
+    @Test
+    fun `a saved state that names no page opens the home page`() {
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.setup(Bundle()).get()
+            idleMainLooper()
+
+            activity.selectedLabel shouldBe "Home"
+            activity.visiblePages shouldBe listOf("SUDOKU")
+        }
+    }
 
     @Test
     fun `only the home page has the light behind it`() =
