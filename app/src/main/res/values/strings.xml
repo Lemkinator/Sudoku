@@ -301,6 +301,15 @@
     <string name="intro_text9">The same principle applies to deleting numbers or using hints.\nAn entered number can also be deleted by long pressing the corresponding field.</string>
     <string name="intro_text10">Last but not least there is the note button. It can be turned on or off at any time to switch between note or number.\n\nAnd here we go, there are many Sudoku puzzles waiting to be solved!</string>
 
+    <!--How to play-->
+    <string name="lesson_row">Every row needs 1, 2, 3 and 4. Once each. One is missing here. Tap the gap, then the number.</string>
+    <string name="lesson_column">Columns are just as picky. Which number is missing here?</string>
+    <string name="lesson_block">The same goes for each 2×2 block. That\'s all the rules. Really.</string>
+    <string name="lesson_all">Now row, column and block work together. Which number is left for this cell?</string>
+    <string name="lesson_notes">1 or 2 could fit here. Turn on Note, then put both numbers into the cell.</string>
+    <string name="lesson_cleanup">Turn Note off and fill the cell above. Keep an eye on the notes.</string>
+    <string name="lesson_free">Three cells left. You don\'t need me for this.</string>
+
     <!--Others-->
     <string name="new_game">New Game</string>
     <string name="continue_game">Continue (%1$s, %2$s)</string>

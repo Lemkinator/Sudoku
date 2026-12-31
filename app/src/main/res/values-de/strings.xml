@@ -291,6 +291,15 @@
     <string name="intro_text9">Gleiches Prinzip gilt auch für das Löschen von Zahlen oder benutzen von Hinweisen.\nEine eingetragene Zahl kann außerdem auch durch langes tippen auf das entsprechende Feld wieder gelöscht werden.</string>
     <string name="intro_text10">Zuletzt gibt es noch den Notiz-Knopf. Dieser kann jederzeit an- oder ausgeschaltet werden um zwischen Notiz oder Zahl zu wechseln.\n\nUnd los gehts, hier sind einige Sudokus die darauf warten gelöst zu werden!</string>
 
+    <!--How to play-->
+    <string name="lesson_row">In jede Zeile gehören 1, 2, 3 und 4. Jede genau einmal. Hier fehlt eine. Tippe auf die Lücke, dann auf die Zahl.</string>
+    <string name="lesson_column">Spalten sind genauso pingelig. Welche Zahl fehlt hier?</string>
+    <string name="lesson_block">Für jeden 2×2-Block gilt dasselbe. Das waren schon alle Regeln. Wirklich.</string>
+    <string name="lesson_all">Jetzt arbeiten Zeile, Spalte und Block zusammen. Welche Zahl bleibt für dieses Feld übrig?</string>
+    <string name="lesson_notes">Hier passen 1 oder 2. Schalte Notizen ein und trag beide Zahlen in das Feld ein.</string>
+    <string name="lesson_cleanup">Schalte Notizen aus und fülle das Feld darüber. Behalte dabei die Notizen im Auge.</string>
+    <string name="lesson_free">Noch drei Felder. Dafür brauchst du mich nicht mehr.</string>
+
     <!--Others-->
     <string name="new_game">Neues Spiel</string>
     <string name="continue_game">Weiter (%1$s, %2$s)</string>

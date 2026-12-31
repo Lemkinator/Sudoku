@@ -298,6 +298,15 @@
     <string name="intro_text9">El mismo principio se aplica también a la eliminación de números o al uso de sugerencias. Un número introducido también se puede eliminar de nuevo manteniendo pulsado el campo correspondiente.</string>
     <string name="intro_text10">Por último, está el botón de Nota. Esto se puede activar o desactivar en cualquier momento para cambiar entre Nota o Número.\n\n¡Y ahora, comienza! ¡Aquí tienes algunos Sudokus esperando ser resueltos!</string>
 
+    <!--How to play-->
+    <string name="lesson_row">En cada fila van el 1, el 2, el 3 y el 4. Una sola vez cada uno. Aquí falta uno. Toca el hueco y luego el número.</string>
+    <string name="lesson_column">Las columnas son igual de exigentes. ¿Qué número falta aquí?</string>
+    <string name="lesson_block">Lo mismo vale para cada bloque de 2×2. Esas son todas las reglas. De verdad.</string>
+    <string name="lesson_all">Ahora la fila, la columna y el bloque trabajan juntos. ¿Qué número queda para esta casilla?</string>
+    <string name="lesson_notes">Aquí podría ir el 1 o el 2. Activa Notas y escribe los dos números en la casilla.</string>
+    <string name="lesson_cleanup">Desactiva Notas y rellena la casilla de arriba. No pierdas de vista las notas.</string>
+    <string name="lesson_free">Quedan tres casillas. Para esto ya no me necesitas.</string>
+
     <!--Others-->
     <string name="new_game">Nuevo juego</string>
     <string name="continue_game">Continuar (%1$s, %2$s)</string>
