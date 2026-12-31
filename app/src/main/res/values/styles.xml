@@ -210,7 +210,7 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_marginTop">10dp</item>
         <item name="android:layout_marginBottom">12dp</item>
-        <item name="android:theme">@style/ThemeOverlay.Sudoku.StatisticsSwitch</item>
+        <item name="android:theme">@style/ThemeOverlay.Sudoku.Switch</item>
     </style>
 
     <style name="Statistics.Arrow">
@@ -236,7 +236,7 @@
         <item name="android:layout_height">9dp</item>
     </style>
 
-    <style name="ThemeOverlay.Sudoku.StatisticsSwitch" parent="">
+    <style name="ThemeOverlay.Sudoku.Switch" parent="">
         <item name="colorPrimary">?android:colorBackground</item>
     </style>
 

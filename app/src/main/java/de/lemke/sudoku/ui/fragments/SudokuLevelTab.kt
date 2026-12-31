@@ -18,12 +18,10 @@ package de.lemke.sudoku.ui.fragments
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
+import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,6 +40,8 @@ import de.lemke.sudoku.ui.SudokuActivity
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.utils.SudokuListAdapter
 import de.lemke.sudoku.ui.utils.SudokuListAdapter.Mode.LEVEL
+import de.lemke.sudoku.ui.utils.TopPaddingDecoration
+import dev.oneuiproject.oneui.app.AbsFloatingScrollFragment
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.utils.ItemDecorRule.ALL
@@ -49,22 +49,17 @@ import dev.oneuiproject.oneui.utils.ItemDecorRule.NONE
 import dev.oneuiproject.oneui.utils.SemItemDecoration
 
 @AndroidEntryPoint
-class SudokuLevelTab : Fragment() {
+class SudokuLevelTab : AbsFloatingScrollFragment(R.layout.fragment_tab_level) {
     internal lateinit var binding: FragmentTabLevelBinding
     internal val viewModel: SudokuLevelTabViewModel by viewModels()
     internal val sudokuListAdapter: SudokuListAdapter by lazy { SudokuListAdapter(requireContext(), MODE_LEVEL_ERROR_LIMIT, LEVEL) }
-
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View = FragmentTabLevelBinding.inflate(inflater, container, false).also { binding = it }.root
 
     override fun onViewCreated(
         view: View,
         savedInstanceState: Bundle?,
     ) {
         super.onViewCreated(view, savedInstanceState)
+        binding = FragmentTabLevelBinding.bind(view)
         initRecycler()
         collectState(viewModel.state) { state ->
             sudokuListAdapter.submitList(state.sudokuLevel) { revealPending() }
@@ -80,6 +75,10 @@ class SudokuLevelTab : Fragment() {
         }
         collectState(viewModel.levelStart, minActiveState = RESUMED) { if (it is LevelStart.Result) onLevelStartResult(it) }
     }
+
+    override fun getScrollingView(): SeslScrollable = binding.sudokuLevelsRecycler
+
+    override fun autoApplyBottomPadding(): Boolean = true
 
     private fun onLevelStartResult(result: LevelStart.Result) {
         val handled =
@@ -110,6 +109,7 @@ class SudokuLevelTab : Fragment() {
             adapter = sudokuListAdapter.also { it.setupOnClickListeners() }
             itemAnimator = null
             addItemDecoration(SemItemDecoration(context, ALL, NONE).apply { setDividerInsetStart(64.dpToPx(resources)) })
+            addItemDecoration(TopPaddingDecoration(context))
             enableCoreSeslFeatures()
         }
     }

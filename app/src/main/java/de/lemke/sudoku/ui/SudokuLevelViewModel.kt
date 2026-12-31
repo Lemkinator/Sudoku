@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.sudoku.data.UserSettings
@@ -24,6 +25,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SudokuLevelViewModel @Inject constructor(
     private val userSettings: UserSettings,
+    val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     var currentLevelTab: Int
         get() = userSettings.currentLevelTab
