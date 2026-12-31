@@ -46,8 +46,11 @@ private class LevelRows(
     val boxRows: Int,
     val boxColumns: Int,
     val levels: List<Level>,
-    val seedsPerSeed: Int,
-)
+    private val seedsPerSeed: Int,
+) {
+    /** The part of [seeds] that this size plays, at least one. */
+    fun share(seeds: Int): Int = maxOf(1, seeds / seedsPerSeed)
+}
 
 private fun <T> List<T>.percentile(percent: Int) = this[(size - 1) * percent / PERCENT]
 
@@ -104,7 +107,7 @@ class LongRunTest : ShouldSpec() {
             val efforts = mutableListOf<Double>()
             val tries = mutableListOf<Int>()
             var misses = 0
-            for (seed in firstSeed until firstSeed + seeds / rows.seedsPerSeed) {
+            for (seed in firstSeed until firstSeed + rows.share(seeds)) {
                 withClue("${rules.digits}x${rules.digits} level $wanted, seed $seed") {
                     val unbounded = engine.generate(rules, openLevels, wanted, seed)
                     val bounded = engine.generate(rules, rows.levels, wanted, seed)
@@ -137,7 +140,7 @@ class LongRunTest : ShouldSpec() {
         val searches = mutableListOf<Duration>()
         val stuck = mutableListOf<Long>()
         val fallbacks = mutableListOf<Long>()
-        val games = firstSeed until firstSeed + seeds / rows.seedsPerSeed
+        val games = firstSeed until firstSeed + rows.share(seeds)
         for (seed in games) {
             withClue("${rules.digits}x${rules.digits}, seed $seed") {
                 val puzzle = engine.generate(rules, rows.levels, rows.levels.lastIndex, seed).puzzle
