@@ -27,6 +27,7 @@ import de.lemke.sudoku.data.SudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
+import de.lemke.sudoku.domain.FindHintUseCase
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
@@ -174,6 +175,7 @@ class SudokuViewModelTest : ShouldSpec(
                 userSettings,
                 GameTime(clock, clock, timeSource),
                 FakeDailyNotifications(),
+                FindHintUseCase(dispatcher),
             )
         }
 

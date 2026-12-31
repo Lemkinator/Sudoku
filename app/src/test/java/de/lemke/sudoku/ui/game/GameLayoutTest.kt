@@ -208,4 +208,105 @@ class GameLayoutTest {
         board.bounds() shouldBe listOf(0, 200, 200, 400)
         controls.bounds() shouldBe listOf(200, 0, 1000, 600)
     }
+
+    private fun GameLayout.withPanel(desired: Int = 0): View =
+        TallView(context, desired).also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
+
+    private fun atEnd() = GameLayout(context, Robolectric.buildAttributeSet().addAttribute(R.attr.controlsPosition, "end").build())
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a short panel covers the controls and moves nothing`() {
+        val layout = GameLayout(context)
+        val (board, controls) = layout.with(LayoutParams(LayoutParams.MATCH_PARENT, 200))
+        val panel = layout.withPanel(desired = 50)
+
+        layout(layout, 500, 1000)
+
+        board.bounds() shouldBe listOf(0, 150, 500, 650)
+        controls.bounds() shouldBe listOf(0, 800, 500, 1000)
+        panel.bounds() shouldBe listOf(0, 800, 500, 1000)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a taller panel grows towards the board`() {
+        val layout = GameLayout(context)
+        layout.with(LayoutParams(LayoutParams.MATCH_PARENT, 200))
+        val panel = layout.withPanel(desired = 280)
+
+        layout(layout, 500, 1000)
+
+        panel.bounds() shouldBe listOf(0, 720, 500, 1000)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a panel with a long text ends at the margin below the board`() {
+        val layout = GameLayout(context)
+        val (board, _) = layout.with(LayoutParams(LayoutParams.MATCH_PARENT, 200))
+        val panel = layout.withPanel(desired = 5000)
+
+        layout(layout, 500, 1000)
+
+        board.bounds() shouldBe listOf(0, 150, 500, 650)
+        panel.bounds() shouldBe listOf(0, 660, 500, 1000)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a panel at the end is wider than narrow controls`() {
+        val layout = atEnd()
+        val (board, controls) = layout.with(LayoutParams(100, LayoutParams.MATCH_PARENT))
+        val panel = layout.withPanel()
+
+        layout(layout, 1200, 600)
+
+        board.bounds() shouldBe listOf(250, 0, 850, 600)
+        controls.bounds() shouldBe listOf(1100, 0, 1200, 600)
+        panel.bounds() shouldBe listOf(860, 0, 1200, 600)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a panel at the end stops at the board and never gets narrower than the controls`() {
+        val narrow = atEnd()
+        narrow.with(LayoutParams(100, LayoutParams.MATCH_PARENT))
+        val narrowPanel = narrow.withPanel()
+        val tight = atEnd()
+        tight.with(LayoutParams(400, LayoutParams.MATCH_PARENT))
+        val tightPanel = tight.withPanel()
+
+        layout(narrow, 1000, 600)
+        layout(tight, 1000, 600)
+
+        narrowPanel.bounds() shouldBe listOf(760, 0, 1000, 600)
+        tightPanel.bounds() shouldBe listOf(600, 0, 1000, 600)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a panel at the end sits on the left edge in a right to left layout`() {
+        val layout = atEnd()
+        layout.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        layout.with(LayoutParams(100, LayoutParams.MATCH_PARENT))
+        val panel = layout.withPanel()
+
+        layout(layout, 1200, 600)
+
+        panel.bounds() shouldBe listOf(0, 0, 340, 600)
+    }
+
+    @Test
+    @Config(qualifiers = "+mdpi")
+    fun `a gone panel takes no part`() {
+        val layout = GameLayout(context)
+        layout.with(LayoutParams(LayoutParams.MATCH_PARENT, 200))
+        val panel = layout.withPanel(desired = 280)
+        panel.visibility = View.GONE
+
+        layout(layout, 500, 1000)
+
+        panel.bounds() shouldBe listOf(0, 0, 0, 0)
+    }
 }

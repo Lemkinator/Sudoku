@@ -180,7 +180,7 @@
                         android:id="@+id/hint_button"
                         style="@style/ButtonStyle.SudokuButton.Labeled"
                         android:drawableTop="@drawable/ic_oui_tips_outline"
-                        android:text="@string/hints"
+                        android:text="@string/hint"
                         android:visibility="gone" />
 
                     <de.lemke.sudoku.ui.game.StackedIconButton
@@ -199,6 +199,16 @@
                 </de.lemke.sudoku.ui.game.ControlGrid>
 
             </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
+
+            <de.lemke.sudoku.ui.game.HintPanelView
+                android:id="@+id/hint_panel"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:background="?android:colorBackground"
+                android:orientation="vertical"
+                android:padding="3dp"
+                android:visibility="gone" />
 
         </de.lemke.sudoku.ui.game.GameLayout>
 

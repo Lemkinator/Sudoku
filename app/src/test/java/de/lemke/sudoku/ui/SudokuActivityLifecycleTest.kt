@@ -461,19 +461,6 @@ class SudokuActivityLifecycleTest {
         }
 
     @Test
-    fun `KEYCODE_H selects the hint button while a hint is available and is ignored once exhausted`() =
-        launch(formulaicSudoku()) { activity ->
-            keyUp(activity, KeyEvent.KEYCODE_H).shouldBeTrue()
-            activity.selection shouldBe Selection.Hint
-
-            activity.tapCell(4)
-            activity.sudoku.info.isHintAvailable
-                .shouldBeFalse()
-
-            keyUp(activity, KeyEvent.KEYCODE_H).shouldBeFalse()
-        }
-
-    @Test
     fun `KEYCODE_N toggles note mode`() =
         launch(formulaicSudoku()) { activity ->
             activity.viewModel.input.value.notesMode

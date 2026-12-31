@@ -24,9 +24,12 @@ import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.RadioGroup
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
@@ -35,6 +38,7 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.app.DialogCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import androidx.lifecycle.Lifecycle.State.CREATED
@@ -66,10 +70,14 @@ import de.lemke.sudoku.domain.model.dateFormatShort
 import de.lemke.sudoku.ui.board.CellAnimation
 import de.lemke.sudoku.ui.board.animationSteps
 import de.lemke.sudoku.ui.game.BoardInput
+import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
+import de.lemke.sudoku.ui.game.changedCellOn
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
+import de.lemke.sudoku.ui.game.hintTextOf
+import de.lemke.sudoku.ui.game.renderOn
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
@@ -119,7 +127,12 @@ class SudokuActivity : AbsFloatingScrollActivity() {
             }
     private val gameEnded get() = playing?.ended == true
     private var renderedMenuState: Pair<Boolean, Phase>? = null
+    private var renderedHint: HintPanel? = null
     private var boardWithWrittenNotes: Board? = null
+    private val hintBackCallback =
+        object : OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() = viewModel.onHintClosed()
+        }
     private val accelerateDecelerateInterpolator = AccelerateDecelerateInterpolator()
 
     @Inject
@@ -159,6 +172,8 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         collectState(viewModel.game) { renderLoadingDialog(it) }
         collectState(viewModel.game, minActiveState = RESUMED) { onGame(it) }
         collectState(viewModel.input) { renderGame() }
+        collectState(viewModel.hint) { renderGame() }
+        onBackPressedDispatcher.addCallback(this, hintBackCallback)
         collectState(viewModel.share, minActiveState = RESUMED) { if (it is SudokuShare.Result) onShareResult(it) }
         collectState(viewModel.completion) { invalidateOptionsMenu() }
         collectState(viewModel.completion, minActiveState = RESUMED) {
@@ -256,7 +271,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
 
             KeyEvent.KEYCODE_H -> {
                 playing.sudoku.info.isHintAvailable
-                    .also { if (it) viewModel.onTap(InputTap.Hint) }
+                    .also { if (it) viewModel.onHint() }
             }
 
             KeyEvent.KEYCODE_N -> {
@@ -326,7 +341,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
             sudokuButtons[index].setOnClickListener { viewModel.onTap(InputTap.Digit(index + 1)) }
         }
         binding.deleteButton.setOnClickListener { viewModel.onTap(InputTap.Delete) }
-        binding.hintButton.setOnClickListener { viewModel.onTap(InputTap.Hint) }
+        binding.hintButton.setOnClickListener { viewModel.onHint() }
         binding.fillNotesButton.setOnClickListener { fillNotes() }
         binding.resumeButton.setOnClickListener { resumeGame() }
     }
@@ -364,14 +379,16 @@ class SudokuActivity : AbsFloatingScrollActivity() {
 
     private fun animateGameButtonsVisibility(visible: Boolean) {
         val value = if (visible) 1f else 0f
-        binding.gameButtons
-            .animate()
-            .setInterpolator(accelerateDecelerateInterpolator)
-            .alpha(value)
-            .scaleX(value)
-            .scaleY(value)
-            .setDuration(GAME_BUTTONS_FADE_DURATION_MILLIS)
-            .start()
+        listOf(binding.gameButtons, binding.hintPanel).forEach {
+            it
+                .animate()
+                .setInterpolator(accelerateDecelerateInterpolator)
+                .alpha(value)
+                .scaleX(value)
+                .scaleY(value)
+                .setDuration(GAME_BUTTONS_FADE_DURATION_MILLIS)
+                .start()
+        }
     }
 
     private fun showWon() {
@@ -469,10 +486,39 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         if (!initialized) return
         val input = viewModel.input.value
         val board = playing.sudoku.board
-        binding.board.render = boardRenderOf(board, input, userSettings.highlightRegional, userSettings.highlightNumber)
+        val hint = viewModel.hint.value.takeUnless { playing.ended }
+        binding.board.render =
+            hint.renderOn(board) ?: boardRenderOf(board, input, userSettings.highlightRegional, userSettings.highlightNumber)
         renderControls(input, board.completedDigits)
-        refreshHintButton(playing.sudoku.info)
+        binding.hintButton.isVisible = playing.sudoku.info.isHintAvailable
         refreshFillNotesButton(playing.sudoku.info, board)
+        hintBackCallback.isEnabled = hint != null && playing.running
+        if (hint != renderedHint) renderHint(hint, board)
+    }
+
+    private fun renderHint(
+        hint: HintPanel?,
+        board: Board,
+    ) {
+        val previous = renderedHint
+        renderedHint = hint
+        binding.gameButtons.isInvisible = hint != null
+        if (hint == null) {
+            binding.hintPanel.isVisible = false
+            focusAfterHint(previous.changedCellOn(board))
+        } else {
+            if (previous == null) binding.board.resetZoom()
+            val namesPlaces = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+            binding.hintPanel.show(hintTextOf(hint, board, namesPlaces), viewModel.hintButtonsOf(hint))
+        }
+    }
+
+    private fun focusAfterHint(changedCell: Int?) {
+        if (changedCell == null) {
+            binding.hintButton.performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS, null)
+        } else {
+            binding.board.accessibilityNodeProvider.performAction(changedCell, ACTION_ACCESSIBILITY_FOCUS, null)
+        }
     }
 
     private fun renderControls(
@@ -485,13 +531,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
             button.isEnabled = digit !in completedDigits
         }
         binding.deleteButton.isSelected = input.selection == Selection.Delete
-        binding.hintButton.isSelected = input.selection == Selection.Hint
         binding.noteButton.isSelected = input.notesMode
-    }
-
-    private fun refreshHintButton(info: GameInfo) {
-        binding.hintButton.isVisible = info.isHintAvailable
-        binding.hintButton.text = getString(R.string.hint, info.availableHints)
     }
 
     private fun refreshFillNotesButton(

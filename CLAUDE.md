@@ -132,7 +132,8 @@ because sign-in needs the Activity. It signs in through `GamesSignIn` and fetche
 `Board`. A `Board` holds immutable `Cell`s (solution, value, `CellOrigin`, `NoteMask`); `Position` (row/col/block), `Difficulty`
 (VERY_EASY…EXPERT, stored by `code`). Moves are pure: `Board.apply(BoardMove)` returns a `MoveResult`, and `Sudoku.play(move)` adds the
 counters and returns a new `Sudoku`. `withNotesFilled` changes many cells at once and so is no `BoardMove`: it writes the possible
-digits into the empty cells without notes, in normal games only, and counts each note. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
+digits into the empty cells without notes, in normal games only, and counts each note. `withNotesRuledOut` carries out a removal of a
+hint the same way. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
 
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
@@ -162,6 +163,13 @@ example has one solution and that the engine finds its step. Each `StepScene` sh
 explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
+
+**Hints:** normal games only, without a limit. `FindHintUseCase` reports a wrong number first, for free, else the easiest `HintStep`, and nothing
+that contradicts the stored solution, because an imported puzzle can have several. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
+stage of the open hint: it survives a rotation, not the process. While it is open, taps, keys and moves do nothing; the board keeps its
+listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a hint on the board that the last one left is the same hint.
+`HintPanelView` lies over the controls as the third child of `GameLayout` and never moves the board. `HintReason` and `HintText` hold one
+reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

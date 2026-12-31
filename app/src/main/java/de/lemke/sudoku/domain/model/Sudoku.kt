@@ -52,15 +52,14 @@ data class Sudoku(val info: GameInfo, val board: Board) {
 
     fun summary(): GameSummary = GameSummary(info, completed, progress)
 
-    /** Applies [move] and the counters it changes; null when the board rejects it or no hint is left. */
+    /** Applies [move] and the counters it changes; null when the board rejects it or the game allows no hint. */
     fun play(move: BoardMove): GameMove? {
         val result = board.takeIf { move !is BoardMove.RevealHint || info.isHintAvailable }?.apply(move) ?: return null
         val played =
             when (move) {
                 is BoardMove.Enter -> info.withDigitEntered(move.digit)
                 is BoardMove.Erase -> info.copy(eraserUsed = true)
-                is BoardMove.RevealHint -> info.copy(hintsUsed = info.hintsUsed + 1)
-                is BoardMove.ToggleNote, is BoardMove.ClearNotes -> info
+                is BoardMove.RevealHint, is BoardMove.ToggleNote, is BoardMove.ClearNotes -> info
             }
         val counted =
             played.copy(

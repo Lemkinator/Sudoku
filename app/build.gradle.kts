@@ -54,6 +54,7 @@ android {
     // tests.
     sourceSets {
         getByName("test").kotlin.directories += "src/testShared/kotlin"
+        getByName("test").resources.directories += "$rootDir/engine/src/test/resources"
         getByName("androidTest").kotlin.directories += "src/testShared/kotlin"
         // Room's exported schemas, for Robolectric-based migration tests (MigrationTestHelper reads them via
         // Context.assets, which only sees the debug variant's merged assets for local unit tests, not a "test"

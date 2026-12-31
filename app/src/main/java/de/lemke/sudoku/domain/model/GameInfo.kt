@@ -48,9 +48,7 @@ data class GameInfo(
 ) {
     val dailyDate: LocalDate? get() = (mode as? GameMode.Daily)?.date
 
-    val availableHints: Int get() = size.hintLimit - hintsUsed
-
-    val isHintAvailable: Boolean get() = mode == GameMode.Normal && hintsUsed < size.hintLimit
+    val isHintAvailable: Boolean get() = mode == GameMode.Normal
 
     val canFillNotes: Boolean get() = mode == GameMode.Normal
 

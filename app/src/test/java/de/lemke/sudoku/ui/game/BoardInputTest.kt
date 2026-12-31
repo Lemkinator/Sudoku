@@ -42,9 +42,9 @@ class BoardInputTest : ShouldSpec(
     {
         val none = BoardInput()
 
-        should("select a cell, a digit, the eraser or the hint while nothing is selected") {
-            selections(none, listOf(InputTap.Cell(1), InputTap.Digit(2), InputTap.Delete, InputTap.Hint)) shouldBe
-                listOf(Selection.Cell(1), Selection.Digit(2), Selection.Delete, Selection.Hint)
+        should("select a cell, a digit or the eraser while nothing is selected") {
+            selections(none, listOf(InputTap.Cell(1), InputTap.Digit(2), InputTap.Delete)) shouldBe
+                listOf(Selection.Cell(1), Selection.Digit(2), Selection.Delete)
         }
 
         should("select nothing when clearing while nothing is selected") {
@@ -64,10 +64,6 @@ class BoardInputTest : ShouldSpec(
         should("erase the cell when the eraser follows a cell, and clear its notes in notes mode") {
             reduceInput(BoardInput(Selection.Cell(1)), InputTap.Delete, sudoku()).move shouldBe BoardMove.Erase(1)
             reduceInput(BoardInput(Selection.Cell(1), notesMode = true), InputTap.Delete, sudoku()).move shouldBe BoardMove.ClearNotes(1)
-        }
-
-        should("reveal the cell when the hint follows a cell") {
-            reduceInput(BoardInput(Selection.Cell(1)), InputTap.Hint, sudoku()) shouldBe InputStep(none, BoardMove.RevealHint(1))
         }
 
         should("switch the cell, or drop it when tapped again or cleared") {
@@ -109,8 +105,8 @@ class BoardInputTest : ShouldSpec(
         should("switch to another control, or drop the digit when tapped again or cleared") {
             selections(
                 BoardInput(Selection.Digit(2)),
-                listOf(InputTap.Digit(3), InputTap.Delete, InputTap.Hint, InputTap.Digit(2), InputTap.Clear),
-            ) shouldBe listOf(Selection.Digit(3), Selection.Delete, Selection.Hint, null, null)
+                listOf(InputTap.Digit(3), InputTap.Delete, InputTap.Digit(2), InputTap.Clear),
+            ) shouldBe listOf(Selection.Digit(3), Selection.Delete, null, null)
         }
 
         should("erase the cell and keep the eraser selected when a cell follows the eraser") {
@@ -120,31 +116,8 @@ class BoardInputTest : ShouldSpec(
         }
 
         should("switch from the eraser to another control, or drop it when tapped again or cleared") {
-            selections(BoardInput(Selection.Delete), listOf(InputTap.Digit(3), InputTap.Hint, InputTap.Delete, InputTap.Clear)) shouldBe
-                listOf(Selection.Digit(3), Selection.Hint, null, null)
-        }
-
-        should("reveal the cell and keep the hint selected while a hint is left") {
-            val hintsLeft = testSudoku(size = SudokuSize.NINE)
-
-            reduceInput(BoardInput(Selection.Hint), InputTap.Cell(1), hintsLeft) shouldBe
-                InputStep(BoardInput(Selection.Hint), BoardMove.RevealHint(1))
-        }
-
-        should("keep the hint selected when its cell is refused while a hint is left") {
-            val hintsLeft = testSudoku(size = SudokuSize.NINE)
-
-            reduceInput(BoardInput(Selection.Hint), InputTap.Cell(0), hintsLeft) shouldBe
-                InputStep(BoardInput(Selection.Hint), BoardMove.RevealHint(0))
-        }
-
-        should("drop the hint selection when the last hint is used") {
-            reduceInput(BoardInput(Selection.Hint), InputTap.Cell(1), sudoku()) shouldBe InputStep(none, BoardMove.RevealHint(1))
-        }
-
-        should("switch from the hint to another control, or drop it when tapped again or cleared") {
-            selections(BoardInput(Selection.Hint), listOf(InputTap.Digit(3), InputTap.Delete, InputTap.Hint, InputTap.Clear)) shouldBe
-                listOf(Selection.Digit(3), Selection.Delete, null, null)
+            selections(BoardInput(Selection.Delete), listOf(InputTap.Digit(3), InputTap.Delete, InputTap.Clear)) shouldBe
+                listOf(Selection.Digit(3), null, null)
         }
 
         should("highlight the digit of the selected cell and the neighbors") {
@@ -166,10 +139,10 @@ class BoardInputTest : ShouldSpec(
             render.highlightedDigit shouldBe null
         }
 
-        should("highlight no digit for the eraser, the hint or no selection") {
-            listOf(Selection.Delete, Selection.Hint, null).map {
+        should("highlight no digit for the eraser or no selection") {
+            listOf(Selection.Delete, null).map {
                 boardRenderOf(sudoku().board, BoardInput(it), highlightRegional = false, highlightNumber = true).highlightedDigit
-            } shouldBe listOf(null, null, null)
+            } shouldBe listOf(null, null)
         }
 
         should("hide the peers without regional highlighting") {

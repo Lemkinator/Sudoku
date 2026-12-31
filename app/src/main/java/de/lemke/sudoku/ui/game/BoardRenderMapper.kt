@@ -18,6 +18,8 @@ package de.lemke.sudoku.ui.game
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.ui.board.BoardRender
+import de.lemke.sudoku.ui.board.HintStage
+import de.lemke.sudoku.ui.board.marksOf
 
 fun boardRenderOf(
     board: Board,
@@ -30,7 +32,18 @@ fun boardRenderOf(
         when (val selection = input.selection) {
             is Selection.Cell -> board[selection.index].value
             is Selection.Digit -> selection.digit
-            Selection.Delete, Selection.Hint, null -> null
+            Selection.Delete, null -> null
         }
     return BoardRender(board, selected, highlightedDigit = digit.takeIf { highlightNumber }, showPeers = highlightRegional)
 }
+
+/** What an open hint shows on [board]; null where the board looks as in a game without a hint. */
+fun HintPanel?.renderOn(board: Board): BoardRender? =
+    when (this) {
+        is HintPanel.WrongNumber -> BoardRender(board, selected = cell)
+        is HintPanel.Look -> BoardRender(board, marks = marksOf(step, HintStage.LOOK))
+        is HintPanel.Why -> renderOn(board)
+        is HintPanel.NumberDone, is HintPanel.NotesDone, HintPanel.Unexplained, null -> null
+    }
+
+fun HintPanel.Why.renderOn(board: Board): BoardRender = BoardRender(board, marks = marksOf(step, HintStage.WHY))

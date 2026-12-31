@@ -1,0 +1,478 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui
+
+import android.content.Intent
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.widget.TextView
+import androidx.core.view.isVisible
+import androidx.core.widget.doOnTextChanged
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.PausableDispatcher
+import de.lemke.commonutils.WhileResumed
+import de.lemke.commonutils.bypassOobe
+import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.R
+import de.lemke.sudoku.TestDispatchers
+import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.model.BoardMove
+import de.lemke.sudoku.domain.model.GameMode
+import de.lemke.sudoku.domain.model.Sudoku
+import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.miniSudoku
+import de.lemke.sudoku.testSudoku
+import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.board.KITE_16
+import de.lemke.sudoku.ui.board.POINTING
+import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NOTES
+import de.lemke.sudoku.ui.game.StackedIconButton
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import java.time.Duration
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@Config(application = HiltTestApplication::class, sdk = [36])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class SudokuActivityHintTest {
+    @get:Rule(order = 0)
+    val hiltRule = HiltTestRule(this)
+
+    @Inject
+    lateinit var userSettings: UserSettings
+
+    @Inject
+    lateinit var saveSudoku: SaveSudokuUseCase
+
+    private val example4 = testSudoku(size = POINTING.board.size).copy(board = POINTING.board)
+
+    /** Holds the search for a step until the test lets it go on. */
+    private val search = PausableDispatcher(Dispatchers.Main, WhileResumed.RunInPlace)
+
+    @Inject
+    lateinit var testDispatchers: TestDispatchers
+
+    @Before
+    fun setup() {
+        hiltRule.inject()
+        testDispatchers.default.redirectTo(search)
+        userSettings.bypassOobe()
+        userSettings.animationsEnabled = false
+    }
+
+    @After
+    fun resetDispatchers() = testDispatchers.reset()
+
+    private fun launchScenario(
+        sudoku: Sudoku,
+        block: (ActivityScenario<SudokuActivity>) -> Unit,
+    ) {
+        runBlocking { saveSudoku(sudoku) }
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        val intent = Intent(context, SudokuActivity::class.java).putExtra(KEY_SUDOKU_ID, sudoku.info.id.value)
+        ActivityScenario.launch<SudokuActivity>(intent).use { scenario ->
+            idleMainLooper()
+            block(scenario)
+        }
+    }
+
+    private fun launch(
+        sudoku: Sudoku = example4,
+        block: (SudokuActivity) -> Unit,
+    ) = launchScenario(sudoku) { it.onActivity(block) }
+
+    private fun turnTalkBackOn() {
+        val context = ApplicationProvider.getApplicationContext<HiltTestApplication>()
+        shadowOf(context.getSystemService(AccessibilityManager::class.java)).apply {
+            setEnabled(true)
+            setTouchExplorationEnabled(true)
+        }
+    }
+
+    private val SudokuActivity.hintButtons: List<StackedIconButton>
+        get() = listOf(R.id.hint_button_1, R.id.hint_button_2, R.id.hint_button_3).map { findViewById<StackedIconButton>(it) }
+
+    private fun SudokuActivity.labels(): List<String> = hintButtons.filter { it.isVisible }.map { it.text.toString() }
+
+    private fun SudokuActivity.textOf(id: Int): String = findViewById<TextView>(id).text.toString()
+
+    private fun SudokuActivity.title(): String = textOf(R.id.hint_title)
+
+    private fun SudokuActivity.hintText(): String = textOf(R.id.hint_text)
+
+    private fun SudokuActivity.openHint() {
+        tapHint()
+        idleMainLooper()
+    }
+
+    private fun SudokuActivity.tapPanel(label: String) {
+        hintButtons.single { it.isVisible && it.text.toString() == label }.performClick()
+        idleMainLooper()
+    }
+
+    private fun SudokuActivity.isPanelOpen(): Boolean = binding.hintPanel.isVisible
+
+    private fun SudokuActivity.focusedCells(): List<Int> =
+        sudoku.board.cells.indices.filter {
+            checkNotNull(binding.board.accessibilityNodeProvider.createAccessibilityNodeInfo(it)).isAccessibilityFocused
+        }
+
+    @Test
+    fun `the hint first says where to look`() =
+        launch { activity ->
+            activity.binding.hintButton.text
+                .toString() shouldBe "Hint"
+
+            activity.openHint()
+
+            activity.isPanelOpen().shouldBeTrue()
+            activity.binding.gameButtons.visibility shouldBe View.INVISIBLE
+            activity.title() shouldBe "Hint"
+            activity.hintText() shouldBe "Look at the marked block. No number yet, but some notes can go."
+            activity.labels() shouldBe listOf("Close", "Why?")
+            activity.binding.board.render
+                ?.marks
+                ?.area shouldBe setOf(6, 7, 8, 15, 16, 17, 24, 25, 26)
+        }
+
+    @Test
+    fun `the reason names the strategy and leads back`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Why?")
+
+            activity.title() shouldBe "Pointing"
+            activity
+                .findViewById<View>(R.id.hint_english_title)
+                .isVisible
+                .shouldBeFalse()
+            activity.hintText() shouldBe
+                "In this block, the 8 fits only into the marked cells. They share a line, so the rest of the line loses the 8. " +
+                "The pale notes are missing in your notes."
+            activity.labels() shouldBe listOf("Close", "Back", "Do it")
+
+            activity.tapPanel("Back")
+            activity.title() shouldBe "Hint"
+        }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `a German strategy shows its English name below`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Warum?")
+
+            activity.title() shouldBe "Zeigendes Paar"
+            activity.textOf(R.id.hint_english_title) shouldBe "Pointing"
+            activity
+                .findViewById<View>(R.id.hint_english_title)
+                .isVisible
+                .shouldBeTrue()
+        }
+
+    @Test
+    fun `a removal leads to the next step and to its number`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+
+            activity.hintText() shouldBe "These notes are gone. No number yet."
+            activity.labels() shouldBe listOf("Done", "Next step")
+            activity.binding.board.render
+                ?.marks
+                .shouldBeNull()
+
+            activity.tapPanel("Next step")
+            activity.labels() shouldBe listOf("Close", "Why?")
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+
+            activity.hintText() shouldBe "The 8 is in."
+            activity.labels() shouldBe listOf("Done")
+            activity.tapPanel("Done")
+            activity.isPanelOpen().shouldBeFalse()
+            activity.binding.gameButtons.isVisible
+                .shouldBeTrue()
+        }
+
+    @Test
+    fun `the button is off while the next step is searched`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+            val next = activity.hintButtons[1]
+            next.isEnabled.shouldBeTrue()
+
+            search.pause()
+            activity.tapPanel("Next step")
+            next.isEnabled.shouldBeFalse()
+            search.resume()
+            idleMainLooper()
+
+            activity.labels() shouldBe listOf("Close", "Why?")
+        }
+
+    @Test
+    fun `a move during the search drops the hint`() =
+        launch { activity ->
+            search.pause()
+            activity.openHint()
+            activity.isPanelOpen().shouldBeFalse()
+            activity.viewModel.onMove(BoardMove.ToggleNote(35, 3))
+            search.resume()
+            idleMainLooper()
+
+            activity.isPanelOpen().shouldBeFalse()
+            activity.sudoku.info.hintsUsed shouldBe 0
+        }
+
+    @Test
+    fun `a wrong number gets the ring and can be deleted`() =
+        launch(miniSudoku()) { activity ->
+            activity.viewModel.onMove(BoardMove.Enter(5, 2))
+            idleMainLooper()
+
+            activity.openHint()
+            activity.hintText() shouldBe "One number is wrong. Delete it first."
+            activity.labels() shouldBe listOf("Close", "Delete number")
+            activity.binding.board.render
+                ?.ringed shouldBe 5
+
+            activity.tapPanel("Delete number")
+            activity.isPanelOpen().shouldBeFalse()
+            activity.sudoku.board[5]
+                .value
+                .shouldBeNull()
+        }
+
+    @Test
+    fun `without an explanation the hint offers to fill in a cell`() =
+        launch(TWO_SOLUTIONS_WRONG_NOTES) { activity ->
+            activity.openHint()
+            activity.hintText() shouldBe "I cannot explain this one. Shall I fill in a cell?"
+            activity.labels() shouldBe listOf("Close", "Fill in")
+
+            activity.tapPanel("Fill in")
+            activity.labels() shouldBe listOf("Done")
+        }
+
+    @Test
+    fun `TalkBack goes to the title, to the next step and to the changed cell`() {
+        turnTalkBackOn()
+        launch { activity ->
+            val title = activity.findViewById<View>(R.id.hint_title)
+            activity.openHint()
+            title.isAccessibilityFocused.shouldBeTrue()
+
+            activity.tapPanel("Why?")
+            title.isAccessibilityFocused.shouldBeTrue()
+            activity.tapPanel("Do it")
+            activity.hintButtons[1]
+                .isAccessibilityFocused
+                .shouldBeTrue()
+
+            activity.tapPanel("Next step")
+            title.isAccessibilityFocused.shouldBeTrue()
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+            activity.tapPanel("Done")
+            activity.focusedCells() shouldBe listOf(33)
+        }
+    }
+
+    @Test
+    fun `TalkBack goes back to the hint button when a closed hint changed nothing`() {
+        turnTalkBackOn()
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Close")
+
+            activity.binding.hintButton.isAccessibilityFocused
+                .shouldBeTrue()
+            activity.focusedCells() shouldBe emptyList()
+        }
+    }
+
+    @Test
+    fun `with TalkBack the hint also says where`() {
+        turnTalkBackOn()
+        launch { activity ->
+            activity.openHint()
+            activity.hintText() shouldBe
+                "Look at the marked block. No number yet, but some notes can go. Block, rows 1 to 3, columns 7 to 9."
+        }
+    }
+
+    @Test
+    fun `each stage sets its text once, however long the game runs`() =
+        launch { activity ->
+            val texts = mutableListOf<String>()
+            val text = activity.findViewById<TextView>(R.id.hint_text)
+            text.doOnTextChanged { changed, _, _, _ -> texts += changed.toString() }
+
+            activity.openHint()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+            activity.tapPanel("Next step")
+
+            texts.map { it.substringBefore('.') } shouldBe
+                listOf(
+                    "Look at the marked block",
+                    "In this block, the 8 fits only into the marked cells",
+                    "These notes are gone",
+                    "Look at the marked row",
+                )
+        }
+
+    @Test
+    fun `back closes only the hint`() =
+        launch { activity ->
+            activity.onBackPressedDispatcher
+                .hasEnabledCallbacks()
+                .shouldBeFalse()
+            activity.openHint()
+
+            activity.onBackPressedDispatcher.onBackPressed()
+            idleMainLooper()
+
+            activity.isPanelOpen().shouldBeFalse()
+            activity.isFinishing.shouldBeFalse()
+            activity.onBackPressedDispatcher
+                .hasEnabledCallbacks()
+                .shouldBeFalse()
+        }
+
+    @Test
+    fun `a rotation keeps the stage`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity {
+                it.openHint()
+                it.tapPanel("Why?")
+            }
+
+            RuntimeEnvironment.setQualifiers("+land")
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity {
+                it.title() shouldBe "Pointing"
+                it.labels() shouldBe listOf("Close", "Back", "Do it")
+            }
+        }
+
+    @Test
+    fun `a pause hides the hint and keeps it`() =
+        launch { activity ->
+            activity.openHint()
+
+            activity.viewModel.onPaused()
+            idleMainLooper()
+            activity.onBackPressedDispatcher
+                .hasEnabledCallbacks()
+                .shouldBeFalse()
+
+            activity.resumeGame()
+            idleMainLooper()
+            activity.isPanelOpen().shouldBeTrue()
+            activity.binding.hintPanel.alpha shouldBe 1f
+            activity.hintText() shouldBe "Look at the marked block. No number yet, but some notes can go."
+        }
+
+    @Test
+    fun `opening a hint resets the zoom and a new stage keeps it`() =
+        launch(testSudoku(size = SudokuSize.SIXTEEN).copy(board = KITE_16.board)) { activity ->
+            activity.pinchBoardOpen()
+            activity.openHint()
+            activity.binding.board.zoom.scale shouldBe 1f
+
+            activity.pinchBoardOpen()
+            activity.tapPanel("Why?")
+            activity.binding.board.zoom.scale shouldBe (2f plusOrMinus 0.01f)
+        }
+
+    @Test
+    fun `the last number of a hint shows the won game without the panel`() {
+        val sudoku = miniSudoku()
+        val open =
+            sudoku.board.cells.indices
+                .filter { sudoku.board[it].value == null } - 15
+        val nearlyDone =
+            open.fold(sudoku) { game, cell ->
+                checkNotNull(game.play(BoardMove.Enter(cell, game.board[cell].solution))).sudoku
+            }
+        launch(nearlyDone) { activity ->
+            activity.openHint()
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+
+            activity.playing.phase shouldBe Phase.Won
+            activity.isPanelOpen().shouldBeFalse()
+        }
+    }
+
+    @Test
+    fun `the key H opens a hint`() =
+        launch { activity ->
+            activity.onKeyUp(KeyEvent.KEYCODE_H, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_H)).shouldBeTrue()
+            idleMainLooper()
+
+            activity.isPanelOpen().shouldBeTrue()
+        }
+
+    @Test
+    fun `a level and a daily sudoku give no hint`() {
+        listOf(GameMode.Level(1), GameMode.Daily(LocalDate.now())).forEach { mode ->
+            launch(miniSudoku(mode = mode)) { activity ->
+                activity.binding.hintButton.isVisible
+                    .shouldBeFalse()
+                activity.onKeyUp(KeyEvent.KEYCODE_H, KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_H)).shouldBeFalse()
+                activity.openHint()
+
+                activity.isPanelOpen().shouldBeFalse()
+                activity.sudoku.info.hintsUsed shouldBe 0
+            }
+        }
+    }
+}
