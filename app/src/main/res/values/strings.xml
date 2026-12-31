@@ -41,6 +41,8 @@
     <string name="commonutils_delete">Delete</string>
 
     <!--OOBE-->
+    <string name="commonutils_oobe1_title" tools:ignore="UnusedResources">Beautiful design</string>
+    <string name="commonutils_oobe1_summary" tools:ignore="UnusedResources">Clear, calm and easy to read.</string>
     <string name="commonutils_oobe2_title" tools:ignore="UnusedResources">From 4×4 to 16×16</string>
     <string name="commonutils_oobe2_summary" tools:ignore="UnusedResources">Five levels of difficulty.</string>
     <string name="commonutils_oobe3_title" tools:ignore="UnusedResources">Daily Sudoku and levels</string>

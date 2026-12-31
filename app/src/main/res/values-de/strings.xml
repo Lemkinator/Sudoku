@@ -31,6 +31,8 @@
     <string name="commonutils_delete">Löschen</string>
 
     <!--OOBE-->
+    <string name="commonutils_oobe1_title">Schönes Design</string>
+    <string name="commonutils_oobe1_summary">Klar, ruhig und gut lesbar.</string>
     <string name="commonutils_oobe2_title">Von 4×4 bis 16×16</string>
     <string name="commonutils_oobe2_summary">Fünf Schwierigkeitsgrade.</string>
     <string name="commonutils_oobe3_title">Tägliches Sudoku und Level</string>
