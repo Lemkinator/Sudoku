@@ -155,10 +155,10 @@ class TabHistoryActionModeTest {
     }
 
     private fun TabHistory.clickSelectAll() {
-        requireActivity().findViewById<View>(designR.id.toolbarlayout_selectall).performClick()
+        requireActivity().findViewById<View>(designR.id.tbl_action_mode_selectall).performClick()
         awaitMainLooperUntil {
             requireActivity()
-                .findViewById<ViewGroup>(designR.id.tbl_footer_parent)
+                .findViewById<ViewGroup>(R.id.drawerLayout)
                 .descendants
                 .filterIsInstance<BottomNavigationView>()
                 .any { it.menu.findItem(R.id.menuButtonDelete) != null }
@@ -166,8 +166,8 @@ class TabHistoryActionModeTest {
     }
 
     private fun TabHistory.bottomActionModeBar(): BottomNavigationView {
-        val footer = requireActivity().findViewById<ViewGroup>(designR.id.tbl_footer_parent)
-        return footer.descendants.filterIsInstance<BottomNavigationView>().single()
+        val page = requireActivity().findViewById<ViewGroup>(R.id.drawerLayout)
+        return page.descendants.filterIsInstance<BottomNavigationView>().single()
     }
 
     private fun TabHistory.clickDelete() {

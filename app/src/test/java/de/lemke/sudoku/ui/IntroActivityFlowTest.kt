@@ -86,6 +86,16 @@ class IntroActivityFlowTest {
             activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse()
         }
 
+    @Test
+    fun `the controls end above the navigation bar`() =
+        launch { activity ->
+            idleMainLooper()
+            activity.showNavigationBar()
+
+            val margin = (10 * activity.resources.displayMetrics.density).toInt()
+            activity.binding.gameLayout.bottomInWindow() shouldBe activity.page.height - NAVIGATION_BAR_HEIGHT - margin
+        }
+
     private fun IntroActivity.tapCell(index: Int) = checkNotNull(binding.board.onCellClick)(index)
 
     private fun IntroActivity.longPressCell(index: Int) = checkNotNull(binding.board.onCellLongClick)(index)

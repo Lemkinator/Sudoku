@@ -20,6 +20,7 @@
     android:layout_height="match_parent"
     android:clipToPadding="false"
     android:paddingHorizontal="@dimen/statistics_list_padding"
+    android:paddingBottom="@dimen/floating_tabs_clearance"
     android:scrollbars="none">
 
     <de.lemke.sudoku.ui.statistics.StatisticsColumns

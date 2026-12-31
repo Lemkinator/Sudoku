@@ -27,10 +27,11 @@
     tools:context=".ui.SudokuActivity">
 
     <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/game_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginBottom="10dp">
+        android:layout_marginHorizontal="@dimen/game_margin"
+        android:layout_marginBottom="@dimen/game_margin">
 
         <de.lemke.sudoku.ui.game.GameLayout
             android:id="@+id/game_layout"

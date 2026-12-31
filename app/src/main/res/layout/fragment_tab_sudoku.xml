@@ -18,7 +18,9 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
+    android:paddingBottom="@dimen/floating_tabs_clearance"
     app:layout_behavior="@string/appbar_scrolling_view_behavior"
     app:layout_location="main_content">
 
@@ -78,7 +80,6 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
             android:min="0"
-            android:saveEnabled="false"
             app:seamless="true"
             app:seslSeekBarMode="level_bar" />
 
@@ -119,7 +120,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="10dp"
-            android:saveEnabled="false"
             app:seamless="true"
             app:seslSeekBarMode="level_bar" />
 

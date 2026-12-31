@@ -22,11 +22,11 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
-import com.google.android.material.tabs.TabLayoutMediator
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.sudoku.databinding.ActivitySudokuLevelBinding
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
+import dev.oneuiproject.oneui.utils.TabPagerMediator
 
 @AndroidEntryPoint
 class SudokuLevelActivity : AppCompatActivity() {
@@ -39,11 +39,12 @@ class SudokuLevelActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.viewPagerLevel.adapter = ViewPager2AdapterTabLevelSubtabs(this)
         binding.viewPagerLevel.offscreenPageLimit = 2
-        TabLayoutMediator(binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
-            tab.text = SudokuSize.entries[position].getLocalString(resources)
-        }.attach()
         binding.viewPagerLevel.setCurrentItem(viewModel.currentLevelTab, false)
-        binding.viewPagerLevel.registerOnPageChangeCallback(
+        val tabPagerMediator =
+            TabPagerMediator(this, binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
+                tab.text = SudokuSize.entries[position].getLocalString(resources)
+            }
+        tabPagerMediator.registerOnPageChangeCallback(
             object : ViewPager2.OnPageChangeCallback() {
                 override fun onPageSelected(position: Int) {
                     viewModel.currentLevelTab = position

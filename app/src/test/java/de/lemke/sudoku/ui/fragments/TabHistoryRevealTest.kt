@@ -284,6 +284,8 @@ class TabHistoryRevealTest {
     private fun MainActivity.recreateHistoryView() {
         val tab = historyTab()
         supportFragmentManager.beginTransaction().detach(tab).commitNowAllowingStateLoss()
+        // The view goes away with the next main thread message.
+        idleMainLooper()
         supportFragmentManager.beginTransaction().attach(tab).commitNowAllowingStateLoss()
     }
 

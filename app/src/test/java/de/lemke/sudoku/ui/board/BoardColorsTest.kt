@@ -68,7 +68,7 @@ class BoardColorsTest {
             "board" to 0xFF17171A.toInt(),
             "line" to 0xFF3A3A3D.toInt(),
             "given" to 0xFFF0A583.toInt(),
-            "player" to 0xFFFAFAFF.toInt(),
+            "player" to 0xFFFCFCFF.toInt(),
             "hint" to 0xFFA9AAB2.toInt(),
             "errorDigit" to 0xFF010102.toInt(),
             "ring" to 0xFFF0976F.toInt(),

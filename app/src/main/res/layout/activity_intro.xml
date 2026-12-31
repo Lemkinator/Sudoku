@@ -29,8 +29,8 @@
         android:id="@+id/game_layout"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="10dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginHorizontal="@dimen/game_margin"
+        android:layout_marginBottom="@dimen/game_margin"
         app:controlsPosition="bottom"
         app:controlsScroll="true">
 

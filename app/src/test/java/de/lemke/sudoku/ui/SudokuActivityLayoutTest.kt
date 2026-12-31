@@ -18,6 +18,8 @@ package de.lemke.sudoku.ui
 
 import android.content.Intent
 import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
 import androidx.test.core.app.ActivityScenario
@@ -36,6 +38,8 @@ import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.game.Selection
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 import javax.inject.Inject
@@ -125,6 +129,100 @@ class SudokuActivityLayoutTest {
                 val board = activity.binding.board
                 val controls = activity.binding.gameButtons
                 (controls.right <= board.left).shouldBeTrue()
+            }
+        }
+
+    private fun boardWidths(): List<Int> =
+        SudokuSize.entries.map { size ->
+            runBlocking { saveSudoku(testSudoku(size = size, sudokuId = SUDOKU_ID)) }
+            var width = 0
+            launch { scenario ->
+                idleMainLooper()
+                scenario.onActivity { width = it.binding.board.width }
+            }
+            width
+        }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-mdpi")
+    fun `the board fills the width of a small phone`() {
+        boardWidths() shouldBe listOf(340, 340, 340)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h923dp-mdpi")
+    fun `the board fills the width of a large phone`() {
+        boardWidths() shouldBe listOf(391, 391, 391)
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-mdpi")
+    fun `the board fills the height of a phone in landscape`() {
+        boardWidths() shouldBe listOf(294, 294, 294)
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp-w960dp-h600dp-land-mdpi")
+    fun `the board leaves a tablet in landscape room for the controls`() {
+        boardWidths() shouldBe listOf(526, 526, 526)
+    }
+
+    private fun assertGameEndsAboveNavigationBar(
+        left: Int = 0,
+        right: Int = 0,
+        bottom: Int = 0,
+    ) = launch { scenario ->
+        idleMainLooper()
+        scenario.onActivity { activity ->
+            activity.showNavigationBar(left = left, right = right, bottom = bottom)
+            val margin = (10 * activity.resources.displayMetrics.density).toInt()
+            val layout = activity.binding.gameLayout
+            val leftInWindow = IntArray(2).also(layout::getLocationInWindow)[0]
+
+            layout.bottomInWindow() shouldBe activity.page.height - bottom - margin
+            layout.topInWindow() shouldBe
+                activity.binding.sudokuToolbarLayout.appBarLayout
+                    .bottomInWindow()
+            leftInWindow shouldBeGreaterThanOrEqual left + margin
+            leftInWindow + layout.width shouldBeLessThanOrEqual activity.page.width - right - margin
+        }
+    }
+
+    @Test
+    fun `the game ends above the navigation bar and starts below the app bar`() = assertGameEndsAboveNavigationBar(bottom = 48)
+
+    @Test
+    fun `without a navigation bar the game keeps its margin`() = assertGameEndsAboveNavigationBar()
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `a navigation bar at the right side keeps clear of the game`() = assertGameEndsAboveNavigationBar(right = 48)
+
+    @Test
+    @Config(qualifiers = "+land")
+    fun `a navigation bar at the left side keeps clear of the game`() = assertGameEndsAboveNavigationBar(left = 48)
+
+    @Test
+    fun `a drag over the page leaves the app bar in place`() =
+        launch { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                val appBar = activity.binding.sudokuToolbarLayout.appBarLayout
+                val before = appBar.bottomInWindow()
+                val x = activity.page.width / 2f
+                val from = activity.binding.board.topInWindow() + activity.binding.board.height / 2f
+                val downTime = SystemClock.uptimeMillis()
+
+                fun touch(
+                    action: Int,
+                    y: Float,
+                ) = activity.window.decorView.dispatchTouchEvent(MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0))
+                touch(MotionEvent.ACTION_DOWN, from)
+                (1..10).forEach { touch(MotionEvent.ACTION_MOVE, from - it * 20) }
+                touch(MotionEvent.ACTION_UP, from - 200)
+                idleMainLooper()
+
+                appBar.bottomInWindow() shouldBe before
             }
         }
 

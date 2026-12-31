@@ -43,8 +43,6 @@ import de.lemke.sudoku.domain.model.SudokuListItem.SudokuItem
 import de.lemke.sudoku.ui.SudokuActivity
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.utils.SudokuListAdapter
-import dev.oneuiproject.oneui.delegates.AppBarAwareYTranslator
-import dev.oneuiproject.oneui.delegates.ViewYTranslator
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
 import dev.oneuiproject.oneui.ktx.dpToPx
@@ -59,7 +57,7 @@ import dev.oneuiproject.oneui.widget.BottomTabLayout
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @AndroidEntryPoint
-class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
+class TabHistory : Fragment() {
     internal lateinit var binding: FragmentTabHistoryBinding
     private lateinit var drawerLayout: DrawerLayout
     private lateinit var bottomTab: BottomTabLayout
@@ -89,7 +87,6 @@ class TabHistory : Fragment(), ViewYTranslator by AppBarAwareYTranslator() {
         val activity = requireActivity()
         drawerLayout = activity.findViewById(R.id.drawerLayout)
         bottomTab = activity.findViewById(R.id.bottomTab)
-        binding.noEntryView.translateYWithAppBar(drawerLayout.appBarLayout, this)
         initRecycler()
         savedInstanceState?.restoreSearchAndActionMode(onActionMode = { launchActionMode(it) })
         collectState(viewModel.sudokuHistory, minActiveState = RESUMED) { history ->

@@ -49,6 +49,7 @@ class ManifestComponentsTest {
                 "androidx.room.MultiInstanceInvalidationService",
                 "androidx.startup.InitializationProvider",
                 "com.google.android.gms.games.provider.PlayGamesInitProvider",
+                "de.lemke.commonutils.ui.utils.ColorOnPrimaryProvider",
                 "leakcanary.internal.LeakCanaryFileProvider",
                 "leakcanary.internal.MainProcessAppWatcherInstaller",
                 "leakcanary.internal.PlumberInstaller",
