@@ -51,6 +51,13 @@ class SudokuSizeTest : ShouldSpec(
             SudokuSize.SIXTEEN.cellCount shouldBe 256
         }
 
+        should("give the engine the rows, columns and boxes of each size") {
+            SudokuSize.entries.map { it.rules.units.size } shouldBe listOf(12, 27, 48)
+            SudokuSize.FOUR.rules.units[8] shouldBe listOf(0, 1, 4, 5)
+            SudokuSize.NINE.rules.units[18] shouldBe listOf(0, 1, 2, 9, 10, 11, 18, 19, 20)
+            SudokuSize.SIXTEEN.rules.units[32] shouldBe listOf(0, 1, 2, 3, 16, 17, 18, 19, 32, 33, 34, 35, 48, 49, 50, 51)
+        }
+
         should("look up every size by its stored value") {
             SudokuSize.fromValueOrNull(4) shouldBe SudokuSize.FOUR
             SudokuSize.fromValueOrNull(9) shouldBe SudokuSize.NINE

@@ -17,6 +17,7 @@
 package de.lemke.sudoku.domain.model
 
 import de.lemke.sudoku.miniSudoku
+import de.lemke.sudoku.ui.board.POINTING
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -429,6 +430,49 @@ class SudokuTest : ShouldSpec(
             should("fill nothing in a daily or level sudoku") {
                 miniSudoku(mode = DAILY).withNotesFilled() shouldBe null
                 miniSudoku(mode = GameMode.Level(3)).withNotesFilled() shouldBe null
+            }
+        }
+
+        context("withHintOpened") {
+            should("count one hint and change nothing else") {
+                val sudoku = miniSudoku()
+
+                sudoku.withHintOpened() shouldBe sudoku.copy(info = sudoku.info.copy(hintsUsed = 1))
+            }
+        }
+
+        context("withNotesRuledOut") {
+            val sudoku = Sudoku(gameInfo(size = SudokuSize.NINE), POINTING.board)
+
+            should("write the notes that the step leaves and count them") {
+                val changed = sudoku.withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.board[53].notes shouldBe NoteMask.of(2, 3, 6)
+                changed.info shouldBe sudoku.info.copy(notesMade = 4)
+            }
+
+            should("leave the other cells as they are") {
+                val changed = sudoku.withNotesRuledOut(POINTING.step).board
+
+                changed.cells.indices.filter { changed[it] != sudoku.board[it] } shouldBe listOf(35, 53)
+            }
+
+            should("only take a note away from a cell with other notes") {
+                val noted = sudoku.played(BoardMove.ToggleNote(35, 3), BoardMove.ToggleNote(35, 8), BoardMove.ToggleNote(53, 3))
+
+                val changed = noted.withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.board[53].notes shouldBe NoteMask.of(3)
+                changed.info.notesMade shouldBe 3
+            }
+
+            should("write the right notes into a cell that would end without any") {
+                val changed = sudoku.played(BoardMove.ToggleNote(35, 8)).withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.info.notesMade shouldBe 5
             }
         }
 

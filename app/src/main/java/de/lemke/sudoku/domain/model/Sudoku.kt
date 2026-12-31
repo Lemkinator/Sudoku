@@ -18,6 +18,7 @@ package de.lemke.sudoku.domain.model
 
 import android.content.res.Resources
 import de.lemke.sudoku.R
+import de.lemke.sudoku.engine.HintStep
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId.systemDefault
@@ -74,6 +75,16 @@ data class Sudoku(val info: GameInfo, val board: Board) {
         val filled = board.takeIf { info.canFillNotes }?.withNotesFilled() ?: return null
         val written = board.cellsWithoutNotes.sumOf { filled[it].notes.count }
         return copy(info = info.copy(notesMade = info.notesMade + written), board = filled)
+    }
+
+    /** Counts one hint, whatever it shows and however many steps it takes. */
+    fun withHintOpened(): Sudoku = copy(info = info.copy(hintsUsed = info.hintsUsed + 1))
+
+    /** Takes the notes away that [step] rules out, and counts the notes that this writes. */
+    fun withNotesRuledOut(step: HintStep): Sudoku {
+        val changed = board.withNotesRuledOut(step)
+        val written = board.cells.indices.sumOf { (changed[it].notes - board[it].notes).count }
+        return copy(info = info.copy(notesMade = info.notesMade + written), board = changed)
     }
 
     fun tick(now: LocalDateTime): Sudoku = copy(info = info.copy(seconds = info.seconds + 1, updated = now))

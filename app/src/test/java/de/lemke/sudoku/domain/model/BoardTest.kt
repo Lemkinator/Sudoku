@@ -254,6 +254,18 @@ class BoardTest : ShouldSpec(
                 listOf(6, 7, 11, 12, 13, 15)
         }
 
+        should("fill in the selected cell if it is empty") {
+            val board = miniSudoku().board
+
+            board.cellToFillIn(selected = 7) shouldBe 7
+            board.cellToFillIn(selected = 0) shouldBe 2
+        }
+
+        should("fill in the lowest empty cell with the fewest possible digits without a selection") {
+            miniSudoku().board.cellToFillIn(selected = null) shouldBe 2
+            Board.of(SudokuSize.FOUR, SOLUTION_4, setOf(8, 13, 15)).cellToFillIn(selected = null) shouldBe 12
+        }
+
         should("expose cell flags") {
             Cell(2, 3).error shouldBe true
             Cell(2, 3).correct shouldBe false

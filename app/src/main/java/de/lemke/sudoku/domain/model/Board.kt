@@ -16,6 +16,7 @@
 
 package de.lemke.sudoku.domain.model
 
+import de.lemke.sudoku.engine.HintStep
 import java.util.Collections
 
 private const val PERCENT_SCALE = 100
@@ -112,6 +113,22 @@ class Board private constructor(
             preserved,
         )
     }
+
+    /**
+     * Takes the notes away that [step] rules out. A cell that has no notes, or would end without any, gets those that the step leaves it;
+     * else the next hint would repeat the step.
+     */
+    fun withNotesRuledOut(step: HintStep): Board =
+        step.removes.groupBy({ it.cell }, { it.digit }).entries.fold(this) { board, (index, digits) ->
+            val gone = NoteMask.of(digits)
+            val own = board[index].notes - gone
+            board.with(index, board[index].copy(notes = if (own.isEmpty()) NoteMask(step.candidates[index]) - gone else own))
+        }
+
+    /** The cell to fill in without a reason: [selected] if it is empty, else the empty one with the fewest possible digits. */
+    fun cellToFillIn(selected: Int?): Int =
+        selected?.takeIf { cells[it].value == null }
+            ?: cells.indices.filter { cells[it].value == null }.minBy { possibleDigits(it).size }
 
     private fun possibleDigits(index: Int): Set<Int> =
         (1..size.value).toSet() -
