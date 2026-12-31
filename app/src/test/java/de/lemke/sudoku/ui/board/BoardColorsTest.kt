@@ -54,7 +54,7 @@ class BoardColorsTest {
             "line" to 0xFFE4E4E7.toInt(),
             "given" to 0xFF276864.toInt(),
             "player" to 0xFF010102.toInt(),
-            "hint" to 0xFF5F6068.toInt(),
+            "hint" to 0xFF55565E.toInt(),
             "errorDigit" to 0xFFFFFFFF.toInt(),
             "ring" to 0xFF2F7F7A.toInt(),
             "tint" to 0xFFEFEFF4.toInt(),
@@ -69,7 +69,7 @@ class BoardColorsTest {
             "line" to 0xFF3A3A3D.toInt(),
             "given" to 0xFF90CDC6.toInt(),
             "player" to 0xFFFCFCFF.toInt(),
-            "hint" to 0xFFA9AAB2.toInt(),
+            "hint" to 0xFFB1B2BA.toInt(),
             "errorDigit" to 0xFF010102.toInt(),
             "ring" to 0xFF7CC4BC.toInt(),
             "tint" to 0xFF242429.toInt(),
@@ -169,7 +169,7 @@ class BoardColorsTest {
         contrast(given, tint) shouldBeGreaterThanOrEqual 4.5
         contrast(given, peer) shouldBeGreaterThanOrEqual 4.5
         contrast(given, sameDigit) shouldBeGreaterThanOrEqual 4.1
-        contrast(hint, sameDigit) shouldBeGreaterThanOrEqual 3.9
+        listOf(board, tint, peer, sameDigit).forEach { contrast(hint, it) shouldBeGreaterThanOrEqual 4.5 }
         contrast(errorDigit, error) shouldBeGreaterThanOrEqual 4.5
         contrast(ring, board) shouldBeGreaterThanOrEqual 3.0
     }

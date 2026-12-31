@@ -18,7 +18,7 @@
     <color name="primary_color_default">#7CC4BC</color>
 
     <color name="board_given">#90CDC6</color>
-    <color name="board_hint">#A9AAB2</color>
+    <color name="board_hint">#B1B2BA</color>
     <color name="board_tint">#242429</color>
     <color name="board_peer">#242D2F</color>
     <color name="board_same_digit">#2C4745</color>

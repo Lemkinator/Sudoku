@@ -21,7 +21,7 @@
     <color name="primary_color_themed">@color/primary_color_default</color>
 
     <color name="board_given">#276864</color>
-    <color name="board_hint">#5F6068</color>
+    <color name="board_hint">#55565E</color>
     <color name="board_tint">#EFEFF4</color>
     <color name="board_peer">#E1ECEE</color>
     <color name="board_same_digit">#B8D4D4</color>
