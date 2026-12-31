@@ -16,6 +16,9 @@
 
 package de.lemke.sudoku.ui
 
+import android.content.Context
+import androidx.appcompat.view.menu.SeslMenuItem
+import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.google.android.gms.games.PlayGamesSdk
@@ -25,11 +28,16 @@ import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.data.SettingsRepository
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.sudoku.R
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import javax.inject.Inject
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -52,6 +60,11 @@ class MainActivityTabsTest {
         hiltRule.inject()
         settings.bypassOobe()
         PlayGamesSdk.initialize(ApplicationProvider.getApplicationContext())
+    }
+
+    @After
+    fun unmockUpdateCheck() {
+        unmockkStatic(Context::onAppUpdateAvailable)
     }
 
     private fun launch(block: (ActivityScenario<MainActivity>) -> Unit) {
@@ -125,4 +138,112 @@ class MainActivityTabsTest {
                     .shouldBeFalse()
             }
         }
+
+    // region More
+
+    private fun MainActivity.shouldStay(page: String) {
+        selectedLabel shouldBe page
+        shownGrids.size shouldBe 1
+        visiblePages shouldBe listOf("HISTORY")
+        binding.drawerLayout.isExpanded.shouldBeFalse()
+    }
+
+    @Test
+    fun `a phone has four tabs and the entries behind the last one`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.tabLabels shouldBe listOf("Home", "History", "Statistics", "More")
+                activity.touchMore().titles.take(5) shouldBe
+                    listOf("Achievements", "Leaderboards", "Settings", "About Sudoku", "About me")
+            }
+        }
+
+    @Test
+    fun `a touch on More keeps the page and its tab`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.tap(MainTab.HISTORY)
+
+                activity.touchMore()
+
+                activity.shouldStay("History")
+            }
+        }
+
+    @Test
+    fun `a click on More, as TalkBack and a keyboard send it, opens the same entries`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.tap(MainTab.HISTORY)
+
+                activity.moreTab.view.performClick()
+                idleMainLooper()
+
+                activity.shouldStay("History")
+            }
+        }
+
+    @Test
+    fun `an available update puts a dot on About and More and keeps the page`() {
+        mockkStatic(Context::onAppUpdateAvailable)
+        val onUpdate = mutableListOf<() -> Unit>()
+        every { any<Context>().onAppUpdateAvailable(any()) } answers { onUpdate += secondArg<() -> Unit>() }
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.tap(MainTab.HISTORY)
+
+                onUpdate.forEach { it() }
+                idleMainLooper()
+
+                (activity.binding.bottomTab.findMenuItem(R.id.about_app_dest) as SeslMenuItem).badgeText shouldBe ""
+                (activity.binding.bottomTab.findMenuItem(R.id.settings_dest) as SeslMenuItem).badgeText shouldBe null
+                activity.selectedLabel shouldBe "History"
+                activity.visiblePages shouldBe listOf("HISTORY")
+                activity.binding.drawerLayout.isExpanded
+                    .shouldBeFalse()
+            }
+        }
+    }
+
+    // endregion
+
+    // region tablet
+
+    private val MainActivity.checkedRows: List<String>
+        get() =
+            listOf(R.id.sudoku_dest, R.id.history_dest, R.id.statistics_dest, R.id.settings_dest)
+                .map { binding.navigationView.findMenuItem(it).shouldNotBeNull() }
+                .filter { it.isChecked }
+                .map { it.title.toString() }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `a tablet has no tab bar and its drawer selects the pages`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.binding.bottomTab.isVisible
+                    .shouldBeFalse()
+                activity.checkedRows shouldBe listOf("Home")
+
+                activity.tapEntry(R.id.statistics_dest)
+                idleMainLooper()
+
+                activity.checkedRows shouldBe listOf("Statistics")
+                activity.visiblePages shouldBe listOf("STATISTICS")
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `the settings row of the drawer never becomes the selected page`() =
+        launch { scenario ->
+            scenario.onActivity { activity ->
+                activity.tapEntry(R.id.settings_dest)
+                idleMainLooper()
+
+                activity.checkedRows shouldBe listOf("Home")
+            }
+        }
+
+    // endregion
 }

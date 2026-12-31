@@ -145,20 +145,12 @@ class MainActivityMenuTest {
 
     // endregion
 
-    // region drawer navigation
-
-    private fun clickNavItem(
-        activity: MainActivity,
-        id: Int,
-    ) {
-        val item = activity.binding.navigationView.findMenuItem(id) as androidx.appcompat.view.menu.MenuItemImpl
-        item.invoke()
-    }
+    // region menu entries
 
     @Test
     fun `about_app_dest opens the about activity`() =
         launch { activity ->
-            clickNavItem(activity, R.id.about_app_dest)
+            activity.tapEntry(R.id.about_app_dest)
             val started = shadowOf(activity).nextStartedActivity
             started.shouldNotBeNull()
             started.component?.className shouldBe CommonUtilsAboutActivity::class.java.name
@@ -167,7 +159,7 @@ class MainActivityMenuTest {
     @Test
     fun `about_me_dest opens the about-me activity`() =
         launch { activity ->
-            clickNavItem(activity, R.id.about_me_dest)
+            activity.tapEntry(R.id.about_me_dest)
             val started = shadowOf(activity).nextStartedActivity
             started.shouldNotBeNull()
             started.component?.className shouldBe CommonUtilsAboutMeActivity::class.java.name
@@ -176,13 +168,13 @@ class MainActivityMenuTest {
     @Test
     fun `settings_dest opens the settings activity`() =
         launch { activity ->
-            clickNavItem(activity, R.id.settings_dest)
+            activity.tapEntry(R.id.settings_dest)
             val started = shadowOf(activity).nextStartedActivity
             started.shouldNotBeNull()
             started.component?.className shouldBe SettingsActivity::class.java.name
         }
 
-    private fun navigateFromDrawer(
+    private fun openEntry(
         itemId: Int,
         isOneUi: Boolean,
     ): IntentForResult {
@@ -190,7 +182,7 @@ class MainActivityMenuTest {
         every { DeviceInfo.isOneUI() } returns isOneUi
         var started: IntentForResult? = null
         launch { activity ->
-            clickNavItem(activity, itemId)
+            activity.tapEntry(itemId)
             started = shadowOf(activity).nextStartedActivityForResult
         }
         return started.shouldNotBeNull()
@@ -203,43 +195,43 @@ class MainActivityMenuTest {
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_app_dest pops over on a One UI tablet`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).shouldBePopOver(CommonUtilsAboutActivity::class.java)
+        openEntry(R.id.about_app_dest, isOneUi = true).shouldBePopOver(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `about_me_dest pops over on a One UI tablet`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
+        openEntry(R.id.about_me_dest, isOneUi = true).shouldBePopOver(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest pops over on a One UI tablet`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true).shouldBePopOver(SettingsActivity::class.java)
+        openEntry(R.id.settings_dest, isOneUi = true).shouldBePopOver(SettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw600dp")
     fun `settings_dest starts plainly on a non-One UI tablet`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = false).shouldBePlainStart(SettingsActivity::class.java)
+        openEntry(R.id.settings_dest, isOneUi = false).shouldBePlainStart(SettingsActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_app_dest starts plainly on a One UI phone`() {
-        navigateFromDrawer(R.id.about_app_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutActivity::class.java)
+        openEntry(R.id.about_app_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `about_me_dest starts plainly on a One UI phone`() {
-        navigateFromDrawer(R.id.about_me_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
+        openEntry(R.id.about_me_dest, isOneUi = true).shouldBePlainStart(CommonUtilsAboutMeActivity::class.java)
     }
 
     @Test
     @Config(qualifiers = "sw599dp")
     fun `settings_dest starts plainly on a One UI phone`() {
-        navigateFromDrawer(R.id.settings_dest, isOneUi = true).shouldBePlainStart(SettingsActivity::class.java)
+        openEntry(R.id.settings_dest, isOneUi = true).shouldBePlainStart(SettingsActivity::class.java)
     }
 
     @Test
@@ -248,8 +240,7 @@ class MainActivityMenuTest {
         mockkStatic(DeviceInfo::class)
         every { DeviceInfo.isOneUI() } returns true
         launch { activity ->
-            clickNavItem(activity, R.id.settings_dest)
-            clickNavItem(activity, R.id.settings_dest)
+            activity.tapEntry(R.id.settings_dest, times = 2)
             val first = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
             first.shouldBePopOver(SettingsActivity::class.java)
             shadowOf(activity).nextStartedActivityForResult shouldBe null
@@ -259,8 +250,7 @@ class MainActivityMenuTest {
     @Test
     fun `tapping settings_dest twice opens one settings activity`() =
         launch { activity ->
-            clickNavItem(activity, R.id.settings_dest)
-            clickNavItem(activity, R.id.settings_dest)
+            activity.tapEntry(R.id.settings_dest, times = 2)
             shadowOf(activity).nextStartedActivity?.component?.className shouldBe SettingsActivity::class.java.name
             shadowOf(activity).nextStartedActivity shouldBe null
         }
@@ -270,7 +260,7 @@ class MainActivityMenuTest {
         // Robolectric skips LeakCanary's auto-install ContentProvider under HiltTestApplication.
         if (!AppWatcher.isInstalled) AppWatcher.manualInstall(ApplicationProvider.getApplicationContext<HiltTestApplication>())
         launch { activity ->
-            clickNavItem(activity, R.id.leaks_dest)
+            activity.tapEntry(R.id.leaks_dest)
             shadowOf(activity).nextStartedActivity?.component?.className shouldBe "leakcanary.internal.activity.LeakActivity"
         }
     }

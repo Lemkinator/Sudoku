@@ -31,4 +31,35 @@
         android:icon="@drawable/ic_statistics_tab"
         android:title="@string/statistics" />
 
+    <item
+        android:id="@+id/achievements_dest"
+        android:icon="@drawable/ic_oui_crown_outline"
+        android:title="@string/play_games_achievements" />
+
+    <item
+        android:id="@+id/leaderboards_dest"
+        android:icon="@drawable/ic_oui_community_outline"
+        android:title="@string/play_games_leaderboards" />
+
+    <item
+        android:id="@+id/settings_dest"
+        android:icon="@drawable/ic_oui_settings_outline"
+        android:title="@string/commonutils_settings" />
+
+    <item
+        android:id="@+id/about_app_dest"
+        android:icon="@drawable/ic_oui_info_outline"
+        android:title="@string/about_app" />
+
+    <item
+        android:id="@+id/about_me_dest"
+        android:icon="@drawable/ic_oui_contact_outline"
+        android:title="@string/commonutils_about_me" />
+
+    <item
+        android:id="@+id/leaks_dest"
+        android:icon="@drawable/ic_oui_tool_outline"
+        android:title="@string/memory_leaks"
+        android:visible="@bool/leaks_menu_visible" />
+
 </menu>

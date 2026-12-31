@@ -115,7 +115,11 @@ its row, and else returns the hardest one with the level it really has. A stored
 `SharedPuzzles` derives the fixed seeds of dailies and levels and the difficulty of a day; web and Windows versions use the same rule.
 `EnginePuzzleGenerator` picks the seed by `GameMode`: shared for a daily or a level, random for a normal game.
 
-**Play Games:** the drawer's achievements and leaderboards run `preparePlayGamesScreen` in `singleLaunchSuspending`,
+**Main screen:** `MainActivity` shows one page (`MainTab`: home, history, statistics) and hides the other fragments. A phone has the floating
+`BottomTabLayout` with the other entries behind More; a tablet (`setupAdaptiveNavigation`) has pages and entries in the drawer and no tab bar.
+More answers only a touch in the library, so `openMore` turns a TalkBack or keyboard click into one.
+
+**Play Games:** the achievements and leaderboards entries run `preparePlayGamesScreen` in `singleLaunchSuspending`,
 because sign-in needs the Activity. It signs in through `GamesSignIn` and fetches the screen intent through
 `PlayGamesIntentProvider`. The silent authentication check and the intent fetch give up after 10 s and end silently.
 `PlayGamesSyncApplier` submits a calculated `PlayGamesSync`.

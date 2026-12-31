@@ -20,7 +20,10 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.MenuItem
+import android.view.MotionEvent
+import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
@@ -30,6 +33,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.annotation.VisibleForTesting.Companion.PRIVATE
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentTransaction
@@ -43,13 +47,16 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutActivity
 import de.lemke.commonutils.ui.activity.CommonUtilsAboutMeActivity
 import de.lemke.commonutils.ui.utils.collectState
+import de.lemke.commonutils.ui.utils.onAppUpdateAvailable
 import de.lemke.commonutils.ui.utils.onSingleLaunchItemSelected
 import de.lemke.commonutils.ui.utils.onboardIfNeeded
 import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.putTappedFile
 import de.lemke.commonutils.ui.utils.registerForSingleLaunchResult
+import de.lemke.commonutils.ui.utils.setupAdaptiveNavigation
 import de.lemke.commonutils.ui.utils.setupHeaderAndNavRail
 import de.lemke.commonutils.ui.utils.showOnce
+import de.lemke.commonutils.ui.utils.singleLaunch
 import de.lemke.commonutils.ui.utils.singleLaunchActivities
 import de.lemke.commonutils.ui.utils.singleLaunchSuspending
 import de.lemke.commonutils.ui.utils.tappedFile
@@ -75,8 +82,10 @@ import de.lemke.sudoku.ui.utils.preparePlayGamesScreen
 import de.lemke.sudoku.ui.utils.stackAboveMain
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import dev.oneuiproject.oneui.dialog.ProgressDialog.ProgressStyle.CIRCLE
+import dev.oneuiproject.oneui.layout.Badge
 import javax.inject.Inject
 import kotlinx.coroutines.launch
+import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -126,8 +135,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openMain(tab: MainTab) {
-        initDrawer()
         initTabs()
+        initNavigation()
         initFragments()
         showTab(tab)
         intent.tappedFile?.let(viewModel::onFileOpened)
@@ -202,12 +211,12 @@ class MainActivity : AppCompatActivity() {
         return singleLaunchActivities(intents).also { if (it) ownTask?.finishAndRemove() ?: finish() }
     }
 
-    private fun initDrawer() {
+    /** A tablet has the pages and the entries in its drawer, a phone has them in the tab bar. */
+    private fun initNavigation() {
         binding.navigationView.onSingleLaunchItemSelected(::onNavigationItemSelected)
-        binding.drawerLayout.apply {
-            setTitle(getString(R.string.app_name))
-            setupHeaderAndNavRail(getString(R.string.about_app))
-        }
+        binding.drawerLayout.setTitle(getString(R.string.app_name))
+        binding.drawerLayout.setupHeaderAndNavRail(getString(R.string.about_app))
+        binding.bottomTab.isVisible = !binding.drawerLayout.setupAdaptiveNavigation(binding.navigationView)
     }
 
     @VisibleForTesting(otherwise = PRIVATE)
@@ -219,7 +228,7 @@ class MainActivity : AppCompatActivity() {
             R.id.about_me_dest -> popOverOrStartActivity<CommonUtilsAboutMeActivity>()
             R.id.settings_dest -> popOverOrStartActivity<SettingsActivity>()
             R.id.leaks_dest -> openLeakCanary()
-            else -> return false
+            else -> selectTab(MainTab.of(item) ?: return false)
         }
         return true
     }
@@ -246,13 +255,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initTabs() {
+        binding.bottomTab.setOverflowTabLabel(getString(R.string.more))
+        onAppUpdateAvailable { binding.bottomTab.setItemBadge(R.id.about_app_dest, Badge.DOT) }
         binding.bottomTab.setOnMenuItemClickListener { item ->
-            selectTab(MainTab.entries.first { it.menuId == item.itemId })
+            // The tab bar has selected a tapped page already, so the page never waits for the launch latch.
+            val tab = MainTab.of(item)
+            if (tab == null) singleLaunch { onNavigationItemSelected(item) } else selectTab(tab)
             true
         }
         binding.bottomTab.addOnTabSelectedListener(
             object : OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) { /* no-op */ }
+                override fun onTabSelected(tab: TabLayout.Tab) {
+                    if (tab.id == designR.id.bottom_tab_menu_show_grid_dialog) openMore(tab.view)
+                }
 
                 override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
@@ -262,6 +277,19 @@ class MainActivity : AppCompatActivity() {
                 }
             },
         )
+    }
+
+    /** Only a touch opens the entries behind More. A click, which TalkBack and a keyboard send, selects the tab instead. */
+    private fun openMore(more: View) {
+        binding.bottomTab.post {
+            binding.bottomTab.setSelectedItem(selectedTab.menuId)
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val touch = MotionEvent.obtain(now, now, action, 0f, 0f, 0)
+                more.dispatchTouchEvent(touch)
+                touch.recycle()
+            }
+        }
     }
 
     private fun onSecondTap() {
@@ -303,6 +331,8 @@ class MainActivity : AppCompatActivity() {
         val statisticsState = if (tab == MainTab.STATISTICS) Lifecycle.State.RESUMED else Lifecycle.State.STARTED
         transaction.setMaxLifecycle(fragments.getValue(MainTab.STATISTICS), statisticsState).commitNowAllowingStateLoss()
         binding.bottomTab.setSelectedItem(tab.menuId)
+        val pages = MainTab.entries.map { binding.navigationView.findMenuItem(it.menuId) }.filterNotNull()
+        pages.forEach { it.isChecked = it.itemId == tab.menuId }
     }
 
     companion object {
@@ -319,4 +349,10 @@ internal enum class MainTab(
     SUDOKU(R.id.sudoku_dest, ::TabSudoku),
     HISTORY(R.id.history_dest, ::TabHistory),
     STATISTICS(R.id.statistics_dest, ::TabStatistics),
+    ;
+
+    companion object {
+        /** The page behind the menu [item], or null for an entry that opens another screen. */
+        fun of(item: MenuItem): MainTab? = entries.find { it.menuId == item.itemId }
+    }
 }

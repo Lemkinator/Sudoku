@@ -53,13 +53,25 @@ class LeaksDrawerItemTest {
     }
 
     @Test
-    fun drawerShowsLeaksItemInDebugBuild() {
+    @Config(qualifiers = "sw600dp")
+    fun drawerOfADebugBuildShowsTheMemoryLeaks() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             idleMainLooper()
             scenario.onActivity { activity ->
                 activity.binding.navigationView
                     .findMenuItem(R.id.leaks_dest)
                     ?.isVisible shouldBe true
+            }
+        }
+    }
+
+    @Test
+    fun moreOfADebugBuildEndsWithTheMemoryLeaks() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.touchMore().titles shouldBe
+                    listOf("Achievements", "Leaderboards", "Settings", "About Sudoku", "About me", "Memory leaks")
             }
         }
     }
