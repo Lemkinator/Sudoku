@@ -131,7 +131,7 @@ class MainActivity :
         ) ?: return
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        openMain(savedInstanceState?.getString(KEY_SELECTED_TAB)?.let(MainTab::valueOf) ?: MainTab.SUDOKU)
+        openMain(MainTab.valueOf(savedInstanceState?.getString(KEY_SELECTED_TAB) ?: MainTab.SUDOKU.name))
     }
 
     override fun onStart() {
