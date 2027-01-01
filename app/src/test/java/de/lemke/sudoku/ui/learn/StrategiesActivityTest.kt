@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "+h2000dp")
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "+h3000dp")
 class StrategiesActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
@@ -107,9 +107,19 @@ class StrategiesActivityTest {
                     "Simple Coloring",
                     "Empty Rectangle",
                     "XY-Chain",
+                    "# Only one solution",
+                    "Unique Rectangle",
+                    "Unique Rectangle, Types 2–6",
+                    "Hidden Rectangle",
+                    "BUG+1",
+                    "# Rare finds",
+                    "Finned Fish",
+                    "Naked Quad",
+                    "Hidden Quad",
+                    "Jellyfish",
                 )
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
-                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains")
+                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains", "# Only one solution", "# Rare finds")
         }
 
     @Test
@@ -121,7 +131,7 @@ class StrategiesActivityTest {
         }
 
     @Test
-    @Config(qualifiers = "+de-h2000dp")
+    @Config(qualifiers = "+de-h3000dp")
     fun `German shows the English name below its own`() =
         launch { activity ->
             val row = activity.rowOf("Zeigendes Paar").binding
@@ -142,7 +152,7 @@ class StrategiesActivityTest {
         }
 
     @Test
-    @Config(qualifiers = "+sw600dp-h2000dp")
+    @Config(qualifiers = "+sw600dp-h3000dp")
     fun `a page pops over on a One UI tablet`() {
         mockkStatic(DeviceInfo::class)
         every { DeviceInfo.isOneUI() } returns true

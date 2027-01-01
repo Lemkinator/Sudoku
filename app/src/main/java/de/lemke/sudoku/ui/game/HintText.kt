@@ -26,6 +26,7 @@ import de.lemke.sudoku.engine.HintStep
 import de.lemke.sudoku.engine.Technique
 import de.lemke.sudoku.ui.board.BoardDescriber
 import de.lemke.sudoku.ui.board.BoardRender
+import de.lemke.sudoku.ui.learn.StrategyPage
 
 /** The words of a hint. [englishTitle] is the English name of a strategy, null where [title] says the same. */
 data class HintText(
@@ -43,9 +44,8 @@ internal fun Context.hintTextOf(
     val places = if (namesPlaces) placesOf(panel, board) else emptyList()
     val text = (sentencesOf(panel, board) + places).joinToString(" ")
     return if (panel is HintPanel.Why) {
-        val strategy = panel.step.technique.strategyName
-        val name = getString(strategy.local)
-        HintText(name, getString(strategy.english).takeIf { it != name }, text)
+        val page = StrategyPage.of(panel.step.technique)
+        HintText(getString(page.texts.title), page.englishTitle(this), text)
     } else {
         HintText(getString(R.string.hint), englishTitle = null, text)
     }

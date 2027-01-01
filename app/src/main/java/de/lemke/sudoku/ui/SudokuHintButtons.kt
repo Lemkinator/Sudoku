@@ -21,7 +21,7 @@ import de.lemke.sudoku.ui.game.HintButton
 import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.learn.StrategyPage
 
-/** The page that explains the strategy of [panel], null while it names none or has no page. */
+/** The page that explains the strategy of [panel], null while it names none. */
 internal fun strategyPageOf(panel: HintPanel): StrategyPage? = if (panel is HintPanel.Why) StrategyPage.of(panel.step.technique) else null
 
 /** The buttons under [panel]. The last one goes on, the first one leaves the hint. */

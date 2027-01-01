@@ -28,6 +28,7 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldBeIn
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.ints.shouldBeInRange
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -162,6 +163,61 @@ private val TOLD_REMOVALS =
                 reasons = notes(6, "r6c2") + notes(9, "r6c2") + notes(1, "r9c7") + notes(8, "r9c7"),
                 outlined = notes(1, "r4c7") + notes(6, "r4c7") + notes(8, "r9c2") + notes(9, "r9c2"),
             ),
+        StrategyPage.UNIQUE_RECTANGLE_1 to
+            Told(
+                units = listOf(row(4), row(5), column(6), column(7)),
+                removes = notes(3, "r4c6") + notes(7, "r4c6"),
+                reasons = notes(3, "r4c6", "r4c7", "r5c6", "r5c7") + notes(7, "r4c6", "r4c7", "r5c6", "r5c7"),
+                outlined = notes(1, "r4c6"),
+            ),
+        StrategyPage.UNIQUE_RECTANGLES_2_TO_6 to
+            Told(
+                units = listOf(row(3), row(8), column(4), column(6)),
+                removes = notes(9, "r1c6", "r3c1"),
+                reasons = notes(5, "r3c4", "r3c6", "r8c4", "r8c6") + notes(7, "r3c4", "r3c6", "r8c4", "r8c6"),
+                outlined = notes(9, "r3c4", "r3c6"),
+            ),
+        StrategyPage.HIDDEN_RECTANGLE to
+            Told(
+                units = listOf(row(5), row(7), column(7), column(8)),
+                removes = notes(3, "r7c8"),
+                reasons = notes(3, "r5c7", "r5c8", "r7c7", "r7c8") + notes(7, "r5c7", "r5c8", "r7c7", "r7c8"),
+                outlined = notes(8, "r5c8") + notes(9, "r7c7", "r7c8"),
+            ),
+        StrategyPage.BUG_PLUS_ONE to
+            Told(
+                units = listOf(block(5), row(6), column(5)),
+                removes = notes(2, "r6c5") + notes(4, "r6c5"),
+                reasons = notes(8, "r6c5"),
+            ),
+        StrategyPage.FINNED_FISH to
+            Told(
+                units = listOf(row(3), row(7), column(5), column(9)),
+                removes = notes(4, "r9c5"),
+                reasons = notes(4, "r3c5", "r3c9", "r7c5", "r7c9"),
+                outlined = notes(4, "r7c4"),
+            ),
+        StrategyPage.NAKED_QUAD to
+            Told(
+                units = listOf(block(3)),
+                removes = notes(3, "r1c7", "r2c7", "r2c8") + notes(9, "r1c7") + notes(6, "r2c7", "r2c8", "r3c7"),
+                reasons =
+                    notes(3, "r1c8", "r1c9", "r2c9") + notes(6, "r2c9", "r3c9") + notes(7, "r1c9", "r3c9") + notes(9, "r1c8", "r1c9"),
+            ),
+        StrategyPage.HIDDEN_QUAD to
+            Told(
+                units = listOf(block(7)),
+                removes = notes(2, "r7c1") + notes(6, "r7c1", "r8c1") + notes(7, "r7c1", "r7c3") + notes(4, "r7c3", "r8c3"),
+                reasons = notes(1, "r7c1", "r8c1") + notes(3, "r7c3", "r8c3") + notes(8, "r7c1", "r7c3") + notes(9, "r8c1", "r8c3"),
+            ),
+        StrategyPage.JELLYFISH to
+            Told(
+                units = listOf(row(2), row(4), row(5), row(8), column(1), column(2), column(6), column(9)),
+                removes = notes(7, "r1c2", "r3c1", "r3c2", "r6c1", "r6c6", "r7c1"),
+                reasons =
+                    notes(7, "r2c1", "r2c2", "r2c6", "r4c2", "r4c6", "r4c9") +
+                        notes(7, "r5c1", "r5c2", "r5c6", "r5c9", "r8c2", "r8c9"),
+            ),
     )
 
 private val StrategyPage.stepExample: StepExample get() = example.shouldBeInstanceOf<StepExample>()
@@ -176,7 +232,7 @@ private fun StrategyPage.placesAfter(
 
 class StrategyPagesTest : ShouldSpec(
     {
-        should("explain twenty strategies and the links between notes in four groups, from easy to hard") {
+        should("explain 28 strategies and the links between notes in six groups, from easy to hard") {
             StrategyPage.entries.groupBy { it.group } shouldBe
                 mapOf(
                     StrategyGroup.START to listOf(StrategyPage.FULL_HOUSE, StrategyPage.HIDDEN_SINGLE, StrategyPage.NAKED_SINGLE),
@@ -207,6 +263,20 @@ class StrategyPagesTest : ShouldSpec(
                             StrategyPage.EMPTY_RECTANGLE,
                             StrategyPage.XY_CHAIN,
                         ),
+                    StrategyGroup.ONE_SOLUTION to
+                        listOf(
+                            StrategyPage.UNIQUE_RECTANGLE_1,
+                            StrategyPage.UNIQUE_RECTANGLES_2_TO_6,
+                            StrategyPage.HIDDEN_RECTANGLE,
+                            StrategyPage.BUG_PLUS_ONE,
+                        ),
+                    StrategyGroup.RARE to
+                        listOf(
+                            StrategyPage.FINNED_FISH,
+                            StrategyPage.NAKED_QUAD,
+                            StrategyPage.HIDDEN_QUAD,
+                            StrategyPage.JELLYFISH,
+                        ),
                 )
             StrategyPage.entries.map { it.group } shouldBe StrategyPage.entries.map { it.group }.sorted()
         }
@@ -215,16 +285,20 @@ class StrategyPagesTest : ShouldSpec(
             StrategyPage.of(Technique.BOX_SINGLE) shouldBe StrategyPage.HIDDEN_SINGLE
             StrategyPage.of(Technique.LINE_SINGLE) shouldBe StrategyPage.HIDDEN_SINGLE
             StrategyPage.of(Technique.CLAIMING) shouldBe StrategyPage.CLAIMING
-            StrategyPage.of(Technique.NAKED_QUAD).shouldBeNull()
         }
 
-        should("explain no technique twice") {
-            StrategyPage.entries
-                .flatMap { it.techniques }
-                .groupBy { it }
-                .filterValues { it.size > 1 }
-                .keys
-                .shouldBeEmpty()
+        should("explain each technique on exactly one page") {
+            StrategyPage.entries.flatMap { it.techniques } shouldContainExactlyInAnyOrder Technique.entries
+        }
+
+        should("tell only of the strategies for one solution that they need it") {
+            StrategyPage.entries.filter { it.needsOneSolution }.flatMap { it.techniques } shouldContainExactlyInAnyOrder
+                listOf(
+                    Technique.UNIQUE_RECTANGLE_1,
+                    Technique.UNIQUE_RECTANGLES_2_TO_6,
+                    Technique.HIDDEN_RECTANGLE,
+                    Technique.BUG_PLUS_ONE,
+                )
         }
 
         StrategyPage.entries.forEach { page ->
@@ -370,6 +444,9 @@ class StrategyPagesTest : ShouldSpec(
                 StrategyPage.SIMPLE_COLORING to mapOf("r3c5" to 6),
                 StrategyPage.EMPTY_RECTANGLE to mapOf("r9c9" to 9),
                 StrategyPage.XY_CHAIN to mapOf("r4c1" to 5, "r4c2" to 3, "r6c9" to 1),
+                StrategyPage.UNIQUE_RECTANGLE_1 to mapOf("r4c6" to 1),
+                StrategyPage.BUG_PLUS_ONE to mapOf("r6c5" to 8),
+                StrategyPage.FINNED_FISH to mapOf("r9c5" to 8),
             ).forEach { (page, lastNotes) ->
                 val board = page.stepExample.render(SceneStage.DONE).board
                 withClue(page) {
@@ -380,6 +457,33 @@ class StrategyPagesTest : ShouldSpec(
             StrategyPage.X_WING.placesAfter(5, row(4)) shouldBe cellsOf("r4c5")
             StrategyPage.XY_WING.placesAfter(2, block(7)) shouldBe cellsOf("r7c2")
             StrategyPage.W_WING.placesAfter(8, row(6)) shouldBe cellsOf("r6c4")
+            StrategyPage.UNIQUE_RECTANGLES_2_TO_6.placesAfter(9, block(1)) shouldBe cellsOf("r2c1")
+            StrategyPage.HIDDEN_RECTANGLE.placesAfter(3, row(7)) shouldBe cellsOf("r7c5", "r7c7")
+            StrategyPage.NAKED_QUAD.placesAfter(6, column(8)) shouldBe cellsOf("r6c8")
+            StrategyPage.HIDDEN_QUAD.placesAfter(4, column(3)) shouldBe cellsOf("r2c3")
+        }
+
+        should("fill the board of the page about BUG+1 with naked singles") {
+            val steps =
+                generateSequence(
+                    StrategyPage.BUG_PLUS_ONE.stepExample
+                        .render(SceneStage.DONE)
+                        .board.cells
+                        .map { it.value to it.notes },
+                ) { cells ->
+                    val single = cells.indices.firstOrNull { cells[it].second.count == 1 } ?: return@generateSequence null
+                    val digit = (1..9).single { it in cells[single].second }
+                    val units = (1..9).flatMap { listOf(row(it), column(it), block(it)) }.filter { single in it }.flatten()
+                    cells.mapIndexed { index, (value, notes) ->
+                        when (index) {
+                            single -> digit to NoteMask.of()
+                            in units -> value to notes - digit
+                            else -> value to notes
+                        }
+                    }
+                }
+
+            steps.last().joinToString("") { it.first.toString() } shouldBe StrategyPage.BUG_PLUS_ONE.example.solution
         }
 
         should("open what the last scenes of the note pages promise") {

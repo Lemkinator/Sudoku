@@ -28,6 +28,8 @@ enum class StrategyGroup(
     NOTES(R.string.strategies_notes),
     PATTERNS(R.string.strategies_patterns),
     LINKS(R.string.strategies_links),
+    ONE_SOLUTION(R.string.strategies_one_solution),
+    RARE(R.string.strategies_rare),
 }
 
 class StrategyTexts(
@@ -599,7 +601,220 @@ enum class StrategyPage(
                     ),
             ),
     ),
+    UNIQUE_RECTANGLE_1(
+        group = StrategyGroup.ONE_SOLUTION,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_unique_rectangle,
+                english = R.string.strategy_unique_rectangle_english,
+                summary = R.string.strategy_unique_rectangle_summary,
+                lookFor = R.string.strategy_unique_rectangle_look,
+                tip = R.string.strategy_unique_rectangle_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "...6.9.....4...2...7......8....4..85..9....1....52.6...3.286..9..........2..1.4.3",
+                position = "...639147394178256176452938...94..8554986..12...52.694431286579...394821928715463",
+                solution = "285639147394178256176452938762941385549863712813527694431286579657394821928715463",
+                technique = Technique.UNIQUE_RECTANGLE_1,
+                result = "r4c6:37",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_unique_rectangle_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_unique_rectangle_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_unique_rectangle_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_unique_rectangle_done),
+                    ),
+            ),
+    ),
+    UNIQUE_RECTANGLES_2_TO_6(
+        group = StrategyGroup.ONE_SOLUTION,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_rectangles_2_to_6,
+                english = R.string.strategy_rectangles_2_to_6_english,
+                summary = R.string.strategy_rectangles_2_to_6_summary,
+                lookFor = R.string.strategy_rectangles_2_to_6_look,
+                tip = R.string.strategy_rectangles_2_to_6_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "4..1.......26.8..4..1....2.2.9....73....7.5....84.3.1..93.1....6...8.2..5...9.4..",
+                position = "4.51......726.81.4..1.4..2.249..1.73136.7.54.7584.391.893214...614.8.239527396481",
+                solution = "485127396972638154361549827249851673136972548758463912893214765614785239527396481",
+                technique = Technique.UNIQUE_RECTANGLES_2_TO_6,
+                result = "r1c6:9 r3c1:9",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_rectangles_2_to_6_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_rectangles_2_to_6_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_rectangles_2_to_6_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_rectangles_2_to_6_done),
+                    ),
+            ),
+    ),
+    HIDDEN_RECTANGLE(
+        group = StrategyGroup.ONE_SOLUTION,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_hidden_rectangle,
+                english = R.string.strategy_hidden_rectangle_english,
+                summary = R.string.strategy_hidden_rectangle_summary,
+                lookFor = R.string.strategy_hidden_rectangle_look,
+                tip = R.string.strategy_hidden_rectangle_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "...4....7.1.......728...6.3....5..2.9.5.........869.5.4....8..137.1..8.....79....",
+                position = "6934825175146..2..7289156431.635..2.9.52.1..623786915446.5.8..137.1..8.585179.4.2",
+                solution = "693482517514673289728915643146357928985241376237869154462538791379124865851796432",
+                technique = Technique.HIDDEN_RECTANGLE,
+                result = "r7c8:3",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_hidden_rectangle_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_hidden_rectangle_reason),
+                        StepScene(SceneStage.REASON, R.string.strategy_hidden_rectangle_reason_opposite),
+                        StepScene(SceneStage.RESULT, R.string.strategy_hidden_rectangle_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_hidden_rectangle_done),
+                    ),
+            ),
+    ),
+    BUG_PLUS_ONE(
+        group = StrategyGroup.ONE_SOLUTION,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_bug,
+                english = R.string.strategy_bug_english,
+                summary = R.string.strategy_bug_summary,
+                lookFor = R.string.strategy_bug_look,
+                tip = R.string.strategy_bug_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "...5..9.....7....2.4....56.....3.8..4.6.5....7.9....1...5....8.91.2...4......1..7",
+                position = "6235149785917..432847...561152637894486159723739...615275...189918275346364..1257",
+                solution = "623514978591768432847923561152637894486159723739482615275346189918275346364891257",
+                technique = Technique.BUG_PLUS_ONE,
+                result = "r6c5:24",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_bug_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_bug_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_bug_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_bug_done),
+                    ),
+            ),
+    ),
+    FINNED_FISH(
+        group = StrategyGroup.RARE,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_finned_fish,
+                english = R.string.strategy_finned_fish_english,
+                summary = R.string.strategy_finned_fish_summary,
+                lookFor = R.string.strategy_finned_fish_look,
+                tip = R.string.strategy_finned_fish_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = ".5..6...8.24.........8..39......49..4.6.1...77....3.419......8.6.1.9..7......75..",
+                position = "359.61.28824....1.1678..39.51...493.436.1..5779...3.41975..618.6.1.9..7.2.31.7569",
+                solution = "359461728824739615167825394518274936436918257792653841975346182681592473243187569",
+                technique = Technique.FINNED_FISH,
+                result = "r9c5:4",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_finned_fish_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_finned_fish_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_finned_fish_result),
+                        StepScene(SceneStage.RESULT, R.string.strategy_finned_fish_result_other),
+                        StepScene(SceneStage.DONE, R.string.strategy_finned_fish_done),
+                    ),
+            ),
+    ),
+    NAKED_QUAD(
+        group = StrategyGroup.RARE,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_naked_quad,
+                english = R.string.strategy_naked_quad_english,
+                summary = R.string.strategy_naked_quad_summary,
+                lookFor = R.string.strategy_naked_quad_look,
+                tip = R.string.strategy_naked_quad_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "...4.....9..758.......93.5........181.6.2.....98.3...28....6..4.5.2...71.243...8.",
+                position = "...462...9..758......193.5.....4..181.682.....98.317.28...76..465.284.7172431..8.",
+                solution = "385462197961758243247193856532647918176829435498531762813976524659284371724315689",
+                technique = Technique.NAKED_QUAD,
+                result = "r1c7:39 r2c7:36 r2c8:36 r3c7:6",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_naked_quad_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_naked_quad_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_naked_quad_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_naked_quad_done),
+                    ),
+            ),
+    ),
+    HIDDEN_QUAD(
+        group = StrategyGroup.RARE,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_hidden_quad,
+                english = R.string.strategy_hidden_quad_english,
+                summary = R.string.strategy_hidden_quad_summary,
+                lookFor = R.string.strategy_hidden_quad_look,
+                tip = R.string.strategy_hidden_quad_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = "..1.......8.69...3.3..548...16...72..9.......3.2....4......5......7.2.8.....4839.",
+                position = "..1873....8.691..3.3.2548..416389725.9.427.3.372516948...9.5......7.258....14839.",
+                solution = "251873469784691253639254817416389725895427136372516948128935674943762581567148392",
+                technique = Technique.HIDDEN_QUAD,
+                result = "r7c1:267 r7c3:47 r8c1:6 r8c3:4",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_hidden_quad_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_hidden_quad_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_hidden_quad_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_hidden_quad_done),
+                    ),
+            ),
+    ),
+    JELLYFISH(
+        group = StrategyGroup.RARE,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_jellyfish,
+                english = R.string.strategy_jellyfish_english,
+                summary = R.string.strategy_jellyfish_summary,
+                lookFor = R.string.strategy_jellyfish_look,
+                tip = R.string.strategy_jellyfish_tip,
+            ),
+        example =
+            StepExample(
+                puzzle = ".....2.....294.318...3..6.26.548.1....16..9...8......5.26......1..5...3..54.71...",
+                position = "8....2..9..294.318...3.86.26.548.12...16..98..8.....65.268....11.85..23.354271896",
+                solution = "837162549562947318419358672695483127741625983283719465926834751178596234354271896",
+                technique = Technique.JELLYFISH,
+                result = "r1c2:7 r3c1:7 r3c2:7 r6c1:7 r6c6:7 r7c1:7",
+                scenes =
+                    listOf(
+                        StepScene(SceneStage.AREA, R.string.strategy_jellyfish_area),
+                        StepScene(SceneStage.REASON, R.string.strategy_jellyfish_reason),
+                        StepScene(SceneStage.RESULT, R.string.strategy_jellyfish_result),
+                        StepScene(SceneStage.DONE, R.string.strategy_jellyfish_done),
+                    ),
+            ),
+    ),
     ;
+
+    /** Whether the strategy proves something only on a puzzle with exactly one solution. */
+    val needsOneSolution: Boolean get() = group == StrategyGroup.ONE_SOLUTION
 
     val next: StrategyPage? get() = entries.getOrNull(ordinal + 1)
 
@@ -607,7 +822,7 @@ enum class StrategyPage(
     fun englishTitle(context: Context): String? = context.getString(texts.english).takeIf { it != context.getString(texts.title) }
 
     companion object {
-        /** The page that explains [technique], null while it has none. */
-        fun of(technique: Technique): StrategyPage? = entries.find { technique in it.techniques }
+        /** The page that explains [technique]. */
+        fun of(technique: Technique): StrategyPage = entries.first { technique in it.techniques }
     }
 }

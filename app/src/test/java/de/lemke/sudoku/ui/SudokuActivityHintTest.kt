@@ -50,6 +50,7 @@ import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.board.KITE_16
 import de.lemke.sudoku.ui.board.POINTING
+import de.lemke.sudoku.ui.board.RECTANGLE_TYPE_2
 import de.lemke.sudoku.ui.board.SEVERAL_SOLUTIONS
 import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import de.lemke.sudoku.ui.game.StackedIconButton
@@ -61,6 +62,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -96,6 +98,7 @@ class SudokuActivityHintTest {
     lateinit var saveSudoku: SaveSudokuUseCase
 
     private val example4 = testSudoku(size = POINTING.board.size).copy(board = POINTING.board)
+    private val longestName = testSudoku(size = RECTANGLE_TYPE_2.board.size).copy(board = RECTANGLE_TYPE_2.noted())
 
     /** Holds the search for a step until the test lets it go on. */
     private val search = PausableDispatcher(Dispatchers.Main, WhileResumed.RunInPlace)
@@ -520,13 +523,16 @@ class SudokuActivityHintTest {
         }
 
     @Test
-    fun `a strategy without a page has no link`() =
+    fun `a rare strategy has a link too`() =
         launch(SEVERAL_SOLUTIONS) { activity ->
             activity.openHint()
             activity.tapPanel("Why?")
-
             activity.title() shouldBe "Finned Fish"
-            activity.aboutLink().isVisible.shouldBeFalse()
+            activity.aboutLink().performClick()
+
+            shadowOf(activity)
+                .nextStartedActivity
+                .getSerializableExtra("page", StrategyPage::class.java) shouldBe StrategyPage.FINNED_FISH
         }
 
     @Test
@@ -580,29 +586,33 @@ class SudokuActivityHintTest {
             }
         }
 
-    private fun panelFitsWith(vararg labels: String) =
-        launch { activity ->
-            RuntimeEnvironment.getFontScale() shouldBe 2f
-            val panel = activity.binding.hintPanel
-            activity.openHint()
-            labels.forEach { label ->
-                activity.tapPanel(label)
-                activity.hintButtons.filter { it.isVisible }.forEach { button ->
-                    withClue("${button.text} after $label") {
-                        val bounds = Rect(0, 0, button.width, button.height)
-                        panel.offsetDescendantRectToMyCoords(button, bounds)
-                        Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
-                        button.height shouldBeGreaterThanOrEqual
-                            button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
-                        (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
-                    }
-                }
-                withClue("text after $label") {
-                    val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
-                    activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
+    private fun panelFitsWith(
+        vararg labels: String,
+        sudoku: Sudoku = example4,
+        then: (SudokuActivity) -> Unit = {},
+    ) = launch(sudoku) { activity ->
+        RuntimeEnvironment.getFontScale() shouldBe 2f
+        val panel = activity.binding.hintPanel
+        activity.openHint()
+        labels.forEach { label ->
+            activity.tapPanel(label)
+            activity.hintButtons.filter { it.isVisible }.forEach { button ->
+                withClue("${button.text} after $label") {
+                    val bounds = Rect(0, 0, button.width, button.height)
+                    panel.offsetDescendantRectToMyCoords(button, bounds)
+                    Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
+                    button.height shouldBeGreaterThanOrEqual
+                        button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
+                    (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
                 }
             }
+            withClue("text after $label") {
+                val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
+                activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
+            }
         }
+        then(activity)
+    }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
@@ -616,6 +626,18 @@ class SudokuActivityHintTest {
     fun `the largest font keeps the German buttons whole and room for the text`() {
         RuntimeEnvironment.setFontScale(2f)
         panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font shows the reason below the longest name`() {
+        RuntimeEnvironment.setFontScale(2f)
+        panelFitsWith("Why?", sudoku = longestName) { activity ->
+            activity.title() shouldBe "Unique Rectangle, Types 2–6"
+            val reason = activity.findViewById<TextView>(R.id.hint_text)
+            reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
+                activity.findViewById<View>(R.id.hint_scroll).height
+        }
     }
 
     @Test

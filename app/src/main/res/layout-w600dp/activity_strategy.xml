@@ -75,6 +75,10 @@
                             style="@style/Learn.Text"
                             tools:text="@string/strategy_pointing_look" />
 
+                        <include
+                            android:id="@+id/one_solution"
+                            layout="@layout/strategy_one_solution" />
+
                     </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
                     <include

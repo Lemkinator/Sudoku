@@ -180,13 +180,6 @@
     <string name="hint_why_rectangle">Stehen in den vier gefüllten Feldern nur %1$s, hat das Sudoku zwei Lösungen. Es hat aber nur eine, also stimmt eine umrandete Notiz. Jede durchgestrichene verhindert das, also fällt sie weg.</string>
     <string name="hint_why_rectangle_set">Stehen in den vier gefüllten Feldern nur %1$s, hat das Sudoku zwei Lösungen. Es hat aber nur eine, also bekommt eines davon eine umrandete Zahl. Mit den anderen umrandeten Feldern verbraucht es alle umrandeten Zahlen, also fallen die durchgestrichenen weg.</string>
     <string name="hint_why_bug">Alle anderen freien Felder haben genau zwei Notizen. Ohne die markierte %1$s hat das Sudoku zwei Lösungen. Es hat aber nur eine, also bleibt die %1$s.</string>
-    <string name="strategy_unique_rectangle">Eindeutiges Rechteck</string>
-    <string name="strategy_naked_quad">Nacktes Quadrupel</string>
-    <string name="strategy_hidden_quad">Verstecktes Quadrupel</string>
-    <string name="strategy_hidden_rectangle">Verstecktes Rechteck</string>
-    <string name="strategy_bug">BUG+1</string>
-    <string name="strategy_jellyfish">Qualle</string>
-    <string name="strategy_finned_fish">Fisch mit Flosse</string>
     <string name="board_description">Sudoku-Spielfeld, %1$d mal %1$d</string>
     <string name="cell_description">Zeile %1$d, Spalte %2$d, %3$s</string>
     <string name="day_solved">%1$s, gelöst</string>
@@ -371,7 +364,11 @@
     <string name="strategies_notes">Mit Notizen</string>
     <string name="strategies_patterns">Knifflige Muster</string>
     <string name="strategies_links">Verbindungen und Ketten</string>
+    <string name="strategies_one_solution">Nur eine Lösung</string>
+    <string name="strategies_rare">Seltene Funde</string>
     <string name="strategy_look_for">Danach suchst du</string>
+    <string name="strategy_one_solution">Braucht genau eine Lösung</string>
+    <string name="strategy_one_solution_why">Ein richtiges Sudoku hat genau eine Lösung, und darauf verlässt sich dieser Trick. Ein importiertes Sudoku kann mehrere haben. Dann beweist der Trick nichts.</string>
     <string name="strategy_tip">Tipp</string>
     <string name="strategy_back">Zurück</string>
     <string name="strategy_next">Weiter</string>
@@ -566,6 +563,80 @@
     <string name="strategy_xy_chain_result">Mindestens ein Ende der Kette bekommt also die 6. Die Felder mit der durchgestrichenen 6 sehen beide Enden und verlieren deshalb die 6.</string>
     <string name="strategy_xy_chain_done">Fertig. Drei Felder haben jetzt nur noch je eine Notiz.</string>
     <string name="strategy_xy_chain_tip">Die kürzeste kennst du schon: Ein XY-Wing ist eine Kette aus nur drei Feldern.</string>
+
+    <string name="strategy_unique_rectangle">Eindeutiges Rechteck</string>
+    <string name="strategy_unique_rectangle_summary">Vier Ecken, die nicht nur zwei Zahlen enthalten dürfen.</string>
+    <string name="strategy_unique_rectangle_look">Vier freie Felder, die in nur zwei Blöcken ein Rechteck bilden. In drei Ecken stehen nur dieselben zwei Notizen. In der vierten stehen sie auch, dazu mindestens eine weitere.</string>
+    <string name="strategy_unique_rectangle_area">In dieser Zeile hat ein Feld nur die Notizen 3 und 7.</string>
+    <string name="strategy_unique_rectangle_reason">Mit drei anderen Feldern bildet es ein Rechteck in nur zwei Blöcken. In allen vier Ecken stehen 3 und 7. Nur in einer Ecke steht noch etwas: die umrandete 1.</string>
+    <string name="strategy_unique_rectangle_result">Bekommt die Ecke mit der 1 die 3 oder die 7, stehen in allen Ecken nur 3 und 7. Dann kannst du die beiden rundherum tauschen, und das Sudoku stimmt immer noch. Das wären zwei Lösungen, es gibt aber nur eine. Also verliert die Ecke die 3 und die 7.</string>
+    <string name="strategy_unique_rectangle_done">Fertig. In der Ecke bleibt nur die 1 übrig.</string>
+    <string name="strategy_unique_rectangle_tip">Zähl die Blöcke. Liegen die Ecken in vier Blöcken, macht ein Tausch die Blöcke kaputt, und der Trick klappt nicht.</string>
+
+    <string name="strategy_rectangles_2_to_6">Eindeutiges Rechteck, Typ 2–6</string>
+    <string name="strategy_rectangles_2_to_6_summary">Dasselbe Rechteck, mit weiteren Notizen in mehreren Ecken.</string>
+    <string name="strategy_rectangles_2_to_6_look">Typ 2 und 5: ein Rechteck in nur zwei Blöcken, dessen vier freie Felder zwei Notizen gemeinsam haben. Nur in zwei oder drei Ecken steht noch eine weitere Notiz, überall dieselbe. Ein Feld außerhalb sieht alle diese zusätzlichen Notizen.</string>
+    <string name="strategy_rectangles_2_to_6_area">In dieser Zeile haben zwei Felder genau die Notizen 5, 7 und 9.</string>
+    <string name="strategy_rectangles_2_to_6_reason">In denselben Spalten haben zwei andere Felder nur 5 und 7. Zusammen bilden sie ein Rechteck in nur zwei Blöcken. Nur die umrandeten Neunen passen nicht ins Bild.</string>
+    <string name="strategy_rectangles_2_to_6_result">Stehen in allen Ecken nur 5 und 7, kannst du sie tauschen und hast eine zweite Lösung. Es gibt aber nur eine, also stimmt eine der umrandeten Neunen. Die Felder mit der durchgestrichenen 9 sehen beide und verlieren deshalb die 9.</string>
+    <string name="strategy_rectangles_2_to_6_done">Fertig. Zwei Notizen weniger, und der Block oben links hat jetzt nur noch einen Platz für die 9.</string>
+    <string name="strategy_rectangles_2_to_6_tip">Das hier ist Typ 2. Die anderen Typen sehen anders aus, aber die Idee bleibt: Irgendetwas muss verhindern, dass in den vier Ecken nur zwei Zahlen stehen.\nBei Typ 3 wirken die weiteren Notizen zweier Ecken nebeneinander wie ein einziges Feld eines nackten Paars oder Tripels.\nBei Typ 4 haben zwei Ecken nebeneinander weitere Notizen, und eine der beiden Zahlen passt in ihrer Linie oder ihrem Block sonst nirgends. Dann verlieren beide die andere.\nBei Typ 6 haben zwei Ecken schräg gegenüber weitere Notizen, und eine der beiden Zahlen passt in beiden Zeilen und beiden Spalten nur in Ecken. Dann verlieren diese zwei Ecken genau diese Zahl.</string>
+
+    <string name="strategy_hidden_rectangle">Verstecktes Rechteck</string>
+    <string name="strategy_hidden_rectangle_summary">Das Rechteck versteckt sich hinter weiteren Notizen.</string>
+    <string name="strategy_hidden_rectangle_look">Ein Rechteck in nur zwei Blöcken, dessen vier freie Felder zwei Notizen gemeinsam haben. In einer Ecke stehen nur diese zwei. Und für die Ecke schräg gegenüber gilt: In ihrer Zeile und in ihrer Spalte passt dieselbe der beiden Zahlen nur in Ecken. Dann verliert diese Ecke die andere Zahl.</string>
+    <string name="strategy_hidden_rectangle_area">In dieser Zeile hat ein Feld nur die Notizen 3 und 7. Das ist unsere erste Ecke.</string>
+    <string name="strategy_hidden_rectangle_reason">Mit drei anderen Feldern bildet es ein Rechteck in nur zwei Blöcken. In allen vier stehen 3 und 7. Die umrandeten Notizen verstecken es ein wenig.</string>
+    <string name="strategy_hidden_rectangle_reason_opposite">Jetzt zur Ecke unten rechts, schräg gegenüber der ersten. In ihrer Zeile und in ihrer Spalte passt die 7 nur in Ecken des Rechtecks.</string>
+    <string name="strategy_hidden_rectangle_result">Bekommt diese Ecke die 3, brauchen ihre Zeile und ihre Spalte noch eine 7. Die passt nur in die Ecken links daneben und darüber. Also kann die erste Ecke nicht die 7 sein und bekommt die 3. Wieder nur 3 und 7: Du könntest sie tauschen, und es gäbe zwei Lösungen. Also verliert die Ecke die 3.</string>
+    <string name="strategy_hidden_rectangle_done">Fertig. Nur eine Notiz weniger, aber jetzt hat die siebte Zeile nur noch zwei Plätze für die 3.</string>
+    <string name="strategy_hidden_rectangle_tip">Fang bei Feldern mit nur zwei Notizen an. Jedes davon kann die erste Ecke eines Rechtecks sein.</string>
+
+    <string name="strategy_bug">BUG+1</string>
+    <string name="strategy_bug_summary">Ein einziges Feld hat drei Notizen, alle anderen zwei.</string>
+    <string name="strategy_bug_look">Es gibt keinen Einer mehr, und alle freien Felder bis auf eines haben genau zwei Notizen. Das eine hat drei. Eine seiner Zahlen hat in seiner Zeile, in seiner Spalte und in seinem Block je drei Plätze.</string>
+    <string name="strategy_bug_area">In diesem Block hat ein Feld drei Notizen. Alle anderen freien Felder auf dem ganzen Brett haben genau zwei.</string>
+    <string name="strategy_bug_reason">Die gefüllte 8 ist eine der drei. In ihrer Zeile, ihrer Spalte und ihrem Block gibt es je drei Plätze für die 8. Sonst hat jede fehlende Zahl überall genau zwei Plätze.</string>
+    <string name="strategy_bug_result">Ohne diese 8 hätte jedes freie Feld zwei Notizen und jede fehlende Zahl überall zwei Plätze. Dann könntest du in jedem Feld die andere Notiz nehmen, und das Sudoku würde immer noch stimmen. Es gibt aber nur eine Lösung, also stimmt die 8. Das Feld verliert die 2 und die 4.</string>
+    <string name="strategy_bug_done">Fertig. Trag die 8 ein, dann füllen nackte Einer den Rest des Bretts.</string>
+    <string name="strategy_bug_tip">Keine Sorge, hier krabbelt nichts. BUG ist kurz für Bivalue Universal Grave: ein Brett, auf dem jedes freie Feld zwei Notizen hat. Die eine Notiz mehr rettet es.</string>
+
+    <string name="strategy_finned_fish">Fisch mit Flosse</string>
+    <string name="strategy_finned_fish_summary">Ein X-Wing mit einem Platz zu viel.</string>
+    <string name="strategy_finned_fish_look">Ein X-Wing, den ein oder zwei weitere Plätze für die Zahl stören: die Flosse. Sie liegt in einer der beiden Zeilen, im Block einer Ecke. Mit Spalten geht es auch, und mit einem Schwertfisch.</string>
+    <string name="strategy_finned_fish_area">In dieser Zeile passt die 4 nur in zwei Felder.</string>
+    <string name="strategy_finned_fish_reason">Eine andere Zeile hat Plätze für die 4 in denselben zwei Spalten. Das ist fast ein X-Wing. Nur die umrandete 4 ist zu viel. Sie ist die Flosse.</string>
+    <string name="strategy_finned_fish_result">Ist die Flosse falsch, bleibt ein echter X-Wing. Dann bekommen beide Spalten ihre 4 aus diesen zwei Zeilen, und die durchgestrichene 4 ist falsch.</string>
+    <string name="strategy_finned_fish_result_other">Stimmt die Flosse, hat ihr Block seine 4. Die durchgestrichene 4 liegt im selben Block, also ist sie auch in diesem Fall falsch. So oder so verliert ihr Feld die 4.</string>
+    <string name="strategy_finned_fish_done">Fertig. Das Feld, das die 4 verloren hat, hat jetzt nur noch eine Notiz.</string>
+    <string name="strategy_finned_fish_tip">Nur Felder im Block der Flosse verlieren die Zahl. Weiter weg in den beiden Spalten ändert sich nichts. Hat die Ecke neben der Flosse keinen Platz für die Zahl, heißt der Fisch Sashimi. Er funktioniert genauso.</string>
+
+    <string name="strategy_naked_quad">Nacktes Quadrupel</string>
+    <string name="strategy_naked_quad_summary">Vier Felder verbrauchen vier Zahlen.</string>
+    <string name="strategy_naked_quad_look">Vier Felder in einer Zeile, einer Spalte oder einem Block, in denen zusammen nur vier verschiedene Notizen stehen.</string>
+    <string name="strategy_naked_quad_area">Dieser Block hat erst eine Zahl, dafür umso mehr Notizen.</string>
+    <string name="strategy_naked_quad_reason">Schau dir die vier Felder mit den gefüllten Punkten an. Zusammen enthalten sie nur 3, 6, 7 und 9.</string>
+    <string name="strategy_naked_quad_result">Vier Felder brauchen vier Zahlen, und es gibt für sie nur diese vier. Also verbrauchen sie alle vier. Die anderen Felder des Blocks verlieren 3, 6, 7 und 9.</string>
+    <string name="strategy_naked_quad_done">Fertig. Sieben Notizen weniger, und die achte Spalte hat jetzt nur noch einen Platz für die 6.</string>
+    <string name="strategy_naked_quad_tip">Kein Feld braucht alle vier Notizen. Hier hat jedes nur zwei oder drei davon.</string>
+
+    <string name="strategy_hidden_quad">Verstecktes Quadrupel</string>
+    <string name="strategy_hidden_quad_summary">Vier Zahlen haben vier Felder für sich allein.</string>
+    <string name="strategy_hidden_quad_look">Vier Zahlen, die in einer Zeile, einer Spalte oder einem Block nur in vier Felder passen, und zwar alle in dieselben vier.</string>
+    <string name="strategy_hidden_quad_area">Dieser Block ist noch ganz leer. Wohin können die 1, die 3, die 8 und die 9?</string>
+    <string name="strategy_hidden_quad_reason">Sie passen nur in die vier Felder mit den gefüllten Punkten. In den anderen fünf Feldern steht keine davon.</string>
+    <string name="strategy_hidden_quad_result">Vier Zahlen brauchen vier Felder, da ist für andere kein Platz mehr. Diese Felder verlieren alle anderen Notizen.</string>
+    <string name="strategy_hidden_quad_done">Fertig. Sieben Notizen weniger, und die dritte Spalte hat jetzt nur noch einen Platz für die 4.</string>
+    <string name="strategy_hidden_quad_tip">Du kannst es auch von der anderen Seite sehen: In den anderen fünf Feldern stehen nur fünf verschiedene Notizen. Nimm die Sicht, die dir zuerst auffällt.</string>
+
+    <string name="strategy_jellyfish">Qualle</string>
+    <string name="strategy_jellyfish_summary">Der größte Fisch: vier Zeilen und vier Spalten.</string>
+    <string name="strategy_jellyfish_look">Eine Zahl, die in vier Zeilen nur je zwei bis vier Plätze hat, alle in denselben vier Spalten. Umgekehrt geht es auch: erst Spalten, dann Zeilen.</string>
+    <string name="strategy_jellyfish_area">In dieser Zeile passt die 7 nur in drei Felder.</string>
+    <string name="strategy_jellyfish_reason">Auch drei andere Zeilen haben nur je zwei bis vier Plätze für die 7. Alle zwölf Plätze liegen in nur vier Spalten.</string>
+    <string name="strategy_jellyfish_result">Vier Zeilen brauchen vier Siebenen, und jede kommt in eine andere dieser Spalten. So bekommen alle vier Spalten ihre 7 aus diesen Zeilen. Die anderen Felder der Spalten verlieren die 7.</string>
+    <string name="strategy_jellyfish_done">Fertig. Sechs Notizen weniger. Kein schlechter Fang für ein Tier ohne Knochen.</string>
+    <string name="strategy_jellyfish_tip">X-Wing, Schwertfisch, Qualle: zwei, drei, vier. Auf einem 9x9-Brett brauchst du keinen größeren Fisch, denn hinter jedem steckt ein kleinerer.</string>
 
     <!--Others-->
     <string name="new_game">Neues Spiel</string>
