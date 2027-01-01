@@ -179,7 +179,7 @@
     <string name="hint_why_xy_chain">Las casillas marcadas forman una cadena, con círculos rellenos y vacíos por turnos. Si un extremo no es el %1$s, lo es el otro. Lo que ve a los dos extremos pierde el %1$s.</string>
     <string name="hint_why_unique_rectangle">Si las cuatro casillas solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que las notas tachadas desaparecen.</string>
     <string name="hint_why_rectangle">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una nota con círculo vacío es correcta. Cada nota tachada lo impide, así que desaparece.</string>
-    <string name="hint_why_rectangle_set">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una de ellas recibe un número con círculo vacío. Junto con las demás casillas con círculos vacíos gasta todos esos números, así que los tachados desaparecen.</string>
+    <string name="hint_why_rectangle_set">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una de ellas recibe un número con círculo vacío. Junto con las demás casillas con círculos vacíos ocupa todos esos números, así que los tachados desaparecen.</string>
     <string name="hint_why_bug">Todas las demás casillas libres tienen exactamente dos notas. Sin el %1$s marcado, el sudoku tendría dos soluciones. Pero solo tiene una, así que el %1$s se queda.</string>
     <string name="strategy_unique_rectangle">Rectángulo único</string>
     <string name="strategy_naked_quad">Cuarteto desnudo</string>
