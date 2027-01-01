@@ -321,7 +321,7 @@ class SudokuActivityShareTest {
     fun `the subtitle shows a daily sudoku's fixed error limit instead of the user's`() {
         userSettings.errorLimit = 5
         launch(formulaicSudoku(SudokuSize.FOUR, mode = GameMode.Daily(LocalDate.now()))) { activity ->
-            activity.subtitleErrorsSegment() shouldBe "Errors: 0/3"
+            activity.subtitleErrorsSegment() shouldBe "✕ 0/3"
         }
     }
 
@@ -343,7 +343,7 @@ class SudokuActivityShareTest {
     fun `the subtitle shows a sudoku level's fixed error limit instead of the user's`() {
         userSettings.errorLimit = 5
         launch(formulaicSudoku(SudokuSize.FOUR, mode = GameMode.Level(3))) { activity ->
-            activity.subtitleErrorsSegment() shouldBe "Errors: 0/3"
+            activity.subtitleErrorsSegment() shouldBe "✕ 0/3"
         }
     }
 
@@ -351,12 +351,12 @@ class SudokuActivityShareTest {
     fun `the subtitle omits the error limit for a normal sudoku with an unlimited error setting`() {
         userSettings.errorLimit = 0
         launch(formulaicSudoku(SudokuSize.FOUR, mode = GameMode.Normal)) { activity ->
-            activity.subtitleErrorsSegment() shouldBe "Errors: 0"
+            activity.subtitleErrorsSegment() shouldBe "✕ 0"
         }
     }
 
     private fun SudokuActivity.subtitleErrorsSegment(): String =
         binding.sudokuToolbarLayout.expandedSubtitle
             .toString()
-            .split(" | ")[2]
+            .split(" · ")[2]
 }

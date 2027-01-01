@@ -669,7 +669,7 @@ class SudokuActivityLifecycleTest {
             subtitle shouldBe
                 activity.binding.sudokuToolbarLayout.collapsedSubtitle
                     .toString()
-            subtitle shouldBe "01:05 | 0% | Errors: 0/3 | Hints: 0"
+            subtitle shouldBe "01:05 · 0% · ✕ 0/3 · ? 0"
         }
 
     // endregion

@@ -77,9 +77,11 @@ import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
+import de.lemke.sudoku.ui.game.gameStatusOf
 import de.lemke.sudoku.ui.game.hintResultOf
 import de.lemke.sudoku.ui.game.hintTextOf
 import de.lemke.sudoku.ui.game.renderOn
+import de.lemke.sudoku.ui.game.showStatus
 import de.lemke.sudoku.ui.learn.StrategyActivity
 import de.lemke.sudoku.ui.learn.StrategyPage
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
@@ -624,20 +626,11 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     }
 
     private fun setSubtitle(playing: SudokuGame.Playing) {
-        val errorLimit = playing.errorLimit
         val info = playing.sudoku.info
-        val subtitle =
-            getString(R.string.current_time, info.timeString) + " | " +
-                getString(
-                    R.string.current_progress,
-                    playing.sudoku.progress,
-                ) + " | " +
-                when {
-                    errorLimit == 0 -> getString(R.string.current_errors, info.errorsMade)
-                    else -> getString(R.string.current_errors_with_limit, info.errorsMade, errorLimit)
-                } + if (info.mode == GameMode.Normal) " | " + getString(R.string.current_hints, info.hintsUsed) else ""
-        binding.sudokuToolbarLayout.expandedSubtitle = subtitle
-        binding.sudokuToolbarLayout.collapsedSubtitle = subtitle
+        val hints = info.hintsUsed.takeIf { info.mode == GameMode.Normal }
+        binding.sudokuToolbarLayout.showStatus(
+            resources.gameStatusOf(info.timeString, playing.sudoku.progress, info.errorsMade, playing.errorLimit, hints),
+        )
     }
 
     private fun shareDialog(playing: SudokuGame.Playing) {
