@@ -140,7 +140,7 @@ corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note gr
 tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
 entry per cell, in the words of `BoardDescriber`. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
 contrast stays. Hint digits have normal weight, given and player digits are bold, so a hint never differs in color only.
-A ring marks the selected cell, whose fill is the plain board color.
+A ring marks the selected cell, whose fill is the plain board color; the ring of a wrong number has the text color.
 `BoardMarks` explains a `HintStep` on top of the board (`marksOf`): the area, the notes that prove the step on a filled or an outlined
 spot, the notes that go with a line, and pale the notes that the player lacks. On 16x16 a marked cell shows only its marked notes, large.
 The board and its stored notes never change for it. A board without a cell listener is passive: no click, no vibration and one TalkBack entry. These classes import no `android.*` except the view,
@@ -149,7 +149,7 @@ one, below a fixed frame. The zoom is not stored; a resume and a win show the fu
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
 largest square the controls leave, centered in the rest (`boardAtTop` starts a board beside the controls at the top). `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
-lines of two when a word or a button would not fit. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
+lines of two when a word or a button would not fit. The header of `SudokuActivity` never hides, so no scroll moves the board. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
 
 **How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
 `reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
@@ -162,7 +162,8 @@ itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page s
 example has one solution and that the engine finds its step. Each `StepScene` shows one `SceneStage`; the last one shows the board after the step. The page about strong and weak links
 explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
-cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
+cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit. A recreated page keeps
+its scroll position, or moves it as far as the text of the scene needs.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
 The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
 the names of strategies that the engine does not know (`strategy_names_only_list`), without one.
@@ -171,10 +172,11 @@ the names of strategies that the engine does not know (`strategy_names_only_list
 puzzle can have several solutions, so the engine leaves out the techniques that assume a single one there. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
 stage of the open hint: it survives a rotation, not the process. While it is open, taps, keys and moves do nothing; the board keeps its
 listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a hint on the board that the last one left is the same hint.
+A search of more than 300 ms shows on the hint button (`hintSearching`); a second tap, Back or a move ends it.
 `HintPanelView` lies over the controls as the third child of `GameLayout` and never moves the board. `HintReason` and `HintText` hold one
 reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
 No code moves the TalkBack focus: the panel has a pane title, its text is a live region, and after it closes the hint button tells the changed
-cell as its state until the board changes. The keyboard focus stays on the last button of the panel and returns to the hint button.
+cell as its state until the board changes. During a search that shows, the state says so. The keyboard focus stays on the last button of the panel and returns to the hint button.
 The reason takes its title from the `StrategyPage` of its technique and links to it. Leaving for that page pauses the game, and the way back goes on with the open hint at once.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file

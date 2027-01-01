@@ -124,6 +124,7 @@
         <item quantity="other">Notizen in %1$d Feldern eingetragen</item>
     </plurals>
     <string name="hint">Hinweis</string>
+    <string name="hint_searching">Suche läuft. Tippe noch einmal, um abzubrechen.</string>
     <string name="hint_close">Schließen</string>
     <string name="hint_back">Zurück</string>
     <string name="hint_done">Fertig</string>

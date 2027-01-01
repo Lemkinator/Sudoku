@@ -198,6 +198,52 @@ class StrategyActivityTest {
             activity.shouldShowSceneText()
         }
 
+    private fun shouldShowTheSceneAfter(change: () -> Unit) =
+        launch(StrategyPage.EMPTY_RECTANGLE) { scenario ->
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.next()
+                activity.settle()
+                activity.shouldShowSceneText()
+            }
+
+            change()
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.progress shouldStartWith "2 of "
+                activity.shouldShowSceneText()
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-hdpi")
+    fun `a rotation keeps the scene text in view`() = shouldShowTheSceneAfter { RuntimeEnvironment.setQualifiers("w640dp-h360dp-land") }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-hdpi")
+    fun `a change to dark mode keeps the scroll position`() =
+        launch(StrategyPage.EMPTY_RECTANGLE) { scenario ->
+            var before = 0
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.next()
+                activity.settle()
+                activity.binding.pageScroll.scrollBy(0, 10)
+                before = activity.binding.pageScroll.scrollY
+                before shouldBeGreaterThan 10
+            }
+
+            RuntimeEnvironment.setQualifiers("+night")
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.binding.pageScroll.scrollY shouldBe before
+            }
+        }
+
     private fun StrategyActivity.shouldShowSceneText() {
         val text = binding.explanation.sceneText
         val top = topInPage(text)

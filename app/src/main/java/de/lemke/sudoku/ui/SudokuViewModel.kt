@@ -54,6 +54,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.time.ComparableTimeMark
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -175,6 +176,7 @@ private fun Sudoku.kind(): SudokuKind =
 
 private const val KEY_PENDING_SUMMARY = "pending_summary"
 private const val KEY_INPUT = "board_input"
+private val HINT_SEARCH_SHOWN_AFTER = 300.milliseconds
 
 @HiltViewModel
 class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
@@ -208,6 +210,10 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     /** The open hint. While it is open, the board and the controls take no input. */
     val hint: StateFlow<HintPanel?>
         field = MutableStateFlow<HintPanel?>(null)
+
+    /** Whether a search takes long enough to show it. A tap on the hint button ends it then. */
+    val hintSearching: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     private val runningGame: SudokuGame.Playing?
         get() = (game.value as? SudokuGame.Playing)?.takeIf { it.running && it.phase == Phase.Playing }
@@ -333,7 +339,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         val played = playing.sudoku.play(move)
         if (played != null) {
             game.value = playingOf(played.sudoku, playing.kind, expired = false).copy(running = true, lastMove = played.result)
-            hintSearch?.cancel()
+            stopHintSearch()
             updateTicker()
             if (played.sudoku.completed) {
                 hint.value = null
@@ -350,7 +356,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     fun onFillNotes(): Int {
         val sudoku = playableGame?.sudoku
         val filled = sudoku?.withNotesFilled() ?: return 0
-        hintSearch?.cancel()
+        stopHintSearch()
         updatePlaying { it.copy(sudoku = filled) }
         queueSudokuSave.launch(filled)
         return sudoku.board.cellsWithoutNotes.size
@@ -372,10 +378,13 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         if (hint.value == null) input.update { it.copy(notesMode = !it.notesMode) }
     }
 
-    /** Looks for the easiest next step, near the selected cell. A change of the board drops the search. */
+    /** Looks for the easiest next step, near the selected cell, or ends a search that shows. A change of the board drops the search. */
     fun onHint() {
         val playing = playableGame ?: return
-        if (hintSearch?.isActive != true) searchHint(playing.sudoku)
+        when {
+            hintSearching.value -> stopHintSearch()
+            hintSearch?.isActive != true -> searchHint(playing.sudoku)
+        }
     }
 
     fun onHintExplained(look: HintPanel.Look) = goOn(look, HintPanel.Why(look.step))
@@ -405,7 +414,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     fun onHintClosed() {
         if (runningGame == null) return
-        hintSearch?.cancel()
+        stopHintSearch()
         hint.value = null
     }
 
@@ -419,13 +428,27 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     private fun searchHint(sudoku: Sudoku) {
         hintSearch =
             viewModelScope.launch {
-                when (val found = findHint(sudoku, selectedCell)) {
+                val sign =
+                    launch {
+                        delay(HINT_SEARCH_SHOWN_AFTER)
+                        hintSearching.value = true
+                    }
+                val found = findHint(sudoku, selectedCell)
+                sign.cancel()
+                hintSearching.value = false
+                when (found) {
                     is Hint.WrongNumber -> hint.value = HintPanel.WrongNumber(found.cell)
                     is Hint.Explained -> openPaid(HintPanel.Look(found.step), sudoku.board)
                     Hint.Unexplained -> openPaid(HintPanel.Unexplained, sudoku.board)
                     null -> Unit
                 }
             }
+    }
+
+    /** The sign ends at once, while the search itself ends at its next check. */
+    private fun stopHintSearch() {
+        hintSearch?.cancel()
+        hintSearching.value = false
     }
 
     private fun openPaid(
@@ -470,7 +493,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     ): Boolean = this == Selection.Cell(filled) || completedDigits.any { this == Selection.Digit(it) }
 
     private fun forgetHint() {
-        hintSearch?.cancel()
+        stopHintSearch()
         hint.value = null
         paidBoard = null
     }

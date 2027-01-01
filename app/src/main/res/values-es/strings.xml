@@ -125,6 +125,7 @@
         <item quantity="other">Notas escritas en %1$d casillas</item>
     </plurals>
     <string name="hint">Pista</string>
+    <string name="hint_searching">Buscando. Toca otra vez para cancelar.</string>
     <string name="hint_close">Cerrar</string>
     <string name="hint_back">Atrás</string>
     <string name="hint_done">Listo</string>

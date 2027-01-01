@@ -17,13 +17,20 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.Drawable
 import android.os.Looper
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
@@ -85,6 +92,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -289,6 +297,164 @@ class SudokuActivityHintTest {
 
             activity.isPanelOpen().shouldBeFalse()
             activity.sudoku.info.hintsUsed shouldBe 0
+        }
+
+    private fun SudokuActivity.searchUntilItShows() {
+        search.pause()
+        tapHint()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(299))
+        shouldNotSearch()
+        tapHint()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+        shouldSearch()
+    }
+
+    private fun whileSearching(block: (SudokuActivity) -> Unit) =
+        launch { activity ->
+            activity.searchUntilItShows()
+            block(activity)
+            search.resume()
+            idleMainLooper()
+        }
+
+    private fun SudokuActivity.shouldSearch() {
+        hintState() shouldBe "Searching. Tap again to cancel."
+        runningArc()
+    }
+
+    /** The animation waits for its first frame, and Robolectric draws none. */
+    private fun SudokuActivity.runningArc(): Animatable {
+        hintIcon().draw(Canvas(createBitmap(24, 24)))
+        return hintIcon().shouldBeInstanceOf<Animatable>().also { it.isRunning.shouldBeTrue() }
+    }
+
+    /** Holds the frames back, because Robolectric runs an endless animation to an end as soon as the looper is idle. */
+    private fun Animatable.shouldStopBy(change: () -> Unit) {
+        ShadowChoreographer.setPaused(true)
+        try {
+            idleMainLooper()
+            isRunning.shouldBeTrue()
+            change()
+            idleMainLooper()
+            isRunning.shouldBeFalse()
+        } finally {
+            ShadowChoreographer.setPaused(false)
+        }
+    }
+
+    private fun SudokuActivity.hintState(): String? = ViewCompat.getStateDescription(binding.hintButton)?.toString()
+
+    private fun SudokuActivity.hintIcon(): Drawable = binding.hintButton.compoundDrawables[1]
+
+    private fun SudokuActivity.shouldNotSearch() {
+        hintState().shouldBeNull()
+        (hintIcon() is Animatable).shouldBeFalse()
+        ViewCompat.getAccessibilityLiveRegion(binding.hintButton) shouldBe ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE
+    }
+
+    @Test
+    fun `a long search shows on the button until the hint opens`() =
+        whileSearching { activity ->
+            ViewCompat.getAccessibilityLiveRegion(activity.binding.hintButton) shouldBe ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE
+            activity.runningArc().shouldStopBy { search.resume() }
+            idleMainLooper()
+            activity.isPanelOpen().shouldBeTrue()
+            activity.shouldNotSearch()
+        }
+
+    @Test
+    fun `the state of a search stays while the game goes on`() =
+        whileSearching { activity ->
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+            activity.hintState() shouldBe "Searching. Tap again to cancel."
+        }
+
+    private fun shouldCancelBy(cancel: SudokuActivity.() -> Unit) =
+        whileSearching { activity ->
+            activity.runningArc().shouldStopBy { activity.cancel() }
+            idleMainLooper()
+            activity.shouldNotSearch()
+            search.resume()
+            idleMainLooper()
+
+            activity.isPanelOpen().shouldBeFalse()
+            activity.isFinishing.shouldBeFalse()
+            activity.sudoku.info.hintsUsed shouldBe 0
+            activity.openHint()
+            activity.isPanelOpen().shouldBeTrue()
+        }
+
+    @Test
+    fun `a second tap cancels a search that shows`() = shouldCancelBy { tapHint() }
+
+    @Test
+    fun `Back cancels a search that shows`() = shouldCancelBy { onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun `leaving the screen stops the arc and the way back starts it again`() =
+        launchScenario(example4) { scenario ->
+            lateinit var arc: Animatable
+            scenario.onActivity { activity ->
+                activity.searchUntilItShows()
+                arc = activity.runningArc()
+            }
+
+            arc.shouldStopBy { scenario.moveToState(Lifecycle.State.CREATED) }
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { it.shouldSearch() }
+        }
+
+    @Test
+    fun `a recreated screen still shows the search`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.searchUntilItShows() }
+
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { it.shouldSearch() }
+            search.resume()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.isPanelOpen().shouldBeTrue()
+                activity.shouldNotSearch()
+            }
+        }
+
+    @Test
+    fun `a hint found during a pause opens once and counts once`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.searchUntilItShows() }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            search.resume()
+            idleMainLooper()
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.resumeGame()
+                activity.isPanelOpen().shouldBeTrue()
+                activity.shouldNotSearch()
+                activity.sudoku.info.hintsUsed shouldBe 1
+                activity.tapPanel("Close")
+            }
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.isPanelOpen().shouldBeFalse()
+                activity.sudoku.info.hintsUsed shouldBe 1
+            }
+        }
+
+    @Test
+    fun `a move ends the sign of the search`() =
+        whileSearching { activity ->
+            activity.viewModel.onMove(BoardMove.ToggleNote(35, 3))
+            idleMainLooper()
+            activity.shouldNotSearch()
         }
 
     @Test
@@ -587,6 +753,92 @@ class SudokuActivityHintTest {
                     .shouldBeFalse()
             }
         }
+
+    private fun View.centerInWindow(): Pair<Float, Float> {
+        val corner = IntArray(2).also(::getLocationInWindow)
+        return corner[0] + width / 2f to corner[1] + height / 2f
+    }
+
+    private fun SudokuActivity.swipeUpOn(view: View) {
+        val (x, y) = view.centerInWindow()
+        val start = SystemClock.uptimeMillis()
+
+        fun send(
+            action: Int,
+            step: Int,
+        ) {
+            val event = MotionEvent.obtain(start, start + step * 16L, action, x, y - step * 20f, 0)
+            window.decorView.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, step = 0)
+        repeat(10) { send(MotionEvent.ACTION_MOVE, step = it + 1) }
+        send(MotionEvent.ACTION_UP, step = 10)
+        idleMainLooper()
+    }
+
+    private fun SudokuActivity.shouldStayInPlace(view: SudokuActivity.() -> View) {
+        val header = binding.sudokuToolbarLayout.appBarLayout
+        val headerBefore = header.top to header.bottom
+        val boardBefore = binding.board.centerInWindow()
+        headerBefore.first shouldBe 0
+
+        swipeUpOn(view())
+
+        header.top to header.bottom shouldBe headerBefore
+        binding.board.centerInWindow() shouldBe boardBefore
+    }
+
+    private fun SudokuActivity.turnWheelOnHeader() {
+        val header = binding.sudokuToolbarLayout.appBarLayout
+        val pointer = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }
+        val coords = MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_VSCROLL, -1f) }
+        val now = SystemClock.uptimeMillis()
+        val source = InputDevice.SOURCE_MOUSE
+        val event =
+            MotionEvent.obtain(
+                now,
+                now,
+                MotionEvent.ACTION_SCROLL,
+                1,
+                arrayOf(pointer),
+                arrayOf(coords),
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                source,
+                0,
+            )
+        header.dispatchGenericMotionEvent(event)
+        event.recycle()
+        idleMainLooper()
+        header.top shouldBe 0
+    }
+
+    private fun noSwipeMovesTheGame() =
+        launch { activity ->
+            with(activity) {
+                shouldStayInPlace { binding.sudokuToolbarLayout.appBarLayout }
+                shouldStayInPlace { binding.board }
+                shouldStayInPlace { binding.gameButtons }
+                openHint()
+                tapPanel("Why?")
+                shouldStayInPlace { findViewById(R.id.hint_text) }
+                shouldStayInPlace { binding.hintPanel }
+                shouldStayInPlace { binding.sudokuToolbarLayout.appBarLayout }
+                turnWheelOnHeader()
+            }
+        }
+
+    @Test
+    fun `no swipe hides the header or moves the board`() = noSwipeMovesTheGame()
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `no swipe hides the header or moves the board in landscape`() = noSwipeMovesTheGame()
 
     private fun panelFitsWith(vararg labels: String) =
         launch { activity ->

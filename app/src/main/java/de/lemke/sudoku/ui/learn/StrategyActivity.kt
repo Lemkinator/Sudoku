@@ -23,6 +23,7 @@ import android.view.ViewGroup
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
 import androidx.core.view.ancestors
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import dagger.hilt.android.AndroidEntryPoint
@@ -65,7 +66,8 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     }
 
     private fun render(state: StrategyState) {
-        val isNewPage = state.page != renderedPage
+        val previousPage = renderedPage
+        val isNewPage = state.page != previousPage
         if (isNewPage) renderPage(state.page)
         renderBoard(state.page.example, state.sceneIndex)
         val text = getString(state.scene.text)
@@ -74,6 +76,10 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         if (sceneText.text.toString() != text) {
             sceneText.text = text
             if (!isNewPage) binding.pageScroll.post { showScene() }
+        }
+        when {
+            previousPage == null -> if (state.sceneIndex > 0) binding.pageScroll.doOnLayout { keepSceneShown() }
+            isNewPage -> scrollToTop()
         }
         with(binding.navigation) {
             progress.text = getString(R.string.lesson_progress, state.sceneNumber, state.sceneCount)
@@ -100,6 +106,19 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         scroll.smoothScrollTo(0, scrollToShow(shown.top..shown.bottom, scroll.scrollY, scroll.height))
     }
 
+    /** The scroll view restores its position in pixels, which fits no other layout of the page. */
+    private fun keepSceneShown() {
+        val scroll = binding.pageScroll
+        val text = scroll.boundsOf(binding.explanation.sceneText)
+        scroll.scrollTo(0, scrollToShow(text.top..text.bottom, scroll.scrollY, scroll.height))
+    }
+
+    private fun scrollToTop() {
+        binding.pageScroll.scrollTo(0, 0)
+        // Ends a running scroll, which would go on from its old position. It has to start from the new one, so it comes second.
+        binding.pageScroll.smoothScrollBy(0, 0)
+    }
+
     private fun renderPage(page: StrategyPage) {
         renderedPage = page
         val title = getString(page.texts.title)
@@ -110,9 +129,6 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         binding.oneSolution.root.isVisible = page.needsOneSolution
         binding.explanation.tipText.setText(page.texts.tip)
         reserveSpace(page.example.scenes)
-        binding.pageScroll.scrollTo(0, 0)
-        // Ends a running scroll, which would go on from its old position. It has to start from the new one, so it comes second.
-        binding.pageScroll.smoothScrollBy(0, 0)
         renderLink(page.next)
     }
 
