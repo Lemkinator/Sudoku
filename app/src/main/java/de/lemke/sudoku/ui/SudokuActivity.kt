@@ -199,9 +199,10 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         super.onDestroy()
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (viewModel.onStrategyClosed()) resumeGame()
+    /** The focus tells that the page of a strategy is closed: behind a pop-over a rotation resumes this activity for a moment. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && viewModel.onStrategyClosed()) resumeGame()
     }
 
     override fun onPause() {
@@ -535,8 +536,8 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     }
 
     private fun openStrategy(page: StrategyPage) {
-        viewModel.onStrategyOpened()
-        popOverOrStartActivity(Intent(this, StrategyActivity::class.java).putExtra(StrategyActivity.KEY_PAGE, page))
+        val intent = Intent(this, StrategyActivity::class.java).putExtra(StrategyActivity.KEY_PAGE, page)
+        viewModel.onStrategyOpened(started = popOverOrStartActivity(intent))
     }
 
     private fun closeHint(

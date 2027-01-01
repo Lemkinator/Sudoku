@@ -410,7 +410,7 @@ class SudokuViewModelHintTest {
     fun `the way back from a strategy goes on with the game once`() {
         val viewModel = running(example4)
         val why = viewModel.openWhy()
-        viewModel.onStrategyOpened()
+        viewModel.onStrategyOpened(started = true)
         viewModel.onPaused()
 
         viewModel.onStrategyClosed() shouldBe true
@@ -418,6 +418,17 @@ class SudokuViewModelHintTest {
         viewModel.hint.value shouldBe why
 
         viewModel.onPaused()
+        viewModel.onStrategyClosed() shouldBe false
+        viewModel.playing.running shouldBe false
+    }
+
+    @Test
+    fun `a dropped start of a strategy page leaves the game paused`() {
+        val viewModel = running(example4)
+        viewModel.openWhy()
+        viewModel.onStrategyOpened(started = false)
+        viewModel.onPaused()
+
         viewModel.onStrategyClosed() shouldBe false
         viewModel.playing.running shouldBe false
     }

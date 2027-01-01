@@ -64,6 +64,7 @@ import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
@@ -529,18 +530,31 @@ class SudokuActivityHintTest {
         }
 
     @Test
-    fun `the way back from a strategy leads to the open hint`() =
+    fun `only the real way back from a strategy leads to the open hint`() =
         launchScenario(example4) { scenario ->
             scenario.onActivity { activity ->
                 activity.openHint()
                 activity.tapPanel("Why?")
                 activity.aboutLink().performClick()
+                activity.onWindowFocusChanged(false)
             }
-            scenario.moveToState(Lifecycle.State.CREATED)
-            scenario.moveToState(Lifecycle.State.RESUMED)
-            idleMainLooper()
+            // A rotation behind a pop-over resumes the game for a moment, but gives it no focus.
+            repeat(2) {
+                scenario.moveToState(Lifecycle.State.STARTED)
+                scenario.moveToState(Lifecycle.State.RESUMED)
+                idleMainLooper()
+                scenario.onActivity { activity ->
+                    activity.viewModel.game.value
+                        .shouldBeInstanceOf<SudokuGame.Playing>()
+                        .running
+                        .shouldBeFalse()
+                }
+            }
 
             scenario.onActivity { activity ->
+                activity.onWindowFocusChanged(true)
+                idleMainLooper()
+
                 activity.isPanelOpen().shouldBeTrue()
                 activity.binding.hintPanel.alpha shouldBe 1f
                 activity.labels() shouldBe listOf("Close", "Back", "Do it")

@@ -218,8 +218,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     private var hintSearch: Job? = null
 
-    /** The board that the last counted hint left. A hint on the same board is the same one and costs nothing. */
     private var isStrategyOpen = false
+
+    /** The board that the last counted hint left. A hint on the same board is the same one and costs nothing. */
     private var paidBoard: Board? = null
 
     private var wrapUp: Job? = null
@@ -300,9 +301,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         updateTicker()
     }
 
-    /** Leaving for the page of a strategy pauses the game. */
-    fun onStrategyOpened() {
-        isStrategyOpen = true
+    /** Leaving for the page of a strategy pauses the game. A dropped start is no way back to a hint. */
+    fun onStrategyOpened(started: Boolean) {
+        isStrategyOpen = started
     }
 
     /** Goes on with the game and its open hint after the page of a strategy; returns false if none was open. */
