@@ -33,7 +33,7 @@
 
     <item
         android:id="@+id/strategies_dest"
-        android:icon="@drawable/ic_oui_tips_outline"
+        android:icon="@drawable/ic_oui_education"
         android:title="@string/strategies" />
 
     <item
