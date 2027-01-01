@@ -54,7 +54,9 @@ internal class HintSearch(
      * A digit can take a pattern away, and the notes it had ruled out come back with a fresh start. If that leaves no step, the
      * removals on the way from the givens stand in for them.
      */
-    fun next(): HintStep? = search(ruledOut = emptySet(), usesEarlierNotes = false) ?: search(removalsFromGivens(), usesEarlierNotes = true)
+    fun next(): HintStep? =
+        search(ruledOut = emptySet(), usesEarlierNotes = false)
+            ?: removalsFromGivens().takeIf { it.isNotEmpty() }?.let { search(it, usesEarlierNotes = true) }
 
     private fun search(
         ruledOut: Set<Candidate>,

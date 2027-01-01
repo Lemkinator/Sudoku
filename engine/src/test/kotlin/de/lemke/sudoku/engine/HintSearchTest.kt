@@ -264,6 +264,13 @@ class HintSearchTest : ShouldSpec() {
             player.shouldCheck(times = 192, cancelAt = listOf(59, 120, 190))
         }
 
+        should("search a board once when nothing is ruled out on the way from the givens") {
+            val player = HintPlayer(RULES, List(81) { 0 })
+
+            player.hint().shouldBeNull()
+            player.shouldCheck(times = 58, cancelAt = listOf(1, 30, 58))
+        }
+
         should("refuse givens, digits and notes that do not fit the board") {
             val empty = List(81) { 0 }
             val short = List(80) { 0 }

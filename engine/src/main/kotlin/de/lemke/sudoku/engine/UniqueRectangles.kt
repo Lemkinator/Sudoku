@@ -19,7 +19,7 @@ package de.lemke.sudoku.engine
 private const val CORNERS = 4
 private const val MOST_NAKED_SET_CELLS = 3
 
-/** Four cells of two rows, two columns and two boxes that all can take both digits of [pair]. */
+/** Four cells of two rows, two columns and two boxes that all can take both digits of [pair]. At least one holds nothing else. */
 private class Rectangle(
     val corners: List<Int>,
     val pair: Int,
@@ -37,12 +37,9 @@ private fun Notes.rectangles(): List<Rectangle> =
                 val bottomLeft = rows[bottom][left]
                 val bottomRight = rows[bottom][right]
                 val common = mask(topLeft) and mask(topRight) and mask(bottomLeft) and mask(bottomRight)
-                if (common.countOneBits() >= 2 && spansTwoBoxes(topLeft, topRight, bottomLeft, bottomRight)) {
+                if (common.countOneBits() == 2 && spansTwoBoxes(topLeft, topRight, bottomLeft, bottomRight)) {
                     val corners = listOf(topLeft, topRight, bottomLeft, bottomRight)
-                    forEachTwo(rules.digits) { low, high ->
-                        val pair = bit(low + 1) or bit(high + 1)
-                        if (common and pair == pair) add(Rectangle(corners, pair))
-                    }
+                    if (corners.any { mask(it) == common }) add(Rectangle(corners, common))
                 }
             }
         }
