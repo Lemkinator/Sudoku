@@ -190,20 +190,6 @@
     <string name="hint_why_rectangle">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so an outlined note is right. Every crossed-out note rules that out, so it goes.</string>
     <string name="hint_why_rectangle_set">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so one of these cells takes an outlined number. With the other outlined cells it uses up all outlined numbers, so the crossed-out ones go.</string>
     <string name="hint_why_bug">All other free cells have exactly two notes. Without the marked %1$s, this Sudoku has two solutions. It has just one, so the %1$s stays.</string>
-    <string name="strategy_unique_rectangle_english" translatable="false">Unique Rectangle</string>
-    <string name="strategy_unique_rectangle">@string/strategy_unique_rectangle_english</string>
-    <string name="strategy_naked_quad_english" translatable="false">Naked Quad</string>
-    <string name="strategy_naked_quad">@string/strategy_naked_quad_english</string>
-    <string name="strategy_hidden_quad_english" translatable="false">Hidden Quad</string>
-    <string name="strategy_hidden_quad">@string/strategy_hidden_quad_english</string>
-    <string name="strategy_hidden_rectangle_english" translatable="false">Hidden Rectangle</string>
-    <string name="strategy_hidden_rectangle">@string/strategy_hidden_rectangle_english</string>
-    <string name="strategy_bug_english" translatable="false">BUG+1</string>
-    <string name="strategy_bug">@string/strategy_bug_english</string>
-    <string name="strategy_jellyfish_english" translatable="false">Jellyfish</string>
-    <string name="strategy_jellyfish">@string/strategy_jellyfish_english</string>
-    <string name="strategy_finned_fish_english" translatable="false">Finned Fish</string>
-    <string name="strategy_finned_fish">@string/strategy_finned_fish_english</string>
     <string name="board_description">Sudoku board, %1$d by %1$d</string>
     <string name="cell_description">Row %1$d, column %2$d, %3$s</string>
     <string name="day_solved">%1$s, solved</string>
@@ -388,7 +374,13 @@
     <string name="strategies_notes">With notes</string>
     <string name="strategies_patterns">Tricky patterns</string>
     <string name="strategies_links">Links and chains</string>
+    <string name="strategies_one_solution">Only one solution</string>
+    <string name="strategies_rare">Rare finds</string>
+    <string name="strategies_more">There is more</string>
+    <string name="strategies_more_summary">Names from other apps and books.</string>
     <string name="strategy_look_for">Look for</string>
+    <string name="strategy_one_solution">Needs exactly one solution</string>
+    <string name="strategy_one_solution_why">A proper sudoku has exactly one solution, and this trick relies on it. An imported sudoku can have several. Then the trick proves nothing.</string>
     <string name="strategy_tip">Tip</string>
     <string name="strategy_back">Back</string>
     <string name="strategy_next">Next</string>
@@ -604,6 +596,161 @@
     <string name="strategy_xy_chain_result">So at least one end of the chain takes the 6. The cells with the crossed-out 6 see both ends, so they lose the 6.</string>
     <string name="strategy_xy_chain_done">Done. Three cells now have only one note left.</string>
     <string name="strategy_xy_chain_tip">You already know the shortest one: an XY-Wing is a chain of only three cells.</string>
+
+    <string name="strategy_unique_rectangle_english" translatable="false">Unique Rectangle</string>
+    <string name="strategy_unique_rectangle">@string/strategy_unique_rectangle_english</string>
+    <string name="strategy_unique_rectangle_summary">Four corners that must not hold just two numbers.</string>
+    <string name="strategy_unique_rectangle_look">Four free cells that form a rectangle in only two blocks. Three corners have just the same two notes. The fourth has these two as well, and at least one more.</string>
+    <string name="strategy_unique_rectangle_area">In this row, one cell has only the notes 3 and 7.</string>
+    <string name="strategy_unique_rectangle_reason">With three other cells it forms a rectangle in only two blocks. All four corners have the notes 3 and 7. Just one corner has something else: the outlined 1.</string>
+    <string name="strategy_unique_rectangle_result">If the corner with the 1 takes the 3 or the 7, all corners hold just 3 and 7. Then you could swap the two all around, and the sudoku would still be right. That makes two solutions, but there is only one. So the corner loses the 3 and the 7.</string>
+    <string name="strategy_unique_rectangle_done">Done. Only the 1 is left in that corner.</string>
+    <string name="strategy_unique_rectangle_tip">Count the blocks. If the corners lie in four blocks, a swap breaks the blocks, and the trick does not work.</string>
+
+    <string name="strategy_rectangles_2_to_6_english" translatable="false">Unique Rectangle, Types 2–6</string>
+    <string name="strategy_rectangles_2_to_6">@string/strategy_rectangles_2_to_6_english</string>
+    <string name="strategy_rectangles_2_to_6_summary">The same rectangle, with extra notes in more corners.</string>
+    <string name="strategy_rectangles_2_to_6_look">Types 2 and 5: a rectangle in only two blocks, whose four free cells share two notes. Only two or three corners have one more note, the same one in each. A cell outside sees all these extra notes.</string>
+    <string name="strategy_rectangles_2_to_6_area">In this row, two cells have exactly the notes 5, 7 and 9.</string>
+    <string name="strategy_rectangles_2_to_6_reason">In the same columns, two other cells have only 5 and 7. Together they form a rectangle in only two blocks. The outlined 9s are the only notes that do not fit in.</string>
+    <string name="strategy_rectangles_2_to_6_result">With just 5 and 7 in all corners, you could swap them and get a second solution. There is only one, so one of the outlined 9s is right. The cells with the crossed-out 9 see both, so they lose the 9.</string>
+    <string name="strategy_rectangles_2_to_6_done">Done. Two notes fewer, and the top left block now has only one place for the 9.</string>
+    <string name="strategy_rectangles_2_to_6_tip">This is type 2. The other types look different, but the idea stays: something must keep the four corners from holding just two numbers.\nIn type 3, the extra notes of two corners side by side act like one cell of a naked pair, triple or quad.\nIn type 4, two corners side by side have extra notes, and one of the two numbers fits nowhere else in their line or block. Then both lose the other number.\nIn type 6, two opposite corners have extra notes, and one of the two numbers fits only into corners in both rows and both columns. Then these two corners lose that number.</string>
+
+    <string name="strategy_hidden_rectangle_english" translatable="false">Hidden Rectangle</string>
+    <string name="strategy_hidden_rectangle">@string/strategy_hidden_rectangle_english</string>
+    <string name="strategy_hidden_rectangle_summary">The rectangle hides behind extra notes.</string>
+    <string name="strategy_hidden_rectangle_look">A rectangle in only two blocks, whose four free cells share two notes. One corner has nothing but these two. And for the opposite corner: in its row and in its column, the same one of the two numbers fits only into corners. Then the opposite corner loses the other number.</string>
+    <string name="strategy_hidden_rectangle_area">In this row, one cell has only the notes 3 and 7. That is our first corner.</string>
+    <string name="strategy_hidden_rectangle_reason">With three other cells it forms a rectangle in only two blocks. All four have the notes 3 and 7. The outlined notes hide it a little.</string>
+    <string name="strategy_hidden_rectangle_reason_opposite">Now look at the corner at the bottom right, opposite the first one. In its row and in its column, the 7 fits only into corners of the rectangle.</string>
+    <string name="strategy_hidden_rectangle_result">If that corner takes the 3, its row and its column still need a 7. It fits only into the corners to the left and above. So the first corner cannot be the 7 and takes the 3. Just 3 and 7 again: you could swap them, and there would be two solutions. So the corner loses the 3.</string>
+    <string name="strategy_hidden_rectangle_done">Done. Just one note fewer, but now the seventh row has only two places for the 3.</string>
+    <string name="strategy_hidden_rectangle_tip">Start with cells that have just two notes. Each of them can be the first corner of a rectangle.</string>
+
+    <string name="strategy_bug_english" translatable="false">BUG+1</string>
+    <string name="strategy_bug">@string/strategy_bug_english</string>
+    <string name="strategy_bug_summary">One single cell has three notes, all others two.</string>
+    <string name="strategy_bug_look">No single is left, and all free cells but one have exactly two notes. That one has three. One of its numbers has three places in its row, in its column and in its block.</string>
+    <string name="strategy_bug_area">In this block, one cell has three notes. All other free cells on the whole board have exactly two.</string>
+    <string name="strategy_bug_reason">The filled 8 is one of the three. Its row, its column and its block each have three places for the 8. Everywhere else, a missing number has exactly two places.</string>
+    <string name="strategy_bug_result">Without this 8, every free cell has two notes, and every missing number has two places. Then you could switch every cell to its other note, and the sudoku would still be right. But there is only one solution, so the 8 is right. The cell loses the 2 and the 4.</string>
+    <string name="strategy_bug_done">Done. Put in the 8, and naked singles fill the rest of the board.</string>
+    <string name="strategy_bug_tip">No insects here. BUG is short for Bivalue Universal Grave: a board on which every free cell has two notes. The one extra note saves it.</string>
+
+    <string name="strategy_finned_fish_english" translatable="false">Finned Fish</string>
+    <string name="strategy_finned_fish">@string/strategy_finned_fish_english</string>
+    <string name="strategy_finned_fish_summary">An X-Wing with one place too many.</string>
+    <string name="strategy_finned_fish_look">An X-Wing that is spoiled by one or two extra places for the number, the fin. They lie in one of its two rows, in the block of one corner. It works with columns too, and with a Swordfish.</string>
+    <string name="strategy_finned_fish_area">In this row, the 4 fits into only two cells.</string>
+    <string name="strategy_finned_fish_reason">Another row has places for the 4 in the same two columns. That is almost an X-Wing. Only the outlined 4 is one too many. It is the fin.</string>
+    <string name="strategy_finned_fish_result">If the fin is wrong, a real X-Wing is left. Then both columns get their 4 from these two rows, and the crossed-out 4 is wrong.</string>
+    <string name="strategy_finned_fish_result_other">If the fin is right, its block has its 4. The crossed-out 4 lies in the same block, so it is wrong in this case, too. Either way, its cell loses the 4.</string>
+    <string name="strategy_finned_fish_done">Done. The cell that lost the 4 now has only one note left.</string>
+    <string name="strategy_finned_fish_tip">Only cells in the block of the fin lose the number. Further away in the two columns, nothing changes. If the corner beside the fin has no place for the number, the fish is called Sashimi. It works the same way.</string>
+
+    <string name="strategy_naked_quad_english" translatable="false">Naked Quad</string>
+    <string name="strategy_naked_quad">@string/strategy_naked_quad_english</string>
+    <string name="strategy_naked_quad_summary">Four cells use up four numbers.</string>
+    <string name="strategy_naked_quad_look">Four cells in a row, column or block that hold only four different notes between them.</string>
+    <string name="strategy_naked_quad_area">This block has only one number so far, and a whole crowd of notes.</string>
+    <string name="strategy_naked_quad_reason">Look at the four cells with the filled spots. Together they hold only 3, 6, 7 and 9.</string>
+    <string name="strategy_naked_quad_result">Four cells need four numbers, and only these four are available. So they use up all of them. The other cells of the block lose 3, 6, 7 and 9.</string>
+    <string name="strategy_naked_quad_done">Done. Seven notes fewer, and the eighth column now has only one place for the 6.</string>
+    <string name="strategy_naked_quad_tip">No cell needs all four notes. Here, each one has only two or three of them.</string>
+
+    <string name="strategy_hidden_quad_english" translatable="false">Hidden Quad</string>
+    <string name="strategy_hidden_quad">@string/strategy_hidden_quad_english</string>
+    <string name="strategy_hidden_quad_summary">Four numbers keep four cells for themselves.</string>
+    <string name="strategy_hidden_quad_look">Four numbers that fit into only four cells of a row, column or block, the same four for all of them.</string>
+    <string name="strategy_hidden_quad_area">This block is still completely empty. Where can the 1, 3, 8 and 9 go?</string>
+    <string name="strategy_hidden_quad_reason">They fit only into the four cells with the filled spots. The other five cells have none of them.</string>
+    <string name="strategy_hidden_quad_result">Four numbers need four cells, so there is no room for anyone else. These cells lose all their other notes.</string>
+    <string name="strategy_hidden_quad_done">Done. Seven notes fewer, and the third column now has only one place for the 4.</string>
+    <string name="strategy_hidden_quad_tip">You can also see it from the other side: the other five cells hold only five different notes. Pick the view that you spot first.</string>
+
+    <string name="strategy_jellyfish_english" translatable="false">Jellyfish</string>
+    <string name="strategy_jellyfish">@string/strategy_jellyfish_english</string>
+    <string name="strategy_jellyfish_summary">The biggest fish: four rows and four columns.</string>
+    <string name="strategy_jellyfish_look">A number that has only two to four places in each of four rows, all in the same four columns. It works with columns and rows swapped, too.</string>
+    <string name="strategy_jellyfish_area">In this row, the 7 fits into only three cells.</string>
+    <string name="strategy_jellyfish_reason">Three more rows have only two to four places each for the 7. All twelve places lie in just four columns.</string>
+    <string name="strategy_jellyfish_result">Four rows need four 7s, and each 7 goes into a different one of these columns. So all four columns get their 7 from these rows. The other cells of the columns lose the 7.</string>
+    <string name="strategy_jellyfish_done">Done. Six notes fewer. Quite a catch for an animal without bones.</string>
+    <string name="strategy_jellyfish_tip">X-Wing, Swordfish, Jellyfish: two, three, four. On a 9x9 board you need no bigger fish, because behind each one hides a smaller one.</string>
+
+    <string name="strategy_names">More names</string>
+    <string name="strategy_names_known">Same strategy, other name</string>
+    <string name="strategy_names_page">See: %1$s</string>
+    <string name="strategy_names_only">Not explained here, only names to look up</string>
+    <string name="strategy_name_last_digit_english" translatable="false">Last Digit</string>
+    <string name="strategy_name_last_digit">@string/strategy_name_last_digit_english</string>
+    <string name="strategy_name_last_free_cell_english" translatable="false">Last Free Cell</string>
+    <string name="strategy_name_last_free_cell">@string/strategy_name_last_free_cell_english</string>
+    <string name="strategy_name_last_remaining_cell_english" translatable="false">Last Remaining Cell</string>
+    <string name="strategy_name_last_remaining_cell">@string/strategy_name_last_remaining_cell_english</string>
+    <string name="strategy_name_pinned_digit" translatable="false">Pinned Digit</string>
+    <string name="strategy_name_last_possible_number_english" translatable="false">Last Possible Number</string>
+    <string name="strategy_name_last_possible_number">@string/strategy_name_last_possible_number_english</string>
+    <string name="strategy_name_obvious_single_english" translatable="false">Obvious Single</string>
+    <string name="strategy_name_obvious_single">@string/strategy_name_obvious_single_english</string>
+    <string name="strategy_name_sole_candidate_english" translatable="false">Sole Candidate</string>
+    <string name="strategy_name_sole_candidate">@string/strategy_name_sole_candidate_english</string>
+    <string name="strategy_name_forced_digit" translatable="false">Forced Digit</string>
+    <string name="strategy_name_locked_candidates_1_english" translatable="false">Locked Candidates, Type 1</string>
+    <string name="strategy_name_locked_candidates_1">@string/strategy_name_locked_candidates_1_english</string>
+    <string name="strategy_name_pointing_triple_english" translatable="false">Pointing Triple</string>
+    <string name="strategy_name_pointing_triple">@string/strategy_name_pointing_triple_english</string>
+    <string name="strategy_name_candidate_lines" translatable="false">Candidate Lines</string>
+    <string name="strategy_name_locked_candidates_2_english" translatable="false">Locked Candidates, Type 2</string>
+    <string name="strategy_name_locked_candidates_2">@string/strategy_name_locked_candidates_2_english</string>
+    <string name="strategy_name_box_line_reduction_english" translatable="false">Box/Line Reduction</string>
+    <string name="strategy_name_box_line_reduction">@string/strategy_name_box_line_reduction_english</string>
+    <string name="strategy_name_obvious_pair_english" translatable="false">Obvious Pair</string>
+    <string name="strategy_name_obvious_pair">@string/strategy_name_obvious_pair_english</string>
+    <string name="strategy_name_obvious_triple_english" translatable="false">Obvious Triple</string>
+    <string name="strategy_name_obvious_triple">@string/strategy_name_obvious_triple_english</string>
+    <string name="strategy_name_y_wing_english" translatable="false">Y-Wing</string>
+    <string name="strategy_name_y_wing">@string/strategy_name_y_wing_english</string>
+    <string name="strategy_name_singles_chains_english" translatable="false">Singles Chains</string>
+    <string name="strategy_name_singles_chains">@string/strategy_name_singles_chains_english</string>
+    <string name="strategy_name_hinge" translatable="false">Hinge</string>
+    <string name="strategy_name_rectangle_elimination" translatable="false">Rectangle Elimination</string>
+    <string name="strategy_name_uniqueness_test_1_english" translatable="false">Uniqueness Test 1</string>
+    <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
+    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2–6</string>
+    <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
+    <string name="strategy_name_bivalue_universal_grave_english" translatable="false">Bivalue Universal Grave</string>
+    <string name="strategy_name_bivalue_universal_grave">@string/strategy_name_bivalue_universal_grave_english</string>
+    <string name="strategy_name_finned_x_wing_english" translatable="false">Finned X-Wing</string>
+    <string name="strategy_name_finned_x_wing">@string/strategy_name_finned_x_wing_english</string>
+    <string name="strategy_name_sashimi_x_wing_english" translatable="false">Sashimi X-Wing</string>
+    <string name="strategy_name_sashimi_x_wing">@string/strategy_name_sashimi_x_wing_english</string>
+    <string-array name="strategy_names_only_list">
+        <item>X-Chain</item>
+        <item>Multi-Coloring</item>
+        <item>3D Medusa</item>
+        <item>WXYZ-Wing</item>
+        <item>Avoidable Rectangle</item>
+        <item>Extended Rectangle, Unique Loop</item>
+        <item>AIC, Nice Loop</item>
+        <item>Grouped Chains</item>
+        <item>ALS-XZ</item>
+        <item>ALS-XY-Wing, ALS Chain</item>
+        <item>Sue de Coq</item>
+        <item>Death Blossom</item>
+        <item>Aligned Pair Exclusion</item>
+        <item>Franken Fish, Mutant Fish</item>
+        <item>Kraken Fish</item>
+        <item>Forcing Chains</item>
+        <item>Nishio, Forcing Nets</item>
+        <item>Fireworks</item>
+        <item>SK Loop</item>
+        <item>Exocet</item>
+        <item>Tridagon</item>
+        <item>Gurth’s Symmetrical Placement</item>
+        <item>Pattern Overlay</item>
+    </string-array>
 
     <!--Others-->
     <string name="new_game">New Game</string>

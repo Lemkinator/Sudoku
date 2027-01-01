@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
-@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "+h2000dp")
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "+h3000dp")
 class StrategiesActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
@@ -65,8 +65,8 @@ class StrategiesActivityTest {
                 List(adapter.shouldNotBeNull().itemCount) { findViewHolderForAdapterPosition(it) as StrategyListAdapter.Holder }
             }
 
-    private fun StrategiesActivity.rowOf(name: String): StrategyListAdapter.PageHolder =
-        holders.filterIsInstance<StrategyListAdapter.PageHolder>().single {
+    private fun StrategiesActivity.rowOf(name: String): StrategyListAdapter.NameHolder =
+        holders.filterIsInstance<StrategyListAdapter.NameHolder>().single {
             it.binding.name.text
                 .toString() == name
         }
@@ -74,7 +74,7 @@ class StrategiesActivityTest {
     private fun StrategyListAdapter.Holder.label(): String =
         when (this) {
             is StrategyListAdapter.GroupHolder -> "# ${textView.text}"
-            is StrategyListAdapter.PageHolder -> binding.name.text.toString()
+            is StrategyListAdapter.NameHolder -> binding.name.text.toString()
         }
 
     @Test
@@ -107,9 +107,20 @@ class StrategiesActivityTest {
                     "Simple Coloring",
                     "Empty Rectangle",
                     "XY-Chain",
+                    "# Only one solution",
+                    "Unique Rectangle",
+                    "Unique Rectangle, Types 2–6",
+                    "Hidden Rectangle",
+                    "BUG+1",
+                    "# Rare finds",
+                    "Finned Fish",
+                    "Naked Quad",
+                    "Hidden Quad",
+                    "Jellyfish",
+                    "There is more",
                 )
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
-                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains")
+                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains", "# Only one solution", "# Rare finds")
         }
 
     @Test
@@ -121,7 +132,7 @@ class StrategiesActivityTest {
         }
 
     @Test
-    @Config(qualifiers = "+de-h2000dp")
+    @Config(qualifiers = "+de-h3000dp")
     fun `German shows the English name below its own`() =
         launch { activity ->
             val row = activity.rowOf("Zeigendes Paar").binding
@@ -142,7 +153,17 @@ class StrategiesActivityTest {
         }
 
     @Test
-    @Config(qualifiers = "+sw600dp-h2000dp")
+    fun `the last row opens more names once`() =
+        launch { activity ->
+            repeat(2) { activity.rowOf("There is more").itemView.performClick() }
+
+            val started = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+            started.component?.className shouldBe StrategyNamesActivity::class.java.name
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+
+    @Test
+    @Config(qualifiers = "+sw600dp-h3000dp")
     fun `a page pops over on a One UI tablet`() {
         mockkStatic(DeviceInfo::class)
         every { DeviceInfo.isOneUI() } returns true

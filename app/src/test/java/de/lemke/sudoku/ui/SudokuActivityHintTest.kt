@@ -21,9 +21,11 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.Lifecycle
@@ -45,6 +47,7 @@ import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.engine.Technique
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
@@ -52,6 +55,7 @@ import de.lemke.sudoku.ui.board.KITE_16
 import de.lemke.sudoku.ui.board.POINTING
 import de.lemke.sudoku.ui.board.SEVERAL_SOLUTIONS
 import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
+import de.lemke.sudoku.ui.game.HintText
 import de.lemke.sudoku.ui.game.StackedIconButton
 import de.lemke.sudoku.ui.learn.StrategyActivity
 import de.lemke.sudoku.ui.learn.StrategyPage
@@ -61,6 +65,7 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeGreaterThan
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotContain
@@ -520,13 +525,16 @@ class SudokuActivityHintTest {
         }
 
     @Test
-    fun `a strategy without a page has no link`() =
+    fun `a rare strategy has a link too`() =
         launch(SEVERAL_SOLUTIONS) { activity ->
             activity.openHint()
             activity.tapPanel("Why?")
-
             activity.title() shouldBe "Finned Fish"
-            activity.aboutLink().isVisible.shouldBeFalse()
+            activity.aboutLink().performClick()
+
+            shadowOf(activity)
+                .nextStartedActivity
+                .getSerializableExtra("page", StrategyPage::class.java) shouldBe StrategyPage.FINNED_FISH
         }
 
     @Test
@@ -617,6 +625,58 @@ class SudokuActivityHintTest {
         RuntimeEnvironment.setFontScale(2f)
         panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
     }
+
+    private fun everyNameLeavesRoomFor(why: String) {
+        RuntimeEnvironment.setFontScale(2f)
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel(why)
+            val panel = activity.binding.hintPanel
+            val height = panel.height
+            val reason = activity.findViewById<TextView>(R.id.hint_text)
+            val buttons = activity.viewModel.hintButtonsOf(checkNotNull(activity.viewModel.hint.value))
+            val pages = Technique.entries.map(StrategyPage::of).distinct()
+            pages.size shouldBe 28
+
+            pages.forEach { page ->
+                val name = activity.getString(page.texts.title)
+                panel.bind(HintText(name, page.englishTitle(activity), reason.text.toString()), buttons, onAbout = {}, takesFocus = false)
+                idleMainLooper()
+                withClue(name) {
+                    activity.title() shouldBe name
+                    reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
+                        activity.findViewById<View>(R.id.hint_scroll).height
+                    panel.height shouldBe height
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font shows the reason below every English name`() = everyNameLeavesRoomFor("Why?")
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp")
+    fun `the largest font shows the reason below every German name`() = everyNameLeavesRoomFor("Warum?")
+
+    @Test
+    @Config(qualifiers = "es-w320dp-h640dp")
+    fun `the largest font shows the reason below every Spanish name`() = everyNameLeavesRoomFor("¿Por qué?")
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the English name comes after the reason and before the link`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Warum?")
+            val english = activity.findViewById<TextView>(R.id.hint_english_title)
+
+            english.text.toString() shouldBe "Pointing"
+            english.isVisible.shouldBeTrue()
+            (english.parent as ViewGroup).children.map { it.id }.toList() shouldBe
+                listOf(R.id.hint_title, R.id.hint_text, R.id.hint_english_title, R.id.hint_about)
+        }
 
     @Test
     fun `opening a hint resets the zoom and a new stage keeps it`() =

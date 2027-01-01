@@ -106,4 +106,15 @@ class StrategyScreenshotTest {
 
     @Test
     fun strategy_links() = capturePage("strategy_links", StrategyPage.LINKS, scene = 3)
+
+    @Test
+    fun strategy_rectangle() = capturePage("strategy_rectangle", StrategyPage.UNIQUE_RECTANGLE_1)
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun strategy_names_de() {
+        ActivityScenario.launch(StrategyNamesActivity::class.java).use {
+            onView(isRoot()).captureRoboImage("src/test/screenshots/strategy_names_de.png")
+        }
+    }
 }

@@ -163,6 +163,9 @@ example has one solution and that the engine finds its step. Each `StepScene` sh
 explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
+Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
+The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
+the names of strategies that the engine does not know (`strategy_names_only_list`), without one.
 
 **Hints:** normal games only, without a limit. `FindHintUseCase` reports a wrong number first, for free, else the easiest `HintStep`. An imported
 puzzle can have several solutions, so the engine leaves out the techniques that assume a single one there. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
@@ -172,7 +175,7 @@ listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a
 reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
 No code moves the TalkBack focus: the panel has a pane title, its text is a live region, and after it closes the hint button tells the changed
 cell as its state until the board changes. The keyboard focus stays on the last button of the panel and returns to the hint button.
-A strategy with a `StrategyPage` has a link to it. Leaving for that page pauses the game, and the way back goes on with the open hint at once.
+The reason takes its title from the `StrategyPage` of its technique and links to it. Leaving for that page pauses the game, and the way back goes on with the open hint at once.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

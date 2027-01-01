@@ -57,7 +57,8 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityStrategyBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        listOf(binding.lookForTitle, binding.explanation.tipTitle).forEach { ViewCompat.setAccessibilityHeading(it, true) }
+        listOf(binding.lookForTitle, binding.oneSolution.oneSolutionTitle, binding.explanation.tipTitle)
+            .forEach { ViewCompat.setAccessibilityHeading(it, true) }
         binding.navigation.backButton.setOnClickListener { viewModel.onBack() }
         binding.navigation.nextButton.setOnClickListener { viewModel.onNext() }
         collectState(viewModel.state) { render(it) }
@@ -106,6 +107,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         binding.toolbarLayout.setSubtitle(page.englishTitle(this))
         ViewCompat.setAccessibilityPaneTitle(binding.content, title)
         binding.lookForText.setText(page.texts.lookFor)
+        binding.oneSolution.root.isVisible = page.needsOneSolution
         binding.explanation.tipText.setText(page.texts.tip)
         reserveSpace(page.example.scenes)
         binding.pageScroll.scrollTo(0, 0)

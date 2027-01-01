@@ -382,6 +382,21 @@ class StrategyActivityTest {
         }
 
     @Test
+    fun `only the strategies for one solution say that they need it`() =
+        onPage(StrategyPage.XY_CHAIN) { activity ->
+            activity.binding.oneSolution.root.isVisible
+                .shouldBeFalse()
+
+            activity.openNextPage()
+
+            activity.pageTitle shouldBe "Unique Rectangle"
+            activity.binding.oneSolution.root.isVisible
+                .shouldBeTrue()
+            activity.binding.oneSolution.oneSolutionTitle.string shouldBe "Needs exactly one solution"
+            ViewCompat.isAccessibilityHeading(activity.binding.oneSolution.oneSolutionTitle).shouldBeTrue()
+        }
+
+    @Test
     fun `the last page has no link`() =
         onPage(StrategyPage.entries.last()) { activity ->
             activity.binding.explanation.nextPageCard.isVisible

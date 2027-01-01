@@ -181,13 +181,6 @@
     <string name="hint_why_rectangle">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una nota con círculo vacío es correcta. Cada nota tachada lo impide, así que desaparece.</string>
     <string name="hint_why_rectangle_set">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una de ellas recibe un número con círculo vacío. Junto con las demás casillas con círculos vacíos ocupa todos esos números, así que los tachados desaparecen.</string>
     <string name="hint_why_bug">Todas las demás casillas libres tienen exactamente dos notas. Sin el %1$s marcado, el sudoku tendría dos soluciones. Pero solo tiene una, así que el %1$s se queda.</string>
-    <string name="strategy_unique_rectangle">Rectángulo único</string>
-    <string name="strategy_naked_quad">Cuarteto desnudo</string>
-    <string name="strategy_hidden_quad">Cuarteto oculto</string>
-    <string name="strategy_hidden_rectangle">Rectángulo oculto</string>
-    <string name="strategy_bug">BUG+1</string>
-    <string name="strategy_jellyfish">Medusa</string>
-    <string name="strategy_finned_fish">Pez con aleta</string>
     <string name="board_description">Tablero de Sudoku, %1$d por %1$d</string>
     <string name="cell_description">Fila %1$d, columna %2$d, %3$s</string>
     <string name="day_solved">%1$s, resuelto</string>
@@ -378,7 +371,13 @@
     <string name="strategies_notes">Con notas</string>
     <string name="strategies_patterns">Patrones con truco</string>
     <string name="strategies_links">Enlaces y cadenas</string>
+    <string name="strategies_one_solution">Solo una solución</string>
+    <string name="strategies_rare">Hallazgos raros</string>
+    <string name="strategies_more">Hay más</string>
+    <string name="strategies_more_summary">Nombres de otras apps y libros.</string>
     <string name="strategy_look_for">Qué buscar</string>
+    <string name="strategy_one_solution">Necesita exactamente una solución</string>
+    <string name="strategy_one_solution_why">Un sudoku de verdad tiene exactamente una solución, y este truco se basa en ello. Un sudoku importado puede tener varias. Entonces el truco no demuestra nada.</string>
     <string name="strategy_tip">Consejo</string>
     <string name="strategy_back">Atrás</string>
     <string name="strategy_next">Siguiente</string>
@@ -561,7 +560,7 @@
     <string name="strategy_empty_rectangle_area">En este bloque, el 6 solo cabe en la fila del medio y en la columna de la derecha.</string>
     <string name="strategy_empty_rectangle_reason">La primera columna solo tiene dos sitios para el 6. Llevan un círculo vacío, y uno de ellos es correcto.</string>
     <string name="strategy_empty_rectangle_result">Si el de abajo es correcto, el 6 tachado es incorrecto, porque los dos están en la misma fila.</string>
-    <string name="strategy_empty_rectangle_result_other">Si el de arriba es correcto, en la fila del medio del bloque ya no cabe otro 6. Entonces el bloque necesita su 6 en la columna de la derecha. Ahí está también el 6 tachado, así que también es incorrecto.</string>
+    <string name="strategy_empty_rectangle_result_other">Si el de arriba es correcto, en la fila del medio del bloque ya no cabe otro 6. Entonces el bloque necesita su 6 en la columna de la derecha. Ahí está también el 6 tachado, así que es incorrecto en este caso.</string>
     <string name="strategy_empty_rectangle_done">Listo. Es incorrecto en los dos casos, así que la casilla pierde el 6. Solo queda el 9.</string>
     <string name="strategy_empty_rectangle_tip">¿Y dónde está el rectángulo vacío? Es el resto del bloque, donde el número no tiene sitio.</string>
 
@@ -573,6 +572,129 @@
     <string name="strategy_xy_chain_result">Así que al menos un extremo de la cadena recibe el 6. Las casillas con el 6 tachado ven los dos extremos y por eso pierden el 6.</string>
     <string name="strategy_xy_chain_done">Listo. A tres casillas ya solo les queda una nota.</string>
     <string name="strategy_xy_chain_tip">La más corta ya la conoces: un XY-Wing es una cadena de solo tres casillas.</string>
+
+    <string name="strategy_unique_rectangle">Rectángulo único</string>
+    <string name="strategy_unique_rectangle_summary">Cuatro esquinas que no pueden tener solo dos números.</string>
+    <string name="strategy_unique_rectangle_look">Cuatro casillas libres que forman un rectángulo en solo dos bloques. Tres esquinas tienen solo las mismas dos notas. La cuarta también las tiene, y al menos una más.</string>
+    <string name="strategy_unique_rectangle_area">En esta fila, una casilla tiene solo las notas 3 y 7.</string>
+    <string name="strategy_unique_rectangle_reason">Con otras tres casillas forma un rectángulo en solo dos bloques. Las cuatro esquinas tienen las notas 3 y 7. Solo una esquina tiene algo más: el 1 con círculo vacío.</string>
+    <string name="strategy_unique_rectangle_result">Si la esquina del 1 recibe el 3 o el 7, todas las esquinas tienen solo 3 y 7. Entonces podrías intercambiarlos en las cuatro, y el sudoku seguiría siendo correcto. Serían dos soluciones, pero solo hay una. Así que la esquina pierde el 3 y el 7.</string>
+    <string name="strategy_unique_rectangle_done">Listo. En esa esquina solo queda el 1.</string>
+    <string name="strategy_unique_rectangle_tip">Cuenta los bloques. Si las esquinas están en cuatro bloques, el intercambio estropea los bloques y el truco no funciona.</string>
+
+    <string name="strategy_rectangles_2_to_6">Rectángulo único, tipos 2–6</string>
+    <string name="strategy_rectangles_2_to_6_summary">El mismo rectángulo, con más notas en varias esquinas.</string>
+    <string name="strategy_rectangles_2_to_6_look">Tipos 2 y 5: un rectángulo en solo dos bloques, cuyas cuatro casillas libres comparten dos notas. Solo dos o tres esquinas tienen una nota más, la misma en todas. Una casilla de fuera ve todas esas notas de más.</string>
+    <string name="strategy_rectangles_2_to_6_area">En esta fila, dos casillas tienen exactamente las notas 5, 7 y 9.</string>
+    <string name="strategy_rectangles_2_to_6_reason">En las mismas columnas, otras dos casillas tienen solo 5 y 7. Juntas forman un rectángulo en solo dos bloques. Solo los nueves con círculo vacío no encajan.</string>
+    <string name="strategy_rectangles_2_to_6_result">Con solo 5 y 7 en todas las esquinas, podrías intercambiarlos y tener otra solución. Pero solo hay una, así que uno de los nueves con círculo vacío es correcto. Las casillas con el 9 tachado ven los dos y por eso pierden el 9.</string>
+    <string name="strategy_rectangles_2_to_6_done">Listo. Dos notas menos, y en el bloque de arriba a la izquierda ya solo queda un sitio para el 9.</string>
+    <string name="strategy_rectangles_2_to_6_tip">Este es el tipo 2. Los otros tipos se ven distintos, pero la idea es la misma: algo tiene que impedir que las cuatro esquinas tengan solo dos números.\nEn el tipo 3, las notas adicionales de dos esquinas vecinas funcionan como una sola casilla de un par, un trío o un cuarteto desnudo.\nEn el tipo 4, dos esquinas vecinas tienen más notas, y uno de los dos números no cabe en otro sitio de su línea o bloque. Entonces las dos pierden el otro.\nEn el tipo 6, dos esquinas opuestas tienen más notas, y uno de los dos números solo cabe en esquinas en las dos filas y en las dos columnas. Entonces esas dos esquinas pierden ese número.</string>
+
+    <string name="strategy_hidden_rectangle">Rectángulo oculto</string>
+    <string name="strategy_hidden_rectangle_summary">El rectángulo se esconde detrás de otras notas.</string>
+    <string name="strategy_hidden_rectangle_look">Un rectángulo en solo dos bloques, cuyas cuatro casillas libres comparten dos notas. Una esquina tiene solo esas dos. Y para la esquina opuesta: en su fila y en su columna, el mismo de los dos números solo cabe en esquinas. Entonces esa esquina pierde el otro número.</string>
+    <string name="strategy_hidden_rectangle_area">En esta fila, una casilla tiene solo las notas 3 y 7. Es nuestra primera esquina.</string>
+    <string name="strategy_hidden_rectangle_reason">Con otras tres casillas forma un rectángulo en solo dos bloques. Las cuatro tienen las notas 3 y 7. Las notas con círculo vacío lo esconden un poco.</string>
+    <string name="strategy_hidden_rectangle_reason_opposite">Ahora mira la esquina de abajo a la derecha, la opuesta a la primera. En su fila y en su columna, el 7 solo cabe en esquinas del rectángulo.</string>
+    <string name="strategy_hidden_rectangle_result">Si esa esquina recibe el 3, a su fila y a su columna aún les falta un 7. Solo cabe en las esquinas de la izquierda y de arriba. Así que la primera no puede ser el 7 y recibe el 3. Otra vez solo 3 y 7: podrías intercambiarlos y habría dos soluciones. Así que la esquina pierde el 3.</string>
+    <string name="strategy_hidden_rectangle_done">Listo. Solo una nota menos, pero ahora en la séptima fila ya solo quedan dos sitios para el 3.</string>
+    <string name="strategy_hidden_rectangle_tip">Empieza por las casillas con solo dos notas. Cada una puede ser la primera esquina de un rectángulo.</string>
+
+    <string name="strategy_bug">BUG+1</string>
+    <string name="strategy_bug_summary">Una sola casilla tiene tres notas, todas las demás dos.</string>
+    <string name="strategy_bug_look">Ya no queda ningún único, y todas las casillas libres menos una tienen exactamente dos notas. Esa tiene tres. Uno de sus números tiene tres sitios en su fila, en su columna y en su bloque.</string>
+    <string name="strategy_bug_area">En este bloque, una casilla tiene tres notas. Todas las demás casillas libres del tablero tienen exactamente dos.</string>
+    <string name="strategy_bug_reason">El 8 con círculo relleno es una de las tres. En su fila, en su columna y en su bloque hay tres sitios para el 8. En todo lo demás, cada número que falta tiene exactamente dos sitios.</string>
+    <string name="strategy_bug_result">Sin este 8, cada casilla libre tendría dos notas y cada número que falta, dos sitios. Entonces podrías cambiar cada casilla a su otra nota, y el sudoku seguiría siendo correcto. Pero solo hay una solución, así que el 8 es correcto. La casilla pierde el 2 y el 4.</string>
+    <string name="strategy_bug_done">Listo. Escribe el 8, y los únicos desnudos llenan el resto del tablero.</string>
+    <string name="strategy_bug_tip">Que no cunda el pánico, aquí no hay bichos. BUG es la abreviatura de Bivalue Universal Grave: un tablero en el que cada casilla libre tiene dos notas. La nota de más lo salva.</string>
+
+    <string name="strategy_finned_fish">Pez con aleta</string>
+    <string name="strategy_finned_fish_summary">Un X-Wing con un sitio de más.</string>
+    <string name="strategy_finned_fish_look">Un X-Wing estropeado por uno o dos sitios de más para el número: la aleta. Está en una de sus dos filas, en el bloque de una esquina. También funciona con columnas y con un pez espada.</string>
+    <string name="strategy_finned_fish_area">En esta fila, el 4 solo cabe en dos casillas.</string>
+    <string name="strategy_finned_fish_reason">Otra fila tiene sitios para el 4 en las mismas dos columnas. Es casi un X-Wing. Solo sobra el 4 con círculo vacío. Es la aleta.</string>
+    <string name="strategy_finned_fish_result">Si la aleta es incorrecta, queda un X-Wing de verdad. Entonces las dos columnas reciben su 4 de estas dos filas, y el 4 tachado es incorrecto.</string>
+    <string name="strategy_finned_fish_result_other">Si la aleta es correcta, su bloque ya tiene su 4. El 4 tachado está en el mismo bloque, así que también es incorrecto en este caso. De un modo u otro, su casilla pierde el 4.</string>
+    <string name="strategy_finned_fish_done">Listo. A la casilla que perdió el 4 ya solo le queda una nota.</string>
+    <string name="strategy_finned_fish_tip">Solo las casillas del bloque de la aleta pierden el número. Más lejos, en las dos columnas, no cambia nada. Si la esquina junto a la aleta no tiene sitio para el número, el pez se llama Sashimi. Funciona igual.</string>
+
+    <string name="strategy_naked_quad">Cuarteto desnudo</string>
+    <string name="strategy_naked_quad_summary">Cuatro casillas ocupan cuatro números.</string>
+    <string name="strategy_naked_quad_look">Cuatro casillas de una fila, una columna o un bloque que entre todas tienen solo cuatro notas distintas.</string>
+    <string name="strategy_naked_quad_area">Este bloque solo tiene un número por ahora, y un montón de notas.</string>
+    <string name="strategy_naked_quad_reason">Mira las cuatro casillas con círculos rellenos. Entre todas solo tienen 3, 6, 7 y 9.</string>
+    <string name="strategy_naked_quad_result">Cuatro casillas necesitan cuatro números, y solo tienen estos cuatro. Así que los ocupan todos. Las demás casillas del bloque pierden 3, 6, 7 y 9.</string>
+    <string name="strategy_naked_quad_done">Listo. Siete notas menos, y en la octava columna ya solo queda un sitio para el 6.</string>
+    <string name="strategy_naked_quad_tip">Ninguna casilla necesita las cuatro notas. Aquí, cada una tiene solo dos o tres.</string>
+
+    <string name="strategy_hidden_quad">Cuarteto oculto</string>
+    <string name="strategy_hidden_quad_summary">Cuatro números se quedan con cuatro casillas.</string>
+    <string name="strategy_hidden_quad_look">Cuatro números que solo caben en cuatro casillas de una fila, una columna o un bloque, las mismas cuatro para todos.</string>
+    <string name="strategy_hidden_quad_area">Este bloque aún está vacío. ¿Dónde pueden ir el 1, el 3, el 8 y el 9?</string>
+    <string name="strategy_hidden_quad_reason">Solo caben en las cuatro casillas con círculos rellenos. Las otras cinco casillas no tienen ninguno de ellos.</string>
+    <string name="strategy_hidden_quad_result">Cuatro números necesitan cuatro casillas, así que no queda sitio para nadie más. Estas casillas pierden todas sus otras notas.</string>
+    <string name="strategy_hidden_quad_done">Listo. Siete notas menos, y en la tercera columna ya solo queda un sitio para el 4.</string>
+    <string name="strategy_hidden_quad_tip">También puedes verlo desde el otro lado: las otras cinco casillas tienen solo cinco notas distintas. Quédate con lo que veas primero.</string>
+
+    <string name="strategy_jellyfish">Medusa</string>
+    <string name="strategy_jellyfish_summary">El pez más grande: cuatro filas y cuatro columnas.</string>
+    <string name="strategy_jellyfish_look">Un número que solo tiene de dos a cuatro sitios en cada una de cuatro filas, todos en las mismas cuatro columnas. También funciona al revés, con columnas y filas intercambiadas.</string>
+    <string name="strategy_jellyfish_area">En esta fila, el 7 solo cabe en tres casillas.</string>
+    <string name="strategy_jellyfish_reason">Otras tres filas también tienen solo de dos a cuatro sitios cada una para el 7. Los doce sitios están en solo cuatro columnas.</string>
+    <string name="strategy_jellyfish_result">Cuatro filas necesitan cuatro sietes, y cada uno va en una distinta de estas columnas. Así, las cuatro columnas reciben su 7 de estas filas. Las demás casillas de las columnas pierden el 7.</string>
+    <string name="strategy_jellyfish_done">Listo. Seis notas menos. Buena pesca para un animal sin huesos.</string>
+    <string name="strategy_jellyfish_tip">X-Wing, pez espada, medusa: dos, tres, cuatro. En un tablero de 9x9 no necesitas peces más grandes, porque detrás de cada uno se esconde otro más pequeño.</string>
+
+    <string name="strategy_names">Más nombres</string>
+    <string name="strategy_names_known">Misma estrategia, otro nombre</string>
+    <string name="strategy_names_page">Ver: %1$s</string>
+    <string name="strategy_names_only">No explicadas aquí, solo nombres para buscar</string>
+    <string name="strategy_name_last_digit">@string/strategy_name_last_digit_english</string>
+    <string name="strategy_name_last_free_cell">Última celda libre</string>
+    <string name="strategy_name_last_remaining_cell">Última celda restante</string>
+    <string name="strategy_name_last_possible_number">Último número posible</string>
+    <string name="strategy_name_obvious_single">Sencillos obvios</string>
+    <string name="strategy_name_sole_candidate">Candidato único</string>
+    <string name="strategy_name_locked_candidates_1">@string/strategy_name_locked_candidates_1_english</string>
+    <string name="strategy_name_pointing_triple">Tríos apuntadores</string>
+    <string name="strategy_name_locked_candidates_2">@string/strategy_name_locked_candidates_2_english</string>
+    <string name="strategy_name_box_line_reduction">Reducción caja/línea</string>
+    <string name="strategy_name_obvious_pair">Parejas obvias</string>
+    <string name="strategy_name_obvious_triple">Tríos obvios</string>
+    <string name="strategy_name_y_wing">Ala-Y</string>
+    <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
+    <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
+    <string name="strategy_name_bivalue_universal_grave">Tumba universal bivaluada</string>
+    <string name="strategy_name_finned_x_wing">X-Wing con aleta</string>
+    <string name="strategy_name_singles_chains">Cadena de sencillos</string>
+    <string name="strategy_name_sashimi_x_wing">X-Wing Sashimi</string>
+    <string-array name="strategy_names_only_list">
+        <item>X-Chain (Ciclo-X)</item>
+        <item>Multi-Coloring</item>
+        <item>Medusa 3D</item>
+        <item>WXYZ-Wing</item>
+        <item>Avoidable Rectangle</item>
+        <item>Extended Rectangle, Unique Loop (Bucle único)</item>
+        <item>AIC (Cadena de inferencia alterna), Nice Loop</item>
+        <item>Grouped Chains</item>
+        <item>ALS-XZ</item>
+        <item>ALS-XY-Wing, ALS Chain</item>
+        <item>Sue de Coq</item>
+        <item>Death Blossom</item>
+        <item>Aligned Pair Exclusion (Exclusión de par alineado)</item>
+        <item>Franken Fish, Mutant Fish</item>
+        <item>Kraken Fish</item>
+        <item>Forcing Chains (Cadena de forzado)</item>
+        <item>Nishio, Forcing Nets</item>
+        <item>Fireworks</item>
+        <item>SK Loop</item>
+        <item>Exocet</item>
+        <item>Tridagon</item>
+        <item>Gurth’s Symmetrical Placement</item>
+        <item>Pattern Overlay</item>
+    </string-array>
 
     <!--Others-->
     <string name="new_game">Nuevo juego</string>
