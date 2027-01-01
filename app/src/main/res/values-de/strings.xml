@@ -372,7 +372,7 @@
     <string name="strategy_hidden_pair_reason">Beide passen nur in dieselben zwei Felder. Also sind diese zwei Felder ausgebucht.</string>
     <string name="strategy_hidden_pair_result">Keine andere Zahl kommt hinein. Alle anderen Notizen in den zwei Feldern fallen weg.</string>
     <string name="strategy_hidden_pair_done">Fertig. Das Paar ist nicht mehr versteckt: Beide Felder zeigen nur noch 3 und 5.</string>
-    <string name="strategy_hidden_pair_tip">Zähl die Plätze jeder Zahl. Zwei Zahlen mit denselben zwei Plätzen sind genau richtig.</string>
+    <string name="strategy_hidden_pair_tip">Zähl die Plätze jeder Zahl. Zwei Zahlen mit denselben zwei Plätzen sind genau das, was du suchst.</string>
 
     <string name="strategy_naked_triple">Nacktes Tripel</string>
     <string name="strategy_naked_triple_summary">Drei Felder teilen sich drei Zahlen.</string>
@@ -387,7 +387,7 @@
     <string name="strategy_hidden_triple_summary">Drei Zahlen brauchen dieselben drei Felder.</string>
     <string name="strategy_hidden_triple_look">Drei Zahlen, die in einer Zeile, einer Spalte oder einem Block nur in dieselben drei Felder passen.</string>
     <string name="strategy_hidden_triple_area">Wohin können die 2, die 7 und die 8 in diesem Block?</string>
-    <string name="strategy_hidden_triple_reason">Alle drei passen nur in dieselben drei Felder. Nicht jedes Feld nimmt jede von ihnen.</string>
+    <string name="strategy_hidden_triple_reason">Alle drei passen nur in dieselben drei Felder. Nicht in jedes Feld passen alle drei.</string>
     <string name="strategy_hidden_triple_result">Drei Zahlen füllen drei Felder. Also fällt jede andere Notiz in diesen Feldern weg.</string>
     <string name="strategy_hidden_triple_done">Fertig. Drei Notizen weniger, und die achte Spalte hat jetzt nur noch einen Platz für die 1.</string>
     <string name="strategy_hidden_triple_tip">Dieses Muster ist selten. Such erst danach, wenn die leichteren Strategien nichts finden.</string>

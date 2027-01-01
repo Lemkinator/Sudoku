@@ -332,7 +332,7 @@
     <string name="strategy_hidden_single_look">Un número que solo cabe en una casilla de un bloque, una fila o una columna. La casilla parece normal. Ese es el truco.</string>
     <string name="strategy_hidden_single_area">¿Dónde puede ir el 8 en este bloque? Hay cinco casillas libres.</string>
     <string name="strategy_hidden_single_reason">Tres ochos marcados ayudan. Uno bloquea la fila de arriba, otro la fila de abajo y otro la columna central del bloque.</string>
-    <string name="strategy_hidden_single_result">Queda una casilla, así que el 8 va aquí. El 7 también cabría, así que la casilla sola no revela nada. Por eso este único se llama oculto.</string>
+    <string name="strategy_hidden_single_result">Queda una casilla, así que el 8 va aquí. El 7 también cabría, así que la casilla por sí sola no revela nada. Por eso este único se llama oculto.</string>
     <string name="strategy_hidden_single_done">Listo. Sin adivinar y sin suerte, solo tres ochos muy serviciales.</string>
     <string name="strategy_hidden_single_tip">Empieza por un número que ya aparezca muchas veces en el tablero. Pregunta dónde puede ir el número, no qué cabe en la casilla.</string>
 
@@ -340,9 +340,9 @@
     <string name="strategy_naked_single_summary">En una casilla solo cabe un número.</string>
     <string name="strategy_naked_single_look">Una casilla que ve casi todos los números en su fila, su columna y su bloque.</string>
     <string name="strategy_naked_single_area">Mira la casilla de arriba a la izquierda de este bloque. ¿Qué puede ir ahí?</string>
-    <string name="strategy_naked_single_reason">En su fila, su columna y su bloque ya están el 1, el 2, el 3, el 5, el 6, el 7, el 8 y el 9. Hay uno de cada marcado.</string>
+    <string name="strategy_naked_single_reason">En su fila, su columna y su bloque ya están el 1, el 2, el 3, el 5, el 6, el 7, el 8 y el 9. Hay uno marcado de cada.</string>
     <string name="strategy_naked_single_result">Solo queda el 4, así que va aquí.</string>
-    <string name="strategy_naked_single_done">Listo. Ocho números estaban ocupados y uno seguía libre.</string>
+    <string name="strategy_naked_single_done">Listo. Ocho números ya estaban puestos y solo quedaba uno.</string>
     <string name="strategy_naked_single_tip">Con notas es fácil: una casilla con una sola nota es un único desnudo.</string>
 
     <string name="strategy_pointing">Par apuntador</string>
@@ -368,7 +368,7 @@
     <string name="strategy_naked_pair_look">Dos casillas de una fila, una columna o un bloque con las mismas dos notas y ninguna más.</string>
     <string name="strategy_naked_pair_area">Busca gemelas en esta columna: dos casillas con las mismas dos notas.</string>
     <string name="strategy_naked_pair_reason">Aquí están: 3 y 5, nada más. Una casilla recibe el 3 y la otra el 5.</string>
-    <string name="strategy_naked_pair_result">¿Cuál va en cuál? Ni idea. Pero los dos números están ocupados, así que el resto de la columna los pierde.</string>
+    <string name="strategy_naked_pair_result">¿Qué número va en cada una? Ni idea. Pero los dos números ya están repartidos, así que el resto de la columna los pierde.</string>
     <string name="strategy_naked_pair_done">Listo. Y en una casilla de la columna ya solo queda el 7.</string>
     <string name="strategy_naked_pair_tip">¿Las dos casillas están también en el mismo bloque? Entonces el resto del bloque también pierde los dos números.</string>
 
