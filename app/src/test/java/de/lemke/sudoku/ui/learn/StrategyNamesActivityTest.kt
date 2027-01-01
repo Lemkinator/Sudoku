@@ -120,6 +120,38 @@ class StrategyNamesActivityTest {
         }
 
     @Test
+    fun `each other name leads to its strategy`() =
+        launch { activity ->
+            StrategyName.entries.map { activity.getString(it.title) to it.page } shouldBe
+                listOf(
+                    "Last Digit" to StrategyPage.FULL_HOUSE,
+                    "Last Free Cell" to StrategyPage.FULL_HOUSE,
+                    "Last Remaining Cell" to StrategyPage.HIDDEN_SINGLE,
+                    "Pinned Digit" to StrategyPage.HIDDEN_SINGLE,
+                    "Last Possible Number" to StrategyPage.NAKED_SINGLE,
+                    "Obvious Single" to StrategyPage.NAKED_SINGLE,
+                    "Sole Candidate" to StrategyPage.NAKED_SINGLE,
+                    "Forced Digit" to StrategyPage.NAKED_SINGLE,
+                    "Locked Candidates, Type 1" to StrategyPage.POINTING,
+                    "Pointing Triple" to StrategyPage.POINTING,
+                    "Candidate Lines" to StrategyPage.POINTING,
+                    "Locked Candidates, Type 2" to StrategyPage.CLAIMING,
+                    "Box/Line Reduction" to StrategyPage.CLAIMING,
+                    "Obvious Pair" to StrategyPage.NAKED_PAIR,
+                    "Obvious Triple" to StrategyPage.NAKED_TRIPLE,
+                    "Y-Wing" to StrategyPage.XY_WING,
+                    "Singles Chains" to StrategyPage.SIMPLE_COLORING,
+                    "Hinge" to StrategyPage.EMPTY_RECTANGLE,
+                    "Rectangle Elimination" to StrategyPage.EMPTY_RECTANGLE,
+                    "Uniqueness Test 1" to StrategyPage.UNIQUE_RECTANGLE_1,
+                    "Uniqueness Tests 2–6" to StrategyPage.UNIQUE_RECTANGLES_2_TO_6,
+                    "Bivalue Universal Grave" to StrategyPage.BUG_PLUS_ONE,
+                    "Finned X-Wing" to StrategyPage.FINNED_FISH,
+                    "Sashimi X-Wing" to StrategyPage.FINNED_FISH,
+                )
+        }
+
+    @Test
     fun `each other name opens its page`() {
         StrategyName.entries.distinctBy { it.page }.forEach { name ->
             launch { activity ->
