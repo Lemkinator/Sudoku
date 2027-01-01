@@ -30,6 +30,10 @@ import io.kotest.matchers.types.shouldBeSameInstanceAs
 private const val EXPERT = 4
 private const val GAMES = 200L
 private const val SMALL_GAMES = 20L
+private const val MULTIPLE_GAMES = 60L
+
+private val ASSUMING_ONE_SOLUTION =
+    setOf(Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE, Technique.BUG_PLUS_ONE)
 
 private val ENGINE = SudokuEngine()
 
@@ -217,6 +221,23 @@ class HintSearchTest : ShouldSpec() {
             }
         }
 
+        should("give no step that assumes a single solution where the givens have several") {
+            for (seed in 0 until MULTIPLE_GAMES) {
+                withClue("seed $seed") {
+                    val puzzle = expert(seed)
+                    val random = SplitMix64(seed)
+                    val givens = puzzle.puzzleDigits().toMutableList()
+                    while (ENGINE.solve(RULES, givens) is Solutions.Unique) givens[random.below(givens.size)] = 0
+                    val player = HintPlayer(RULES, givens)
+
+                    val steps = generateSequence { player.hint()?.also(player::carryOut) }.toList()
+
+                    steps.flatMap { it.mistakes(puzzle.solution) }.shouldBeEmpty()
+                    steps.map { it.technique }.filter { it in ASSUMING_ONE_SOLUTION }.shouldBeEmpty()
+                }
+            }
+        }
+
         should("end without a step when a puzzle needs more than the techniques") {
             val puzzle = checkNotNull(javaClass.getResourceAsStream("/own-hard-9x9.txt")).bufferedReader().use { it.readLines() }[6]
             val givens = puzzle.map { it.digitToInt() }
@@ -239,8 +260,8 @@ class HintSearchTest : ShouldSpec() {
             val player = HintPlayer(RULES, expert(13).puzzleDigits())
             repeat(35) { player.carryOut(player.hint().shouldNotBeNull()) }
 
-            // The checks 59 to 181 belong to the way from the givens.
-            player.shouldCheck(times = 183, cancelAt = listOf(59, 120, 181))
+            // The checks 59 to 190 belong to the way from the givens, 9 of them to the count of its solutions.
+            player.shouldCheck(times = 192, cancelAt = listOf(59, 120, 190))
         }
 
         should("refuse givens, digits and notes that do not fit the board") {

@@ -30,8 +30,8 @@ import de.lemke.sudoku.engine.Technique
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NOTES
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NUMBER
+import de.lemke.sudoku.ui.board.SEVERAL_SOLUTIONS
+import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -125,12 +125,15 @@ class FindHintUseCaseTest : ShouldSpec(
             findHint(sudoku, near = null) shouldBe Hint.Unexplained
         }
 
-        should("explain no removal that takes the stored number away") {
-            findHint(TWO_SOLUTIONS_WRONG_NOTES, near = null) shouldBe Hint.Unexplained
+        should("explain no step that assumes a single solution where the givens have two") {
+            findHint(TWO_SOLUTIONS, near = null) shouldBe Hint.Unexplained
         }
 
-        should("explain no number that differs from the stored one") {
-            findHint(TWO_SOLUTIONS_WRONG_NUMBER, near = null) shouldBe Hint.Unexplained
+        should("explain a harder step where only the easiest one assumes a single solution") {
+            val step = findHint.stepOf(SEVERAL_SOLUTIONS)
+
+            step.technique shouldBe Technique.FINNED_FISH
+            step.removes shouldBe setOf(Candidate(8, 6))
         }
 
         should("find nothing in a daily or level sudoku") {

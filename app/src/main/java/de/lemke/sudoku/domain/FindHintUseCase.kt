@@ -63,7 +63,7 @@ class FindHintUseCase @Inject constructor(
 
                 else -> {
                     val step = engine.hint(board.size.rules, board.played(), near) { ensureActive() }
-                    step?.takeIf(board::allows)?.let(Hint::Explained) ?: Hint.Unexplained
+                    if (step == null) Hint.Unexplained else Hint.Explained(step)
                 }
             }
         }
@@ -75,7 +75,3 @@ private fun Board.played(): PlayedBoard =
         digits = cells.map { it.value ?: 0 },
         notes = cells.map { it.notes.bits },
     )
-
-/** Some strategies rely on a single solution, which an imported puzzle can lack. */
-private fun Board.allows(step: HintStep): Boolean =
-    listOfNotNull(step.places).all { this[it.cell].solution == it.digit } && step.removes.none { this[it.cell].solution == it.digit }

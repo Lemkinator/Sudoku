@@ -139,13 +139,13 @@ internal val WIDE_KITE_16 =
                 ".6.E......5C.G..35FB.94..7..6......4.6.2..D.5..E.....5E71...F.D.",
     )
 
-/** An imported game can have two solutions. It stores one of them, which some strategies contradict. */
-private fun twoSolutions(
+/** An imported game can have several solutions. It stores one of them. */
+private fun imported(
+    givens: String,
     digits: String,
+    solution: String,
     notes: Map<Int, NoteMask>,
 ): Sudoku {
-    val givens = "030019002009480100107000000681000005300508007004000000406000050000004021010200000"
-    val solution = "835719642269485173147326598681947235392568417754132986426871359573694821918253764"
     val cells =
         solution.indices.map { index ->
             Cell(
@@ -158,16 +158,20 @@ private fun twoSolutions(
     return testSudoku(size = SudokuSize.NINE).copy(board = Board(SudokuSize.NINE, cells))
 }
 
-/** The next step takes the stored number out of the notes of cell 63. */
-internal val TWO_SOLUTIONS_WRONG_NOTES =
-    twoSolutions(
+/** Only strategies that assume a single solution go on here. */
+internal val TWO_SOLUTIONS =
+    imported(
+        givens = "030019002009480100107000000681000005300508007004000000406000050000004021010200000",
         digits = "030719642269485173147326598681947235392568417004132986426871359003604821010203764",
+        solution = "835719642269485173147326598681947235392568417754132986426871359573694821918253764",
         notes = mapOf(63 to NoteMask.of(5, 7, 9)),
     )
 
-/** The next step places another number than the stored one in cell 67. It uses what earlier steps ruled out. */
-internal val TWO_SOLUTIONS_WRONG_NUMBER =
-    twoSolutions(
-        digits = "835719642269485173147326598681947235392568417754132986426871359073604821018203764",
-        notes = mapOf(63 to NoteMask.of(9), 72 to NoteMask.of(9)),
+/** The easiest step is a unique rectangle. It fits the stored solution, but not each of the others. */
+internal val SEVERAL_SOLUTIONS =
+    imported(
+        givens = "002801900090600000704000001000010340006000000200000009800050000513029004000000007",
+        digits = "002841970090600400704000001900010340006000000200000009807050090513729004009000007",
+        solution = "652841973391672485784935621975218346136497258248563719867354192513729864429186537",
+        notes = mapOf(60 to NoteMask.of(1, 2), 62 to NoteMask.of(2, 3), 78 to NoteMask.of(1, 2, 5), 79 to NoteMask.of(1, 2, 3, 5)),
     )

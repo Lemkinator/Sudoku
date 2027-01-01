@@ -19,16 +19,23 @@ package de.lemke.sudoku.engine
 private val PLACING = Technique.entries.filter { it <= Technique.NAKED_SINGLE }
 private val REMOVING = Technique.entries - PLACING.toSet()
 
+/** They rule out what gives the puzzle a second solution, so they prove nothing for one that has several. */
+private val ASSUMING_ONE_SOLUTION =
+    setOf(Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE, Technique.BUG_PLUS_ONE)
+
 /**
  * Finds the next step for a player. What the player noted proves nothing: it only tells which of the proven removals are done, so a
- * wrong note leads to no wrong step.
+ * wrong note leads to no wrong step. [hasOneSolution] is asked only when a step depends on it.
  */
 internal class HintSearch(
     private val rules: Rules,
     private val board: PlayedBoard,
     near: Int?,
     private val checkCancelled: () -> Unit,
+    hasOneSolution: () -> Boolean,
 ) {
+    private val hasOneSolution by lazy(LazyThreadSafetyMode.NONE, hasOneSolution)
+
     private val order: Comparator<Step> =
         compareBy(
             { step -> step.changes.none { it.cell == near } },
@@ -58,23 +65,35 @@ internal class HintSearch(
         var offered = notes.easiestSteps(PLACING, checkCancelled)
         while (offered.isEmpty()) {
             val removals = REMOVING.map { technique -> notes.easiestSteps(listOf(technique), checkCancelled) }.filter { it.isNotEmpty() }
-            val done = removals.flatten().filter(::isDone)
+            val done = removals.flatten().filter { isDone(it) && holds(it.technique) }
             done.forEach(notes::apply)
-            offered = if (done.isEmpty()) removals.firstOrNull() ?: return null else notes.easiestSteps(PLACING, checkCancelled)
+            offered =
+                if (done.isEmpty()) {
+                    removals.firstOrNull { holds(it.first().technique) } ?: return null
+                } else {
+                    notes.easiestSteps(PLACING, checkCancelled)
+                }
         }
         return notes.hintOf(offered.minWith(order), usesEarlierNotes)
     }
+
+    private fun holds(technique: Technique): Boolean = technique !in ASSUMING_ONE_SOLUTION || hasOneSolution
 
     private fun isDone(removal: Step): Boolean =
         removal.removes.all { (cell, digit) -> board.notes[cell] != 0 && board.notes[cell] and bit(digit) == 0 }
 
     private fun removalsFromGivens(): Set<Candidate> {
         val notes = Notes(rules, board.givens)
-        return generateSequence { notes.easiestSteps(Technique.entries, checkCancelled).onEach(notes::apply).ifEmpty { null } }
+        return generateSequence { notes.easiestProvenSteps()?.onEach(notes::apply) }
             .flatten()
             .flatMap { it.removes }
             .toSet()
     }
+
+    private fun Notes.easiestProvenSteps(): List<Step>? =
+        Technique.entries.firstNotNullOfOrNull { technique ->
+            easiestSteps(listOf(technique), checkCancelled).takeIf { it.isNotEmpty() && holds(technique) }
+        }
 }
 
 private val Step.changes: Collection<Candidate> get() = if (places != null) listOf(places) else removes

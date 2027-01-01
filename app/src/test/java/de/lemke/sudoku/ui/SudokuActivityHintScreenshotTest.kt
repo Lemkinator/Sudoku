@@ -35,7 +35,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NOTES
+import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import de.lemke.sudoku.ui.game.HintPanel
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
@@ -152,5 +152,5 @@ class SudokuActivityHintScreenshotTest {
         }
 
     @Test
-    fun hint_unexplained() = capture("hint_unexplained.png", TWO_SOLUTIONS_WRONG_NOTES) { open() }
+    fun hint_unexplained() = capture("hint_unexplained.png", TWO_SOLUTIONS) { open() }
 }
