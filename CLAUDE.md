@@ -143,7 +143,7 @@ A ring marks the selected cell, whose fill is the plain board color.
 `BoardMarks` explains a `HintStep` on top of the board (`marksOf`): the area, the notes that prove the step on a filled or an outlined
 spot, the notes that go with a line, and pale the notes that the player lacks. On 16x16 a marked cell shows only its marked notes, large.
 The board and its stored notes never change for it. A board without a cell listener is passive: no click, no vibration and one TalkBack entry. These classes import no `android.*` except the view,
-the helper, `MarkPainter` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
+the helper, `BoardDescriber`, `MarkPainter` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
