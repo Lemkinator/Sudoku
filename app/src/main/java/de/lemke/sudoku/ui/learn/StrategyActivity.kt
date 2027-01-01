@@ -107,6 +107,8 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         binding.lookForText.setText(page.texts.lookFor)
         binding.explanation.tipText.setText(page.texts.tip)
         binding.pageScroll.scrollTo(0, 0)
+        // Ends a running scroll, which would go on from its old position. It has to start from the new one, so it comes second.
+        binding.pageScroll.smoothScrollBy(0, 0)
         renderLink(page.next)
     }
 

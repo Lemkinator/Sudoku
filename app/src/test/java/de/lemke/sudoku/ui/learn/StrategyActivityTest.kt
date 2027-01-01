@@ -282,6 +282,41 @@ class StrategyActivityTest {
         }
 
     @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun `the next page starts at the top while the last scene still scrolls`() {
+        RuntimeEnvironment.setFontScale(2f)
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.showNavigationBar()
+            activity.settle()
+            activity.next()
+            idleMainLooper()
+
+            activity.openNextPage()
+            activity.settle()
+
+            activity.binding.pageScroll.scrollY shouldBe 0
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun `the next page starts at the top after a scroll has ended`() {
+        RuntimeEnvironment.setFontScale(2f)
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.showNavigationBar()
+            activity.settle()
+            activity.next()
+            activity.settle()
+            activity.binding.pageScroll.scrollY shouldBeGreaterThan 0
+
+            activity.openNextPage()
+            activity.settle()
+
+            activity.binding.pageScroll.scrollY shouldBe 0
+        }
+    }
+
+    @Test
     fun `the last page has no link`() =
         onPage(StrategyPage.HIDDEN_TRIPLE) { activity ->
             activity.binding.explanation.nextPageCard.isVisible
