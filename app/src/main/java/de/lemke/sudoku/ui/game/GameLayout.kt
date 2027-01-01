@@ -41,6 +41,10 @@ class GameLayout @JvmOverloads constructor(
         context.obtainStyledAttributes(attrs, R.styleable.GameLayout).use {
             it.getBoolean(R.styleable.GameLayout_controlsScroll, false)
         }
+    private val boardAtTop =
+        context.obtainStyledAttributes(attrs, R.styleable.GameLayout).use {
+            it.getBoolean(R.styleable.GameLayout_boardAtTop, false)
+        }
 
     private val board: View get() = getChildAt(0)
     private val controls: View get() = getChildAt(1)
@@ -91,7 +95,7 @@ class GameLayout @JvmOverloads constructor(
         height: Int,
     ): GameArrangement {
         val extent = if (controlsAtEnd) controls.measuredWidth else controls.measuredHeight
-        return arrangeGame(width, height, extent, controlsAtEnd)
+        return arrangeGame(width, height, extent, controlsAtEnd, boardAtTop)
     }
 
     private fun place(
