@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import androidx.core.content.res.use
 import de.lemke.sudoku.R
 import de.lemke.sudoku.ui.board.Box
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -49,6 +50,11 @@ class GameLayout @JvmOverloads constructor(
     private val board: View get() = getChildAt(0)
     private val controls: View get() = getChildAt(1)
 
+    /** Lies over the controls and can grow into the free space up to the board, which never moves for it. */
+    private val panel: View? get() = getChildAt(2)?.takeIf { it.visibility != GONE }
+    private val panelWidth = resources.getDimensionPixelSize(R.dimen.hint_panel_width)
+    private val panelGap = resources.getDimensionPixelSize(R.dimen.game_margin)
+
     override fun onMeasure(
         widthMeasureSpec: Int,
         heightMeasureSpec: Int,
@@ -65,6 +71,7 @@ class GameLayout @JvmOverloads constructor(
         val arrangement = arrangement(width, height)
         val side = arrangement.board.width.roundToInt()
         board.measure(makeMeasureSpec(side, EXACTLY), makeMeasureSpec(side, EXACTLY))
+        panel?.let { measurePanel(it, width, height, arrangement.board) }
         setMeasuredDimension(width, height)
     }
 
@@ -80,6 +87,27 @@ class GameLayout @JvmOverloads constructor(
         val mirrored = controlsAtEnd && layoutDirection == LAYOUT_DIRECTION_RTL
         place(board, arrangement.board, width, mirrored)
         place(controls, arrangement.controls, width, mirrored)
+        panel?.let {
+            val left = if (controlsAtEnd && !mirrored) width - it.measuredWidth else 0
+            it.layout(left, b - t - it.measuredHeight, left + it.measuredWidth, b - t)
+        }
+    }
+
+    private fun measurePanel(
+        panel: View,
+        width: Int,
+        height: Int,
+        board: Box,
+    ) {
+        if (controlsAtEnd) {
+            val extent = min(max(panelWidth, controls.measuredWidth), width - board.right.toInt() - panelGap)
+            panel.measure(makeMeasureSpec(extent, EXACTLY), makeMeasureSpec(height, EXACTLY))
+        } else {
+            val most = max(controls.measuredHeight, height - board.bottom.toInt() - panelGap)
+            panel.measure(makeMeasureSpec(width, EXACTLY), makeMeasureSpec(most, AT_MOST))
+            val extent = max(controls.measuredHeight, panel.measuredHeight)
+            panel.measure(makeMeasureSpec(width, EXACTLY), makeMeasureSpec(extent, EXACTLY))
+        }
     }
 
     private fun controlsSpec(

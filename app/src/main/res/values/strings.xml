@@ -133,7 +133,77 @@
         <item quantity="one">Notes written in %1$d cell</item>
         <item quantity="other">Notes written in %1$d cells</item>
     </plurals>
-    <string name="hint">Hint (%1$d)</string>
+    <string name="hint">Hint</string>
+    <string name="hint_close">Close</string>
+    <string name="hint_back">Back</string>
+    <string name="hint_done">Done</string>
+    <string name="hint_why">Why?</string>
+    <string name="hint_do">Do it</string>
+    <string name="hint_next">Next step</string>
+    <string name="hint_fill_in">Fill in</string>
+    <string name="hint_about">About this strategy</string>
+    <string name="hint_delete_number">Delete number</string>
+    <string name="hint_wrong_number">One number is wrong. Delete it first.</string>
+    <string name="hint_unexplained">I cannot explain this one. Shall I fill in a cell?</string>
+    <string name="hint_look_row">Look at the marked row.</string>
+    <string name="hint_look_column">Look at the marked column.</string>
+    <string name="hint_look_block">Look at the marked block.</string>
+    <string name="hint_look_single">One number has only one place left there.</string>
+    <string name="hint_look_cell">One cell there can take only one number.</string>
+    <string name="hint_look_notes">No number yet, but some notes can go.</string>
+    <string name="hint_done_number">The %1$s is in.</string>
+    <string name="hint_done_notes">These notes are gone. No number yet.</string>
+    <string name="hint_pale_notes">The pale notes are missing in your notes.</string>
+    <string name="hint_earlier_notes">Earlier steps already ruled out some notes. They are missing here.</string>
+    <string name="hint_place_row">Row %1$d.</string>
+    <string name="hint_place_column">Column %1$d.</string>
+    <string name="hint_place_block">Block, rows %1$d to %2$d, columns %3$d to %4$d.</string>
+    <string name="hint_place_cell">Row %1$d, column %2$d.</string>
+    <string name="hint_why_full_house">Only one cell is still free here. The %1$s is missing.</string>
+    <string name="hint_why_hidden_single">Each marked %1$s blocks other free cells. Only this one is left, so the %1$s goes here.</string>
+    <string name="hint_why_hidden_single_notes">In the other free cells, the %1$s is blocked or already ruled out. So the %1$s goes here.</string>
+    <string name="hint_why_naked_single">This cell sees every other number. Only the %1$s is left.</string>
+    <string name="hint_why_naked_single_notes">This cell sees the other numbers, or they are already ruled out. Only the %1$s is left.</string>
+    <string name="hint_why_pointing">In this block, the %1$s fits only into the marked cells. They share a line, so the rest of the line loses the %1$s.</string>
+    <string name="hint_why_claiming">In this line, the %1$s fits only into the marked cells. They share a block, so the rest of the block loses the %1$s.</string>
+    <string name="hint_why_naked_pair">Two cells hold only %1$s. They use up both numbers, so the other cells lose them.</string>
+    <string name="hint_why_naked_triple">Three cells hold only %1$s. They use up all three numbers, so the other cells lose them.</string>
+    <string name="hint_why_naked_quad">Four cells hold only %1$s. They use up all four numbers, so the other cells lose them.</string>
+    <string name="hint_why_hidden_pair">%1$s fit only into two cells here. So there is no room for other numbers in them.</string>
+    <string name="hint_why_hidden_triple">%1$s fit only into three cells here. So there is no room for other numbers in them.</string>
+    <string name="hint_why_hidden_quad">%1$s fit only into four cells here. So there is no room for other numbers in them.</string>
+    <string name="hint_why_x_wing">In two lines, the %1$s fits only where the same two lines cross them. So those two lose the %1$s everywhere else.</string>
+    <string name="hint_why_swordfish">In three lines, the %1$s fits only where the same three lines cross them. So those three lose the %1$s everywhere else.</string>
+    <string name="hint_why_jellyfish">In four lines, the %1$s fits only where the same four lines cross them. So those four lose the %1$s everywhere else.</string>
+    <string name="hint_why_finned_fish">Either an outlined %1$s is right, or the filled ones form a fish like the X-Wing. In both cases, every crossed-out %1$s goes.</string>
+    <string name="hint_why_skyscraper">The outlined %1$ss share a line, so only one of them can be right. If an outlined %1$s is wrong, the filled %1$s in its row or column is right. So at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
+    <string name="hint_why_kite">The outlined %1$ss share a block, so only one of them can be right. If an outlined %1$s is wrong, the filled %1$s in its row or column is right. So at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
+    <string name="hint_why_empty_rectangle">One of the two outlined %1$ss is right. Either it sees the crossed-out %1$s, or it pushes the filled %1$s onto the line of the crossed-out one. So that one goes.</string>
+    <string name="hint_why_xy_wing">The filled cell has two numbers. Either one turns an outlined cell into the %1$s. What sees both outlined cells loses the %1$s.</string>
+    <string name="hint_why_xyz_wing">Whatever the filled cell takes, the %1$s ends up in it or in an outlined cell. What sees all three loses the %1$s.</string>
+    <string name="hint_why_w_wing">One of the outlined %2$ss is right, and each sees a different filled cell. So one of the filled cells cannot be the %2$s and becomes the %1$s. What sees both filled cells loses the %1$s.</string>
+    <string name="hint_why_coloring">Either all filled %1$ss are right, or all outlined ones. Every crossed-out %1$s sees both groups, so it goes.</string>
+    <string name="hint_why_coloring_clash">Either all filled %1$ss are right, or all outlined ones. Two crossed-out ones see each other, so their whole group is wrong.</string>
+    <string name="hint_why_remote_pairs">All marked cells hold only %1$s. The filled cells get one number, the outlined ones the other. What sees both kinds loses both numbers.</string>
+    <string name="hint_why_xy_chain">The marked cells form a chain, filled and outlined in turn. If one end is not the %1$s, the other end is. What sees both ends loses the %1$s.</string>
+    <string name="hint_why_unique_rectangle">With only %1$s in all four cells, this Sudoku has two solutions. It has just one, so the crossed-out notes go.</string>
+    <string name="hint_why_rectangle">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so an outlined note is right. Every crossed-out note rules that out, so it goes.</string>
+    <string name="hint_why_rectangle_set">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so one of these cells takes an outlined number. With the other outlined cells it uses up all outlined numbers, so the crossed-out ones go.</string>
+    <string name="hint_why_bug">All other free cells have exactly two notes. Without the marked %1$s, this Sudoku has two solutions. It has just one, so the %1$s stays.</string>
+    <string name="strategy_unique_rectangle_english" translatable="false">Unique Rectangle</string>
+    <string name="strategy_unique_rectangle">@string/strategy_unique_rectangle_english</string>
+    <string name="strategy_naked_quad_english" translatable="false">Naked Quad</string>
+    <string name="strategy_naked_quad">@string/strategy_naked_quad_english</string>
+    <string name="strategy_hidden_quad_english" translatable="false">Hidden Quad</string>
+    <string name="strategy_hidden_quad">@string/strategy_hidden_quad_english</string>
+    <string name="strategy_hidden_rectangle_english" translatable="false">Hidden Rectangle</string>
+    <string name="strategy_hidden_rectangle">@string/strategy_hidden_rectangle_english</string>
+    <string name="strategy_bug_english" translatable="false">BUG+1</string>
+    <string name="strategy_bug">@string/strategy_bug_english</string>
+    <string name="strategy_jellyfish_english" translatable="false">Jellyfish</string>
+    <string name="strategy_jellyfish">@string/strategy_jellyfish_english</string>
+    <string name="strategy_finned_fish_english" translatable="false">Finned Fish</string>
+    <string name="strategy_finned_fish">@string/strategy_finned_fish_english</string>
     <string name="board_description">Sudoku board, %1$d by %1$d</string>
     <string name="cell_description">Row %1$d, column %2$d, %3$s</string>
     <string name="day_solved">%1$s, solved</string>

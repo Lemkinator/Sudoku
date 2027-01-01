@@ -27,6 +27,7 @@ import de.lemke.sudoku.data.SudokuShareFiles
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.data.database.FakeSudokusRepository
 import de.lemke.sudoku.domain.CalculatePlayGamesSyncUseCase
+import de.lemke.sudoku.domain.FindHintUseCase
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GenerateDailySudokuUseCase
 import de.lemke.sudoku.domain.GenerateFieldsUseCase
@@ -174,6 +175,7 @@ class SudokuViewModelTest : ShouldSpec(
                 userSettings,
                 GameTime(clock, clock, timeSource),
                 FakeDailyNotifications(),
+                FindHintUseCase(dispatcher),
             )
         }
 
@@ -756,17 +758,20 @@ class SudokuViewModelTest : ShouldSpec(
             repository.saves.shouldBeEmpty()
         }
 
-        should("onFillNotes of a paused, lost or missing sudoku does nothing") {
+        should("onFillNotes of a paused, lost, won or missing sudoku does nothing") {
             val sudoku = miniSudoku()
             val paused = playing(sudoku)
             val lost = playing(miniSudoku().withErrors(3)).also { it.onResumed() }
+            val won = playing(testSudoku(completed = true)).also { it.onResumed() }
 
             paused.onFillNotes() shouldBe 0
             lost.onFillNotes() shouldBe 0
+            won.onFillNotes() shouldBe 0
             viewModel().onFillNotes() shouldBe 0
 
             paused.playingGame().sudoku shouldBe sudoku
             lost.playingGame().phase shouldBe Phase.Lost
+            won.playingGame().phase shouldBe Phase.Won
             repository.saves.shouldBeEmpty()
         }
 

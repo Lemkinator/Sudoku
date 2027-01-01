@@ -19,21 +19,24 @@ package de.lemke.sudoku.domain.model
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import de.lemke.sudoku.R
+import de.lemke.sudoku.engine.Rules
 
 enum class SudokuSize(
     val value: Int,
     val boxRows: Int,
     val boxColumns: Int,
-    val hintLimit: Int,
     val levelErrorLimit: Int,
     @param:StringRes private val labelRes: Int,
 ) {
-    FOUR(value = 4, boxRows = 2, boxColumns = 2, hintLimit = 1, levelErrorLimit = 3, labelRes = R.string.size4),
-    NINE(value = 9, boxRows = 3, boxColumns = 3, hintLimit = 3, levelErrorLimit = 3, labelRes = R.string.size9),
-    SIXTEEN(value = 16, boxRows = 4, boxColumns = 4, hintLimit = 8, levelErrorLimit = 5, labelRes = R.string.size16),
+    FOUR(value = 4, boxRows = 2, boxColumns = 2, levelErrorLimit = 3, labelRes = R.string.size4),
+    NINE(value = 9, boxRows = 3, boxColumns = 3, levelErrorLimit = 3, labelRes = R.string.size9),
+    SIXTEEN(value = 16, boxRows = 4, boxColumns = 4, levelErrorLimit = 5, labelRes = R.string.size16),
     ;
 
     val cellCount: Int get() = value * value
+
+    /** The board shape for the engine. */
+    val rules: Rules by lazy { Rules.boxes(boxRows, boxColumns) }
 
     fun getLocalString(resources: Resources): String = resources.getString(labelRes)
 

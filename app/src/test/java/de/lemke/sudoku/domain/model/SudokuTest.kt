@@ -17,6 +17,7 @@
 package de.lemke.sudoku.domain.model
 
 import de.lemke.sudoku.miniSudoku
+import de.lemke.sudoku.ui.board.POINTING
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -126,14 +127,6 @@ class SudokuTest : ShouldSpec(
         }
 
         context("info") {
-            should("take the hint limit from the board's sudoku size") {
-                val hintLimitBySize = mapOf(SudokuSize.FOUR to 1, SudokuSize.NINE to 3, SudokuSize.SIXTEEN to 8)
-
-                hintLimitBySize.forEach { (size, hintLimit) ->
-                    Sudoku(gameInfo(size = size), cellsOf(size)).info.availableHints shouldBe hintLimit
-                }
-            }
-
             should("generate unique ids") {
                 (SudokuId.generate() == SudokuId.generate()) shouldBe false
             }
@@ -146,12 +139,8 @@ class SudokuTest : ShouldSpec(
                 gameInfo().copy(seconds = 125).timeString shouldBe "02:05"
             }
 
-            should("offer a hint in a normal sudoku below the hint limit") {
-                gameInfo(hintsUsed = 0).isHintAvailable shouldBe true
-            }
-
-            should("offer no hint once the hint limit is used") {
-                gameInfo(hintsUsed = 1).isHintAvailable shouldBe false
+            should("offer a hint in a normal sudoku, however many were used") {
+                gameInfo(hintsUsed = 99).isHintAvailable shouldBe true
             }
 
             should("offer no hint in a daily or level sudoku") {
@@ -432,6 +421,49 @@ class SudokuTest : ShouldSpec(
             }
         }
 
+        context("withHintOpened") {
+            should("count one hint and change nothing else") {
+                val sudoku = miniSudoku()
+
+                sudoku.withHintOpened() shouldBe sudoku.copy(info = sudoku.info.copy(hintsUsed = 1))
+            }
+        }
+
+        context("withNotesRuledOut") {
+            val sudoku = Sudoku(gameInfo(size = SudokuSize.NINE), POINTING.board)
+
+            should("write the notes that the step leaves and count them") {
+                val changed = sudoku.withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.board[53].notes shouldBe NoteMask.of(2, 3, 6)
+                changed.info shouldBe sudoku.info.copy(notesMade = 4)
+            }
+
+            should("leave the other cells as they are") {
+                val changed = sudoku.withNotesRuledOut(POINTING.step).board
+
+                changed.cells.indices.filter { changed[it] != sudoku.board[it] } shouldBe listOf(35, 53)
+            }
+
+            should("only take a note away from a cell with other notes") {
+                val noted = sudoku.played(BoardMove.ToggleNote(35, 3), BoardMove.ToggleNote(35, 8), BoardMove.ToggleNote(53, 3))
+
+                val changed = noted.withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.board[53].notes shouldBe NoteMask.of(3)
+                changed.info.notesMade shouldBe 3
+            }
+
+            should("write the right notes into a cell that would end without any") {
+                val changed = sudoku.played(BoardMove.ToggleNote(35, 8)).withNotesRuledOut(POINTING.step)
+
+                changed.board[35].notes shouldBe NoteMask.of(3)
+                changed.info.notesMade shouldBe 5
+            }
+        }
+
         context("checklist") {
             should("keep the checklist with number 3 after entering 1, 2 and 3") {
                 val entered = fourByFour().played(BoardMove.Enter(0, 1), BoardMove.Enter(1, 2), BoardMove.Enter(2, 3))
@@ -520,19 +552,15 @@ class SudokuTest : ShouldSpec(
                 fourByFour(hints = setOf(0), values = mapOf(0 to 1)).play(BoardMove.RevealHint(0)) shouldBe null
             }
 
-            should("reject a hint when no hint is available") {
-                fourByFour(info = gameInfo(hintsUsed = 1)).play(BoardMove.RevealHint(0)) shouldBe null
-            }
-
-            should("reveal the solution, count the hint and clear a matching peer note") {
+            should("reveal the solution, clear a matching peer note and leave the count to the opened hint") {
                 val moved = fourByFour(notes = mapOf(1 to NoteMask.of(1))).play(BoardMove.RevealHint(0)).shouldNotBeNull().sudoku
 
-                moved.info.hintsUsed shouldBe 1
+                moved.info.hintsUsed shouldBe 0
                 moved.board[0] shouldBe Cell(solution = 1, value = 1, origin = CellOrigin.HINT)
                 moved.board[1].notes shouldBe NoteMask.EMPTY
             }
 
-            should("count a hint that reveals a cell with a wrong digit as no error") {
+            should("count no error when a hint replaces a wrong digit") {
                 val moved = fourByFour(values = mapOf(0 to 3)).play(BoardMove.RevealHint(0)).shouldNotBeNull().sudoku
 
                 moved.info.errorsMade shouldBe 0
@@ -546,13 +574,6 @@ class SudokuTest : ShouldSpec(
                     .play(BoardMove.RevealHint(5))
                     .shouldNotBeNull()
                     .sudoku.completed shouldBe true
-            }
-
-            should("offer no second hint after using the only hint of a 4x4 sudoku") {
-                val moved = fourByFour().play(BoardMove.RevealHint(0)).shouldNotBeNull().sudoku
-
-                moved.info.isHintAvailable shouldBe false
-                moved.play(BoardMove.RevealHint(2)) shouldBe null
             }
         }
     },

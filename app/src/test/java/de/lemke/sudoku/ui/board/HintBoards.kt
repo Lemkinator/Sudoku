@@ -18,7 +18,9 @@ package de.lemke.sudoku.ui.board
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.Cell
+import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.NoteMask
+import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.engine.Candidate
 import de.lemke.sudoku.engine.HintStep
@@ -26,6 +28,7 @@ import de.lemke.sudoku.engine.Rules
 import de.lemke.sudoku.engine.Solutions
 import de.lemke.sudoku.engine.SudokuEngine
 import de.lemke.sudoku.engine.Technique
+import de.lemke.sudoku.testSudoku
 import io.kotest.matchers.types.shouldBeInstanceOf
 
 private const val DIGITS = "123456789ABCDEFG"
@@ -134,4 +137,41 @@ internal val WIDE_KITE_16 =
                 "....1.B.5..7C.8..A..E..5.6...947.....72683.9A.5.G7B5........36E." +
                 "9BE.4....8.52...5.....7E2.9....62C..9.5....BD..F7.G.62D8.......5" +
                 ".6.E......5C.G..35FB.94..7..6......4.6.2..D.5..E.....5E71...F.D.",
+    )
+
+/** An imported game can have several solutions. It stores one of them. */
+private fun imported(
+    givens: String,
+    digits: String,
+    solution: String,
+    notes: Map<Int, NoteMask>,
+): Sudoku {
+    val cells =
+        solution.indices.map { index ->
+            Cell(
+                solution = solution[index].digitToInt(),
+                value = digits[index].digitToInt().takeIf { it != 0 },
+                origin = if (givens[index] == '0') CellOrigin.PLAYER else CellOrigin.GIVEN,
+                notes = notes[index] ?: NoteMask.EMPTY,
+            )
+        }
+    return testSudoku(size = SudokuSize.NINE).copy(board = Board(SudokuSize.NINE, cells))
+}
+
+/** Only strategies that assume a single solution go on here. */
+internal val TWO_SOLUTIONS =
+    imported(
+        givens = "030019002009480100107000000681000005300508007004000000406000050000004021010200000",
+        digits = "030719642269485173147326598681947235392568417004132986426871359003604821010203764",
+        solution = "835719642269485173147326598681947235392568417754132986426871359573694821918253764",
+        notes = mapOf(63 to NoteMask.of(5, 7, 9)),
+    )
+
+/** The easiest step is a unique rectangle. It fits the stored solution, but not each of the others. */
+internal val SEVERAL_SOLUTIONS =
+    imported(
+        givens = "002801900090600000704000001000010340006000000200000009800050000513029004000000007",
+        digits = "002841970090600400704000001900010340006000000200000009807050090513729004009000007",
+        solution = "652841973391672485784935621975218346136497258248563719867354192513729864429186537",
+        notes = mapOf(60 to NoteMask.of(1, 2), 62 to NoteMask.of(2, 3), 78 to NoteMask.of(1, 2, 5), 79 to NoteMask.of(1, 2, 3, 5)),
     )

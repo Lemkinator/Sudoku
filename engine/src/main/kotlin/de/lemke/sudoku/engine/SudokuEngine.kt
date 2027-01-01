@@ -89,8 +89,9 @@ class SudokuEngine internal constructor(
     /**
      * The next step for the player of [board], null if it is complete or if its puzzle needs more than the techniques here. A digit
      * comes before a removal, and an easy technique before a hard one. A removal that the notes of the player already show is done and
-     * does not come again. Among the steps of one technique the first is one that changes the cell [near]. [checkCancelled] runs before
-     * every search for steps; what it throws leaves this call.
+     * does not come again. A technique that assumes a single solution is left out if the givens have several. Among the steps of one
+     * technique the first is one that changes the cell [near]. [checkCancelled] runs before every search for steps and while the
+     * solutions are counted; what it throws leaves this call.
      */
     fun hint(
         rules: Rules,
@@ -101,7 +102,9 @@ class SudokuEngine internal constructor(
         requireBoard(rules, board.givens)
         requireBoard(rules, board.digits)
         require(board.notes.size == rules.cellCount) { "There are notes for ${board.notes.size} cells, the board has ${rules.cellCount}" }
-        return HintSearch(rules, board, near, checkCancelled).next()
+        return HintSearch(rules, board, near, checkCancelled) {
+            solve(rules, board.givens, checkCancelled) is Solutions.Unique
+        }.next()
     }
 
     /**

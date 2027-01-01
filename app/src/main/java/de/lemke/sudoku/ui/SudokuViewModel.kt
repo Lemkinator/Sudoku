@@ -23,13 +23,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.lemke.commonutils.coroutines.runCatchingContained
 import de.lemke.sudoku.data.DailyNotifications
 import de.lemke.sudoku.data.UserSettings
+import de.lemke.sudoku.domain.FindHintUseCase
 import de.lemke.sudoku.domain.GameTime
 import de.lemke.sudoku.domain.GetSudokuUseCase
+import de.lemke.sudoku.domain.Hint
 import de.lemke.sudoku.domain.InitDailySudokusUseCase
 import de.lemke.sudoku.domain.QueueSudokuSaveUseCase
 import de.lemke.sudoku.domain.ShareSudokuUseCase
 import de.lemke.sudoku.domain.WinAftermath
+import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.BoardMove
+import de.lemke.sudoku.domain.model.Cell
 import de.lemke.sudoku.domain.model.FollowUp
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Highlighting
@@ -40,6 +44,7 @@ import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_OPENS_TODAYS_DAILY
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.game.BoardInput
+import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
@@ -182,6 +187,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     private val userSettings: UserSettings,
     private val gameTime: GameTime,
     private val dailyNotifications: DailyNotifications,
+    private val findHint: FindHintUseCase,
 ) : ViewModel() {
     val game: StateFlow<SudokuGame>
         field = MutableStateFlow<SudokuGame>(SudokuGame.Loading)
@@ -199,8 +205,23 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     val input: StateFlow<BoardInput>
         field = savedStateHandle.getMutableStateFlow(KEY_INPUT, BoardInput())
 
+    /** The open hint. While it is open, the board and the controls take no input. */
+    val hint: StateFlow<HintPanel?>
+        field = MutableStateFlow<HintPanel?>(null)
+
     private val runningGame: SudokuGame.Playing?
         get() = (game.value as? SudokuGame.Playing)?.takeIf { it.running && it.phase == Phase.Playing }
+
+    private val playableGame: SudokuGame.Playing? get() = runningGame?.takeIf { hint.value == null }
+
+    private val selectedCell: Int? get() = (input.value.selection as? Selection.Cell)?.index
+
+    private var hintSearch: Job? = null
+
+    private var isStrategyOpen = false
+
+    /** The board that the last counted hint left. A hint on the same board is the same one and costs nothing. */
+    private var paidBoard: Board? = null
 
     private var wrapUp: Job? = null
     private var ticker: Job? = null
@@ -225,6 +246,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         val playing = game.value as? SudokuGame.Playing
         if (playing == null || !playing.canRestart || completion.value != SudokuCompletion.Idle) return
         val sudoku = playing.sudoku
+        forgetHint()
         game.value = SudokuGame.Restarting
         updateTicker()
         viewModelScope.launch {
@@ -238,6 +260,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     fun onFollowUp(followUp: FollowUp) {
         val completed = (game.value as? SudokuGame.Playing ?: return).sudoku.takeIf { it.completed } ?: return
+        forgetHint()
         game.value = SudokuGame.Generating
         updateTicker()
         viewModelScope.launch {
@@ -278,20 +301,42 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
         updateTicker()
     }
 
+    /** Leaving for the page of a strategy pauses the game. A dropped start is no way back to a hint. */
+    fun onStrategyOpened(started: Boolean) {
+        isStrategyOpen = started
+    }
+
+    /** Goes on with the game and its open hint after the page of a strategy; returns false if none was open. */
+    fun onStrategyClosed(): Boolean {
+        if (!isStrategyOpen) return false
+        isStrategyOpen = false
+        onResumed()
+        return true
+    }
+
     fun onPaused() {
         updatePlaying { it.copy(running = false) }
         updateTicker()
-        (game.value as? SudokuGame.Playing)?.takeIf { it.phase == Phase.Playing }?.let { queueSudokuSave.launch(it.sudoku) }
+        saveUnfinished()
     }
 
     /** Applies [move] to a running sudoku and queues one save; returns the sudoku after the move, or null when it was refused. */
     fun onMove(move: BoardMove): Sudoku? {
-        val playing = runningGame ?: return null
+        val playing = playableGame ?: return null
+        return play(playing, move)
+    }
+
+    private fun play(
+        playing: SudokuGame.Playing,
+        move: BoardMove,
+    ): Sudoku? {
         val played = playing.sudoku.play(move)
         if (played != null) {
             game.value = playingOf(played.sudoku, playing.kind, expired = false).copy(running = true, lastMove = played.result)
+            hintSearch?.cancel()
             updateTicker()
             if (played.sudoku.completed) {
+                hint.value = null
                 dismissReminderOfTodaysDaily(playing.kind)
                 wrapUp(played.sudoku)
             } else {
@@ -303,8 +348,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     /** Fills the notes of a running sudoku and queues one save; returns the number of cells that got notes. */
     fun onFillNotes(): Int {
-        val sudoku = runningGame?.sudoku
+        val sudoku = playableGame?.sudoku
         val filled = sudoku?.withNotesFilled() ?: return 0
+        hintSearch?.cancel()
         updatePlaying { it.copy(sudoku = filled) }
         queueSudokuSave.launch(filled)
         return sudoku.board.cellsWithoutNotes.size
@@ -315,7 +361,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     }
 
     fun onTap(tap: InputTap) {
-        val playing = runningGame ?: return
+        val playing = playableGame ?: return
         val step = reduceInput(input.value, tap, playing.sudoku)
         input.value = step.input
         markHighlightingUsed(playing.sudoku, step.input)
@@ -323,7 +369,114 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     }
 
     fun onNotesToggled() {
-        input.update { it.copy(notesMode = !it.notesMode) }
+        if (hint.value == null) input.update { it.copy(notesMode = !it.notesMode) }
+    }
+
+    /** Looks for the easiest next step, near the selected cell. A change of the board drops the search. */
+    fun onHint() {
+        val playing = playableGame ?: return
+        if (hintSearch?.isActive != true) searchHint(playing.sudoku)
+    }
+
+    fun onHintExplained(look: HintPanel.Look) = goOn(look, HintPanel.Why(look.step))
+
+    fun onHintBack(why: HintPanel.Why) = goOn(why, HintPanel.Look(why.step))
+
+    /** Fills in the number of the step, or takes its notes away. */
+    fun onHintCarriedOut(why: HintPanel.Why) {
+        val place = why.step.places
+        if (place == null) ruleOut(why) else fillIn(why) { place.cell }
+    }
+
+    /** Fills in a cell without a reason: the selected one, or the one with the fewest possible digits. */
+    fun onHintFilledIn() = fillIn(HintPanel.Unexplained) { it.board.cellToFillIn(selectedCell) }
+
+    fun onNextHint(done: HintPanel.NotesDone) {
+        val playing = runningGame ?: return
+        if (hint.compareAndSet(done, done.copy(searching = true))) searchHint(playing.sudoku)
+    }
+
+    fun onWrongNumberDeleted(wrong: HintPanel.WrongNumber) {
+        val playing = runningGame ?: return
+        if (hint.value != wrong) return
+        play(playing, BoardMove.Erase(wrong.cell))
+        hint.value = null
+    }
+
+    fun onHintClosed() {
+        if (runningGame == null) return
+        hintSearch?.cancel()
+        hint.value = null
+    }
+
+    private fun goOn(
+        from: HintPanel,
+        to: HintPanel,
+    ) {
+        if (runningGame != null) hint.compareAndSet(from, to)
+    }
+
+    private fun searchHint(sudoku: Sudoku) {
+        hintSearch =
+            viewModelScope.launch {
+                when (val found = findHint(sudoku, selectedCell)) {
+                    is Hint.WrongNumber -> hint.value = HintPanel.WrongNumber(found.cell)
+                    is Hint.Explained -> openPaid(HintPanel.Look(found.step), sudoku.board)
+                    Hint.Unexplained -> openPaid(HintPanel.Unexplained, sudoku.board)
+                    null -> Unit
+                }
+            }
+    }
+
+    private fun openPaid(
+        panel: HintPanel,
+        board: Board,
+    ) {
+        hint.value = panel
+        if (board == paidBoard) return
+        paidBoard = board
+        updatePlaying { it.copy(sudoku = it.sudoku.withHintOpened()) }
+        saveUnfinished()
+    }
+
+    private fun ruleOut(why: HintPanel.Why) {
+        val playing = runningGame ?: return
+        if (!hint.compareAndSet(why, HintPanel.NotesDone(why.step, searching = false))) return
+        val changed = playing.sudoku.withNotesRuledOut(why.step)
+        paidBoard = changed.board
+        updatePlaying { it.copy(sudoku = changed) }
+        queueSudokuSave.launch(changed)
+    }
+
+    private fun fillIn(
+        panel: HintPanel,
+        cellOf: (Sudoku) -> Int,
+    ) {
+        val playing = runningGame ?: return
+        if (hint.value != panel) return
+        val board = playing.sudoku.board
+        val cell = cellOf(playing.sudoku)
+        val digit = board[cell].solution
+        hint.value = HintPanel.NumberDone(cell, digit)
+        play(playing, BoardMove.RevealHint(cell))
+        val completedDigits = board.with(cell, Cell(digit, value = digit)).completedDigits
+        input.update { if (it.selection.isSettled(cell, completedDigits)) it.copy(selection = null) else it }
+    }
+
+    /** Whether nothing more can be entered, because the [filled] cell or a complete digit is selected. */
+    private fun Selection?.isSettled(
+        filled: Int,
+        completedDigits: Set<Int>,
+    ): Boolean = this == Selection.Cell(filled) || completedDigits.any { this == Selection.Digit(it) }
+
+    private fun forgetHint() {
+        hintSearch?.cancel()
+        hint.value = null
+        paidBoard = null
+    }
+
+    private fun saveUnfinished() {
+        (game.value as? SudokuGame.Playing)?.takeIf { it.phase == Phase.Playing }?.let { queueSudokuSave.launch(it.sudoku) }
     }
 
     /** The saved id, or today's daily sudoku for a start that asks for it, whose id is saved from then on. */

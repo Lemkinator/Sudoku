@@ -27,8 +27,6 @@ sealed interface Selection : Serializable {
     data class Digit(val digit: Int) : Selection
 
     data object Delete : Selection
-
-    data object Hint : Selection
 }
 
 data class BoardInput(
@@ -46,8 +44,6 @@ sealed interface InputTap {
     data class Digit(val digit: Int) : InputTap
 
     data object Delete : InputTap
-
-    data object Hint : InputTap
 
     data object Clear : InputTap
 }
@@ -67,7 +63,6 @@ fun reduceInput(
         is Selection.Cell -> fromCell(input, selection, tap)
         is Selection.Digit -> fromDigit(input, selection, tap, sudoku)
         Selection.Delete -> fromDelete(input, tap)
-        Selection.Hint -> fromHint(input, tap, sudoku)
     }
 
 private fun InputTap.asSelection(): Selection? =
@@ -75,7 +70,6 @@ private fun InputTap.asSelection(): Selection? =
         is InputTap.Cell -> Selection.Cell(index)
         is InputTap.Digit -> Selection.Digit(digit)
         InputTap.Delete -> Selection.Delete
-        InputTap.Hint -> Selection.Hint
         InputTap.Clear -> null
     }
 
@@ -90,8 +84,7 @@ private fun fromCell(
         tap == InputTap.Clear || tap.sameAs(cell) -> InputStep(input.copy(selection = null), move = null)
         tap is InputTap.Cell -> InputStep(input.copy(selection = Selection.Cell(tap.index)), move = null)
         tap is InputTap.Digit -> InputStep(input.copy(selection = null), input.enter(cell.index, tap.digit))
-        tap == InputTap.Delete -> InputStep(input.copy(selection = null), input.erase(cell.index))
-        else -> InputStep(input.copy(selection = null), BoardMove.RevealHint(cell.index))
+        else -> InputStep(input.copy(selection = null), input.erase(cell.index))
     }
 
 private fun fromDigit(
@@ -128,31 +121,6 @@ private fun fromDelete(
         tap == InputTap.Clear || tap == InputTap.Delete -> InputStep(input.copy(selection = null), move = null)
         tap is InputTap.Cell -> InputStep(input, input.erase(tap.index))
         else -> InputStep(input.copy(selection = tap.asSelection()), move = null)
-    }
-
-private fun fromHint(
-    input: BoardInput,
-    tap: InputTap,
-    sudoku: Sudoku,
-): InputStep =
-    when {
-        tap == InputTap.Clear || tap == InputTap.Hint -> {
-            InputStep(input.copy(selection = null), move = null)
-        }
-
-        tap is InputTap.Cell -> {
-            val move = BoardMove.RevealHint(tap.index)
-            val hintLeft =
-                when (val result = sudoku.play(move)) {
-                    null -> sudoku.info.isHintAvailable
-                    else -> result.sudoku.info.isHintAvailable
-                }
-            InputStep(input.copy(selection = Selection.Hint.takeIf { hintLeft }), move)
-        }
-
-        else -> {
-            InputStep(input.copy(selection = tap.asSelection()), move = null)
-        }
     }
 
 private fun BoardInput.enter(

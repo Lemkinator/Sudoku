@@ -28,11 +28,13 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.SaveSudokuUseCase
+import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.StackedIconButton
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -123,6 +125,18 @@ class SudokuActivityFillNotesTest {
         }
 
     @Test
+    fun `a selection keeps the message`() =
+        launch { activity ->
+            activity.tapFillNotes()
+            idleMainLooper()
+
+            activity.viewModel.onTap(InputTap.Cell(7))
+            idleMainLooper()
+
+            activity.fillNotesState() shouldBe "Notes written in 8 cells"
+        }
+
+    @Test
     fun `an emptied cell enables the button again and ends the message`() =
         launch { activity ->
             activity.tapFillNotes()
@@ -133,6 +147,20 @@ class SudokuActivityFillNotesTest {
 
             activity.binding.fillNotesButton.isEnabled
                 .shouldBeTrue()
+            activity.fillNotesState().shouldBeNull()
+        }
+
+    @Test
+    fun `the next number ends the message although no cell lacks notes`() =
+        launch { activity ->
+            activity.tapFillNotes()
+            idleMainLooper()
+
+            activity.viewModel.onMove(BoardMove.Enter(7, 4))
+            idleMainLooper()
+
+            activity.binding.fillNotesButton.isEnabled
+                .shouldBeFalse()
             activity.fillNotesState().shouldBeNull()
         }
 

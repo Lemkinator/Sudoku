@@ -19,7 +19,6 @@ package de.lemke.sudoku.ui
 import android.content.Intent
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -29,7 +28,6 @@ import de.lemke.commonutils.bypassOobe
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.domain.SaveSudokuUseCase
-import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.Difficulty
 import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.Sudoku
@@ -101,14 +99,12 @@ class SudokuActivitySelectionTest {
         }
 
     @Test
-    fun `tapping a number, the delete and the hint button selects each control`() =
+    fun `tapping a number and the delete button selects each control`() =
         launch { activity ->
             activity.tapDigit(2)
             activity.selection shouldBe Selection.Digit(2)
             activity.tapDelete()
             activity.selection shouldBe Selection.Delete
-            activity.tapHint()
-            activity.selection shouldBe Selection.Hint
         }
 
     @Test
@@ -148,19 +144,6 @@ class SudokuActivitySelectionTest {
             activity.tapDigit(1)
 
             activity.binding.deleteButton.isSelected
-                .shouldBeFalse()
-        }
-
-    @Test
-    fun `the hint button stays selected until another control is selected`() =
-        launch { activity ->
-            activity.tapHint()
-            activity.binding.hintButton.isSelected
-                .shouldBeTrue()
-
-            activity.tapDigit(1)
-
-            activity.binding.hintButton.isSelected
                 .shouldBeFalse()
         }
 
@@ -259,20 +242,6 @@ class SudokuActivitySelectionTest {
             activity.selection.shouldBeNull()
         }
 
-    @Test
-    fun `the hint button while a cell is selected sets a hint and deselects once hints are exhausted`() =
-        launch { activity ->
-            activity.tapCell(4)
-            activity.tapHint()
-            activity.sudoku.board[4].origin shouldBe CellOrigin.HINT
-            activity.sudoku.board[4].value shouldBe 3
-            activity.sudoku.info.isHintAvailable
-                .shouldBeFalse()
-            activity.selection.shouldBeNull()
-            activity.binding.hintButton.isVisible
-                .shouldBeFalse()
-        }
-
     // endregion
 
     // region number selected
@@ -336,27 +305,6 @@ class SudokuActivitySelectionTest {
                 .shouldBeNull()
             activity.selection shouldBe Selection.Delete
         }
-
-    // endregion
-
-    // region hint selected
-
-    @Test
-    fun `setting a hint from the hint button keeps it selected while hints remain available`() {
-        runBlocking { saveSudoku(formulaicSudoku(size = SudokuSize.NINE, sudokuId = LARGE_SUDOKU_ID)) }
-        launch(LARGE_SUDOKU_ID) { activity ->
-            activity.tapHint()
-            activity.tapCell(1)
-            activity.sudoku.board[1].origin shouldBe CellOrigin.HINT
-            activity.sudoku.info.isHintAvailable
-                .shouldBeTrue()
-            activity.selection shouldBe Selection.Hint
-
-            activity.tapCell(2)
-            activity.sudoku.board[2].origin shouldBe CellOrigin.HINT
-            activity.selection shouldBe Selection.Hint
-        }
-    }
 
     // endregion
 
@@ -460,6 +408,5 @@ class SudokuActivitySelectionTest {
 
     companion object {
         private val SUDOKU_ID = SudokuId("selection-test-sudoku-id")
-        private val LARGE_SUDOKU_ID = SudokuId("selection-test-large-sudoku-id")
     }
 }
