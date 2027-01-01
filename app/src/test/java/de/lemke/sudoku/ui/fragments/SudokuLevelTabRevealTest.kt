@@ -19,12 +19,14 @@ package de.lemke.sudoku.ui.fragments
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
+import androidx.core.view.allViews
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ActivityScenario
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.tabs.TabLayout
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -253,6 +255,20 @@ class SudokuLevelTabRevealTest {
                 }
                 activity.levelTab(SudokuSize.NINE).sudokuListAdapter.itemCount shouldBe 1
                 activity.levelTab(SudokuSize.SIXTEEN).sudokuListAdapter.itemCount shouldBe 1
+            }
+        }
+    }
+
+    @Test
+    fun `each size tab is a single focus stop`() {
+        launchLevels { scenario ->
+            scenario.onActivity { activity ->
+                val tabs = activity.findViewById<TabLayout>(R.id.fragmentLevelSubTabs)
+
+                tabs.tabCount shouldBe SudokuSize.entries.size
+                (0 until tabs.tabCount).map { tabs.getTabAt(it)!!.view }.forEach { tab ->
+                    tab.allViews.filter { it.isFocusable }.toList() shouldBe listOf(tab)
+                }
             }
         }
     }

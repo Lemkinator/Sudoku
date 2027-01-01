@@ -531,6 +531,18 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `gives each tab a single focus stop`() {
+        val host = host()
+
+        listOf(ACTIVITY, TIMES, PLAY_TIMES, EFFORTS).forEach { card ->
+            val tabs = host.tabs(card)
+            (0 until tabs.tabCount).map { tabs.getTabAt(it)!!.view }.forEach { tab ->
+                tab.allViews.filter { it.isFocusable }.toList() shouldBe listOf(tab)
+            }
+        }
+    }
+
+    @Test
     fun `names the sizes on the times tabs in their order`() {
         val host = host()
         val tabs = host.tabs(TIMES)

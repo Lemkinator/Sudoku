@@ -71,6 +71,7 @@ import de.lemke.sudoku.domain.model.monthAndYear
 import de.lemke.sudoku.ui.statistics.chart.CalendarMonth
 import de.lemke.sudoku.ui.statistics.chart.RingSlice
 import de.lemke.sudoku.ui.statistics.chart.ShareFill
+import de.lemke.sudoku.ui.utils.takeFocusAsWhole
 import dev.oneuiproject.oneui.widget.RoundedTabLayout
 import java.time.format.TextStyle
 import java.util.Locale
@@ -106,12 +107,15 @@ private val View.inflater: LayoutInflater get() = LayoutInflater.from(context)
 
 private fun View.dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+private val TabLayout.tabViews: Sequence<ViewGroup> get() = (getChildAt(0) as ViewGroup).children.filterIsInstance<ViewGroup>()
+
 /** Shows [selected] as the tab of [values] in this order. */
 private fun <T> RoundedTabLayout.bindSwitch(
     values: List<T>,
     selected: T,
     onSelected: (T) -> Unit,
 ) {
+    tabViews.forEach(ViewGroup::takeFocusAsWhole)
     clearOnTabSelectedListeners()
     selectTab(getTabAt(values.indexOf(selected)))
     boldSelectedTab()
@@ -131,7 +135,7 @@ private fun <T> RoundedTabLayout.bindSwitch(
 
 /** The library makes a selected tab bold and never takes that back. */
 private fun TabLayout.boldSelectedTab() {
-    (getChildAt(0) as ViewGroup).children.forEachIndexed { index, tab ->
+    tabViews.forEachIndexed { index, tab ->
         val text = tab.findViewById<TextView>(android.R.id.text1)
         text.setTypeface(android.graphics.Typeface.create(text.typeface, if (index == selectedTabPosition) BOLD else NORMAL))
     }

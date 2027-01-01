@@ -27,6 +27,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.sudoku.databinding.ActivitySudokuLevelBinding
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.fragments.SudokuLevelTab
+import de.lemke.sudoku.ui.utils.takeFocusAsWhole
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
 import dev.oneuiproject.oneui.utils.TabPagerMediator
@@ -46,6 +47,7 @@ class SudokuLevelActivity : AbsFloatingScrollActivity() {
         val tabPagerMediator =
             TabPagerMediator(this, binding.fragmentLevelSubTabs, binding.viewPagerLevel) { tab, position ->
                 tab.text = SudokuSize.entries[position].getLocalString(resources)
+                tab.view.takeFocusAsWhole()
             }
         tabPagerMediator.synchronizeAppBar(binding.root, supportFragmentManager, viewModel.savedStateHandle)
         tabPagerMediator.registerOnPageChangeCallback(
