@@ -176,12 +176,12 @@
     <string name="hint_why_swordfish">In three lines, the %1$s fits only where the same three lines cross them. So those three lose the %1$s everywhere else.</string>
     <string name="hint_why_jellyfish">In four lines, the %1$s fits only where the same four lines cross them. So those four lose the %1$s everywhere else.</string>
     <string name="hint_why_finned_fish">Either an outlined %1$s is right, or the filled ones form a fish like the X-Wing. In both cases, every crossed-out %1$s goes.</string>
-    <string name="hint_why_skyscraper">The outlined %1$ss share a line, so only one of them can be right. Then at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
-    <string name="hint_why_kite">The outlined %1$ss share a block, so only one of them can be right. Then at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
+    <string name="hint_why_skyscraper">The outlined %1$ss share a line, so only one of them can be right. If an outlined %1$s is wrong, the filled %1$s in its row or column is right. So at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
+    <string name="hint_why_kite">The outlined %1$ss share a block, so only one of them can be right. If an outlined %1$s is wrong, the filled %1$s in its row or column is right. So at least one filled %1$s is right. What sees both filled ones loses the %1$s.</string>
     <string name="hint_why_empty_rectangle">One of the two outlined %1$ss is right. Either it sees the crossed-out %1$s, or it pushes the filled %1$s onto the line of the crossed-out one. So that one goes.</string>
     <string name="hint_why_xy_wing">The filled cell has two numbers. Either one turns an outlined cell into the %1$s. What sees both outlined cells loses the %1$s.</string>
     <string name="hint_why_xyz_wing">Whatever the filled cell takes, the %1$s ends up in it or in an outlined cell. What sees all three loses the %1$s.</string>
-    <string name="hint_why_w_wing">One of the outlined %2$ss is right. So one of the filled cells cannot be the %2$s and becomes the %1$s. What sees both filled cells loses the %1$s.</string>
+    <string name="hint_why_w_wing">One of the outlined %2$ss is right, and each sees a different filled cell. So one of the filled cells cannot be the %2$s and becomes the %1$s. What sees both filled cells loses the %1$s.</string>
     <string name="hint_why_coloring">Either all filled %1$ss are right, or all outlined ones. Every crossed-out %1$s sees both groups, so it goes.</string>
     <string name="hint_why_coloring_clash">Either all filled %1$ss are right, or all outlined ones. Two crossed-out ones see each other, so their whole group is wrong.</string>
     <string name="hint_why_remote_pairs">All marked cells hold only %1$s. The filled cells get one number, the outlined ones the other. What sees both kinds loses both numbers.</string>
