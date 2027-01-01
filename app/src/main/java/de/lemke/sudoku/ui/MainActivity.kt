@@ -20,10 +20,7 @@ import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK
 import android.content.Intent.FLAG_ACTIVITY_NEW_DOCUMENT
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.MenuItem
-import android.view.MotionEvent
-import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.activity.viewModels
@@ -91,7 +88,6 @@ import dev.oneuiproject.oneui.layout.ToolbarLayout
 import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.launch
-import dev.oneuiproject.oneui.design.R as designR
 
 @AndroidEntryPoint
 class MainActivity :
@@ -296,31 +292,16 @@ class MainActivity :
         }
         binding.bottomTab.addOnTabSelectedListener(
             object : OnTabSelectedListener {
-                override fun onTabSelected(tab: TabLayout.Tab) {
-                    if (tab.id == designR.id.bottom_tab_menu_show_grid_dialog) openMore(tab.view)
-                }
+                override fun onTabSelected(tab: TabLayout.Tab) { /* no-op */ }
 
                 override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
                 override fun onTabReselected(tab: TabLayout.Tab) {
-                    // BottomTabLayout builds its tabs anew for each menu change and selects the current one again.
+                    // TabLayout has selected its first tab already when the start page selects it.
                     if (tab.view.isLaidOut) onSecondTap()
                 }
             },
         )
-    }
-
-    /** Only a touch opens the entries behind More. A click, which TalkBack and a keyboard send, selects the tab instead. */
-    private fun openMore(more: View) {
-        binding.bottomTab.post {
-            binding.bottomTab.setSelectedItem(selectedTab.menuId)
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val touch = MotionEvent.obtain(now, now, action, 0f, 0f, 0)
-                more.dispatchTouchEvent(touch)
-                touch.recycle()
-            }
-        }
     }
 
     private fun onSecondTap() {

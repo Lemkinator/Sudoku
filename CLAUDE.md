@@ -119,7 +119,6 @@ its row, and else returns the hardest one with the level it really has. A stored
 
 **Main screen:** `MainActivity` shows one page (`MainTab`: home, history, statistics) and hides the other fragments. A phone has the floating
 `BottomTabLayout` with the other entries behind More; a tablet (`setupAdaptiveNavigation`) has pages and entries in the drawer and no tab bar.
-More answers only a touch in the library, so `openMore` turns a TalkBack or keyboard click into one.
 A hidden page stays resumed, so the pages do not bind the floating bars themselves: the activity binds the `ScrollingTab.scrollingView` of the
 page that shows.
 
