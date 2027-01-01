@@ -18,8 +18,6 @@ package de.lemke.sudoku.ui.statistics
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Typeface.BOLD
-import android.graphics.Typeface.NORMAL
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -118,27 +116,15 @@ private fun <T> RoundedTabLayout.bindSwitch(
     tabViews.forEach(ViewGroup::takeFocusAsWhole)
     clearOnTabSelectedListeners()
     selectTab(getTabAt(values.indexOf(selected)))
-    boldSelectedTab()
     addOnTabSelectedListener(
         object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(tab: TabLayout.Tab) {
-                boldSelectedTab()
-                onSelected(values[tab.position])
-            }
+            override fun onTabSelected(tab: TabLayout.Tab) = onSelected(values[tab.position])
 
             override fun onTabUnselected(tab: TabLayout.Tab) { /* no-op */ }
 
             override fun onTabReselected(tab: TabLayout.Tab) { /* no-op */ }
         },
     )
-}
-
-/** The library makes a selected tab bold and never takes that back. */
-private fun TabLayout.boldSelectedTab() {
-    tabViews.forEachIndexed { index, tab ->
-        val text = tab.findViewById<TextView>(android.R.id.text1)
-        text.setTypeface(android.graphics.Typeface.create(text.typeface, if (index == selectedTabPosition) BOLD else NORMAL))
-    }
 }
 
 private fun ImageButton.bindArrow(

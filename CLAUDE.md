@@ -35,6 +35,10 @@ With `PRECOMMIT_GRADLE` set to the build-queue wrapper, exit 75 (wait limit ran 
 and the hook exits with that same code: 75 prints a retry message, 76 prints that the queue reported an error and that the
 `[build-queue]` line above names the cause. Any other failure exits 1 with a `./gradlew spotlessApply` reminder.
 
+## README
+
+If a change makes a statement in `README.md` wrong or adds a main feature, update the README in the same branch.
+
 ## Release Notes
 
 `release-notes/<versionName>/whatsnew-<language>` (`en-US`, `de-DE`, `es-ES`; UTF-8, up to 500 characters) is the Play "What's new"
@@ -119,7 +123,6 @@ its row, and else returns the hardest one with the level it really has. A stored
 
 **Main screen:** `MainActivity` shows one page (`MainTab`: home, history, statistics) and hides the other fragments. A phone has the floating
 `BottomTabLayout` with the other entries behind More; a tablet (`setupAdaptiveNavigation`) has pages and entries in the drawer and no tab bar.
-More answers only a touch in the library, so `openMore` turns a TalkBack or keyboard click into one.
 A hidden page stays resumed, so the pages do not bind the floating bars themselves: the activity binds the `ScrollingTab.scrollingView` of the
 page that shows.
 

@@ -18,8 +18,10 @@ package de.lemke.sudoku.ui
 
 import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.TextView
 import androidx.appcompat.view.menu.SeslMenuItem
 import androidx.appcompat.widget.SeslSeekBar
@@ -27,6 +29,7 @@ import androidx.core.view.descendants
 import androidx.core.view.isVisible
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.gms.games.PlayGamesSdk
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
@@ -79,6 +82,9 @@ class MainActivityTabsTest {
     fun unmockUpdateCheck() {
         unmockkStatic(Context::onAppUpdateAvailable)
     }
+
+    @After
+    fun restoreTouchMode() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
 
     private fun launch(block: (ActivityScenario<MainActivity>) -> Unit) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -228,18 +234,31 @@ class MainActivityTabsTest {
             }
         }
 
-    @Test
-    fun `a click on More, as TalkBack and a keyboard send it, opens the same entries`() =
+    private fun shouldOpenTheEntries(openMore: (View) -> Unit) =
         launch { scenario ->
             scenario.onActivity { activity ->
                 activity.tap(MainTab.HISTORY)
 
-                activity.moreTab.view.performClick()
+                openMore(activity.moreTab.view)
                 idleMainLooper()
 
                 activity.shouldStay("History")
             }
         }
+
+    @Test
+    fun `a click of TalkBack on More opens the same entries`() =
+        shouldOpenTheEntries { it.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null) }
+
+    @Test
+    fun `the Enter key on More opens the same entries`() {
+        // The window takes over the touch mode as it opens.
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        shouldOpenTheEntries { more ->
+            more.requestFocus() shouldBe true
+            listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP).forEach { more.dispatchKeyEvent(KeyEvent(it, KeyEvent.KEYCODE_ENTER)) }
+        }
+    }
 
     @Test
     fun `an available update puts a dot on About and More and keeps the page`() {
