@@ -307,6 +307,7 @@
     <string name="strategies_start">Zum Einstieg</string>
     <string name="strategies_notes">Mit Notizen</string>
     <string name="strategies_patterns">Knifflige Muster</string>
+    <string name="strategies_links">Verbindungen und Ketten</string>
     <string name="strategy_look_for">Danach suchst du</string>
     <string name="strategy_tip">Tipp</string>
     <string name="strategy_back">Zurück</string>
@@ -455,6 +456,53 @@
     <string name="strategy_w_wing_result">Mindestens einer der Zwillinge bekommt also die 8. Das Feld mit der durchgestrichenen 8 sieht beide und verliert deshalb die 8.</string>
     <string name="strategy_w_wing_done">Fertig. Die sechste Zeile hat jetzt nur noch einen Platz für die 8.</string>
     <string name="strategy_w_wing_tip">Fang mit den Zwillingen an. Prüf dann ihre beiden Zahlen: Jede von ihnen kann die Verbindung sein.</string>
+
+    <string name="strategy_links">Starke und schwache Verbindungen</string>
+    <string name="strategy_links_summary">Nicht hier? Dann dort.</string>
+    <string name="strategy_links_look">Eine Zahl mit nur zwei Plätzen in einer Zeile, einer Spalte oder einem Block. Oder ein Feld mit nur zwei Notizen.</string>
+    <string name="strategy_links_strong">In dieser Spalte passt die 7 nur in zwei Felder. Nicht hier? Dann dort. Das ist eine starke Verbindung.</string>
+    <string name="strategy_links_weak">Diese Zeile hat drei Plätze für die 7. Stimmt einer, sind die anderen falsch. Ist aber einer falsch, weißt du noch nicht, welcher stimmt. Das ist eine schwache Verbindung.</string>
+    <string name="strategy_links_cell">Auch zwei Notizen allein in einem Feld sind eine starke Verbindung. Nicht die 5? Dann die 7.</string>
+    <string name="strategy_links_chain">Starke Verbindungen können eine Kette bilden. Hier wechseln sich gefüllte und umrandete Siebenen ab. Ist eine falsch, stimmt die nächste, und die übernächste ist wieder falsch.</string>
+    <string name="strategy_links_ends">Das sind die beiden Enden der Kette, eines gefüllt und eines umrandet. Also stimmt immer eines von beiden. Das ist das ganze Geheimnis der Ketten. Der Rest ist Suchen.</string>
+    <string name="strategy_links_tip">Stark: Ist sie nicht hier, ist sie dort. Schwach: Ist sie hier, ist sie nicht dort.</string>
+
+    <string name="strategy_remote_pairs">Entfernte Paare</string>
+    <string name="strategy_remote_pairs_summary">Eine Kette aus Feldern mit denselben zwei Notizen.</string>
+    <string name="strategy_remote_pairs_look">Mindestens vier Felder mit denselben zwei Notizen und sonst keinen. Jedes Feld sieht das nächste.</string>
+    <string name="strategy_remote_pairs_area">In diesem Block haben zwei Felder nur die Notizen 5 und 8. Hier beginnt eine Kette.</string>
+    <string name="strategy_remote_pairs_reason">Vier weitere dieser Felder machen mit, und jedes sieht das nächste. Gefüllt und umrandet wechseln sich ab: Die eine Sorte bekommt die 5, die andere die 8.</string>
+    <string name="strategy_remote_pairs_result">Das Feld mit den durchgestrichenen Notizen sieht beide Sorten. Die eine bekommt die 5, die andere die 8, also verliert dieses Feld beide Zahlen.</string>
+    <string name="strategy_remote_pairs_done">Fertig. In diesem Feld steht jetzt nur noch die 1. Die 5 und die 8 behalten ihr Geheimnis noch ein wenig.</string>
+    <string name="strategy_remote_pairs_tip">Zähl die Felder von einem Ende zum anderen. Bei einer geraden Anzahl bekommen die beiden Enden immer verschiedene Zahlen.</string>
+
+    <string name="strategy_simple_coloring">Einfaches Färben</string>
+    <string name="strategy_simple_coloring_summary">Zwei Gruppen, und nur eine davon stimmt.</string>
+    <string name="strategy_simple_coloring_look">Eine Zahl mit mehreren starken Verbindungen, die eine Kette bilden. Bei einer starken Verbindung hat die Zahl in einer Zeile, einer Spalte oder einem Block nur zwei Plätze.</string>
+    <string name="strategy_simple_coloring_area">In dieser Spalte passt die 7 nur in zwei Felder. Das ist eine starke Verbindung.</string>
+    <string name="strategy_simple_coloring_reason">Zwei weitere starke Verbindungen schließen sich an. Gefüllte und umrandete Siebenen wechseln sich ab: Entweder stimmen alle gefüllten oder alle umrandeten.</string>
+    <string name="strategy_simple_coloring_result">Welche Gruppe gewinnt? Das müssen wir nicht wissen. Das Feld mit der durchgestrichenen 7 sieht aus jeder Gruppe eine 7, also verliert es die 7 auf jeden Fall.</string>
+    <string name="strategy_simple_coloring_done">Fertig. In diesem Feld steht jetzt nur noch die 6.</string>
+    <string name="strategy_simple_coloring_tip">Sehen sich zwei Notizen derselben Gruppe? Dann ist diese ganze Gruppe falsch.</string>
+
+    <string name="strategy_empty_rectangle">Leeres Rechteck</string>
+    <string name="strategy_empty_rectangle_summary">In einem Block bleibt eine Zahl in einer Zeile und einer Spalte.</string>
+    <string name="strategy_empty_rectangle_look">Ein Block, in dem eine Zahl nur in eine Zeile und eine Spalte passt. Dazu eine Linie außerhalb des Blocks mit nur zwei Plätzen für sie, einer davon in genau dieser Zeile oder Spalte.</string>
+    <string name="strategy_empty_rectangle_area">In diesem Block passt die 6 nur in die mittlere Zeile und die rechte Spalte.</string>
+    <string name="strategy_empty_rectangle_reason">Die erste Spalte hat nur zwei Plätze für die 6. Sie sind umrandet, und einer davon stimmt.</string>
+    <string name="strategy_empty_rectangle_result">Stimmt der untere, ist die durchgestrichene 6 falsch, denn beide liegen in derselben Zeile.</string>
+    <string name="strategy_empty_rectangle_result_other">Stimmt der obere, hat seine Zeile ihre 6 schon. Dann braucht der Block seine 6 in der rechten Spalte. Dort liegt auch die durchgestrichene 6, also ist sie wieder falsch.</string>
+    <string name="strategy_empty_rectangle_done">Fertig. In beiden Fällen falsch, also verliert das Feld die 6. Nur die 9 bleibt übrig.</string>
+    <string name="strategy_empty_rectangle_tip">Und wo ist das leere Rechteck? Es ist der Rest des Blocks, wo die Zahl keinen Platz hat.</string>
+
+    <string name="strategy_xy_chain">XY-Kette</string>
+    <string name="strategy_xy_chain_summary">Ein Feld stößt das nächste an, wie beim Domino.</string>
+    <string name="strategy_xy_chain_look">Eine Kette aus Feldern mit je zwei Notizen. Jedes Feld sieht das nächste und hat eine Zahl mit ihm gemeinsam. Auch das erste und das letzte Feld haben eine Zahl gemeinsam.</string>
+    <string name="strategy_xy_chain_area">In dieser Spalte hat ein Feld nur die Notizen 6 und 9. Dort beginnt unsere Kette.</string>
+    <string name="strategy_xy_chain_reason">Was, wenn dieses Feld nicht die 6 bekommt? Dann bekommt es die 9. Also bekommt das nächste Feld die 8, das übernächste die 1 und das letzte die 6.</string>
+    <string name="strategy_xy_chain_result">Mindestens ein Ende der Kette bekommt also die 6. Die Felder mit der durchgestrichenen 6 sehen beide Enden und verlieren deshalb die 6.</string>
+    <string name="strategy_xy_chain_done">Fertig. Drei Felder haben jetzt nur noch je eine Notiz.</string>
+    <string name="strategy_xy_chain_tip">Die kürzeste kennst du schon: Ein XY-Wing ist eine Kette aus nur drei Feldern.</string>
 
     <!--Others-->
     <string name="new_game">Neues Spiel</string>

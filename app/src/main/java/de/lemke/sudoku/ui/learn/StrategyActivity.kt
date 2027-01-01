@@ -65,7 +65,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     private fun render(state: StrategyState) {
         val isNewPage = state.page != renderedPage
         if (isNewPage) renderPage(state.page)
-        renderBoard(state.page.example, state.scene.stage)
+        renderBoard(state.page.example, state.sceneIndex)
         val text = getString(state.scene.text)
         // Setting the text makes TalkBack read it, the same text included.
         val sceneText = binding.explanation.sceneText
@@ -82,11 +82,11 @@ class StrategyActivity : AbsFloatingScrollActivity() {
 
     private fun renderBoard(
         example: Example,
-        stage: SceneStage,
+        sceneIndex: Int,
     ) {
-        val render = example.render(stage)
+        val render = example.render(sceneIndex)
         binding.board.render = render
-        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(stage))
+        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(sceneIndex))
     }
 
     /** Scrolls to the text of the scene, together with the board where both fit. */

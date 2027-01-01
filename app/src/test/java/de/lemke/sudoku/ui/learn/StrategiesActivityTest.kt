@@ -101,9 +101,15 @@ class StrategiesActivityTest {
                     "XY-Wing",
                     "XYZ-Wing",
                     "W-Wing",
+                    "# Links and chains",
+                    "Strong and Weak Links",
+                    "Remote Pairs",
+                    "Simple Coloring",
+                    "Empty Rectangle",
+                    "XY-Chain",
                 )
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
-                listOf("# Start here", "# With notes", "# Tricky patterns")
+                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains")
         }
 
     @Test

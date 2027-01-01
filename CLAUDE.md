@@ -156,9 +156,10 @@ lines of two when a word or a button would not fit. `SudokuActivity`, `HowToPlay
 start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding. That page also opens the strategies.
 
 **Strategies:** `StrategiesActivity` lists the pages by `StrategyGroup`, `StrategyActivity` shows one. A `StrategyPage` is data: its texts, its
-`Technique`s (`StrategyPage.of` finds the page of one) and its `Example`, a 9x9 position with the changes its step makes. The step
+`Technique`s (`StrategyPage.of` finds the page of one) and its `Example`, mostly a `StepExample`: a 9x9 position with the changes its step makes. The step
 itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page shows what a hint shows. `StrategyPagesTest` proves that each
-example has one solution and that the engine finds its step. `Example.render` draws one `SceneStage`; the last one shows the board after the step.
+example has one solution and that the engine finds its step. Each `StepScene` shows one `SceneStage`; the last one shows the board after the step. The page about strong and weak links
+explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
 

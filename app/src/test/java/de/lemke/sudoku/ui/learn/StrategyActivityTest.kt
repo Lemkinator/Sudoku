@@ -133,11 +133,11 @@ class StrategyActivityTest {
             val board = activity.binding.board
             board.onCellClick.shouldBeNull()
             board.isFocusable.shouldBeFalse()
-            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.AREA)
+            board.render shouldBe StrategyPage.POINTING.example.render(0)
 
             activity.next()
 
-            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.REASON)
+            board.render shouldBe StrategyPage.POINTING.example.render(1)
         }
 
     @Test
@@ -315,6 +315,19 @@ class StrategyActivityTest {
             activity.binding.pageScroll.scrollY shouldBe 0
         }
     }
+
+    @Test
+    fun `a scene without a step names its marked cells`() =
+        onPage(StrategyPage.LINKS) { activity ->
+            repeat(4) {
+                activity.binding.navigation.nextButton
+                    .performClick()
+            }
+
+            activity.binding.board.contentDescription
+                .toString() shouldBe
+                "Sudoku board, 9 by 9. Row 3, column 1, empty, notes 4, 7, 7 filled. Row 9, column 5, empty, notes 5, 7, 7 outlined"
+        }
 
     @Test
     fun `the last page has no link`() =

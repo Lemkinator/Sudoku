@@ -314,6 +314,7 @@
     <string name="strategies_start">Para empezar</string>
     <string name="strategies_notes">Con notas</string>
     <string name="strategies_patterns">Patrones con truco</string>
+    <string name="strategies_links">Enlaces y cadenas</string>
     <string name="strategy_look_for">Qué buscar</string>
     <string name="strategy_tip">Consejo</string>
     <string name="strategy_back">Atrás</string>
@@ -462,6 +463,53 @@
     <string name="strategy_w_wing_result">Así que al menos una de las gemelas recibe el 8. La casilla con el 8 tachado ve las dos y por eso pierde el 8.</string>
     <string name="strategy_w_wing_done">Listo. En la sexta fila ya solo queda un sitio para el 8.</string>
     <string name="strategy_w_wing_tip">Empieza por las gemelas. Luego revisa sus dos números: cualquiera de ellos puede ser la conexión.</string>
+
+    <string name="strategy_links">Enlaces fuertes y débiles</string>
+    <string name="strategy_links_summary">¿Aquí no? Entonces allí.</string>
+    <string name="strategy_links_look">Un número con solo dos sitios en una fila, una columna o un bloque. O una casilla con solo dos notas.</string>
+    <string name="strategy_links_strong">En esta columna, el 7 solo cabe en dos casillas. ¿Aquí no? Entonces allí. Eso es un enlace fuerte.</string>
+    <string name="strategy_links_weak">Esta fila tiene tres sitios para el 7. Si uno es correcto, los otros son incorrectos. Pero si uno es incorrecto, aún no sabes cuál es el correcto. Eso es un enlace débil.</string>
+    <string name="strategy_links_cell">Dos notas solas en una casilla también son un enlace fuerte. ¿No es el 5? Entonces es el 7.</string>
+    <string name="strategy_links_chain">Los enlaces fuertes pueden formar una cadena. Aquí se alternan sietes con círculo relleno y con círculo vacío. Si uno es incorrecto, el siguiente es correcto y el de después vuelve a ser incorrecto.</string>
+    <string name="strategy_links_ends">Estos son los dos extremos de la cadena, uno con círculo relleno y otro con círculo vacío. Así que uno de los dos siempre es correcto. Ese es todo el secreto de las cadenas. Lo demás es buscar.</string>
+    <string name="strategy_links_tip">Fuerte: si no está aquí, está allí. Débil: si está aquí, no está allí.</string>
+
+    <string name="strategy_remote_pairs">Pares remotos</string>
+    <string name="strategy_remote_pairs_summary">Una cadena de casillas con las mismas dos notas.</string>
+    <string name="strategy_remote_pairs_look">Al menos cuatro casillas con las mismas dos notas y ninguna más. Cada casilla ve la siguiente.</string>
+    <string name="strategy_remote_pairs_area">En este bloque, dos casillas tienen solo las notas 5 y 8. Aquí empieza una cadena.</string>
+    <string name="strategy_remote_pairs_reason">Se suman otras cuatro casillas así, y cada una ve la siguiente. El círculo relleno y el vacío se alternan: las de un tipo reciben el 5 y las del otro, el 8.</string>
+    <string name="strategy_remote_pairs_result">La casilla con las notas tachadas ve los dos tipos. Uno recibe el 5 y el otro el 8, así que esta casilla pierde los dos números.</string>
+    <string name="strategy_remote_pairs_done">Listo. En esa casilla ya solo queda el 1. El 5 y el 8 guardan su secreto un poco más.</string>
+    <string name="strategy_remote_pairs_tip">Cuenta las casillas de un extremo al otro. Si son pares, los dos extremos siempre reciben números distintos.</string>
+
+    <string name="strategy_simple_coloring">Coloreado simple</string>
+    <string name="strategy_simple_coloring_summary">Dos grupos, y solo uno de ellos es correcto.</string>
+    <string name="strategy_simple_coloring_look">Un número con varios enlaces fuertes que forman una cadena. En un enlace fuerte, el número solo tiene dos sitios en una fila, una columna o un bloque.</string>
+    <string name="strategy_simple_coloring_area">En esta columna, el 7 solo cabe en dos casillas. Eso es un enlace fuerte.</string>
+    <string name="strategy_simple_coloring_reason">Se le unen otros dos enlaces fuertes. Los sietes con círculo relleno y con círculo vacío se alternan: o son correctos todos los rellenos, o todos los vacíos.</string>
+    <string name="strategy_simple_coloring_result">¿Qué grupo gana? No hace falta saberlo. La casilla con el 7 tachado ve un 7 de cada grupo y por eso pierde el 7 en cualquier caso.</string>
+    <string name="strategy_simple_coloring_done">Listo. En esa casilla ya solo queda el 6.</string>
+    <string name="strategy_simple_coloring_tip">¿Se ven entre sí dos notas del mismo grupo? Entonces todo ese grupo es incorrecto.</string>
+
+    <string name="strategy_empty_rectangle">Rectángulo vacío</string>
+    <string name="strategy_empty_rectangle_summary">En un bloque, un número se queda en una fila y una columna.</string>
+    <string name="strategy_empty_rectangle_look">Un bloque donde un número solo cabe en una fila y una columna. Además, una línea fuera del bloque con solo dos sitios para él, uno de ellos en esa misma fila o columna.</string>
+    <string name="strategy_empty_rectangle_area">En este bloque, el 6 solo cabe en la fila del medio y en la columna de la derecha.</string>
+    <string name="strategy_empty_rectangle_reason">La primera columna solo tiene dos sitios para el 6. Llevan un círculo vacío, y uno de ellos es correcto.</string>
+    <string name="strategy_empty_rectangle_result">Si el de abajo es correcto, el 6 tachado es incorrecto, porque los dos están en la misma fila.</string>
+    <string name="strategy_empty_rectangle_result_other">Si el de arriba es correcto, su fila ya tiene su 6. Entonces el bloque necesita su 6 en la columna de la derecha. Ahí está también el 6 tachado, así que vuelve a ser incorrecto.</string>
+    <string name="strategy_empty_rectangle_done">Listo. Es incorrecto en los dos casos, así que la casilla pierde el 6. Solo queda el 9.</string>
+    <string name="strategy_empty_rectangle_tip">¿Y dónde está el rectángulo vacío? Es el resto del bloque, donde el número no tiene sitio.</string>
+
+    <string name="strategy_xy_chain">Cadena XY</string>
+    <string name="strategy_xy_chain_summary">Una casilla empuja a la siguiente, como en el dominó.</string>
+    <string name="strategy_xy_chain_look">Una cadena de casillas con dos notas cada una. Cada casilla ve la siguiente y comparte un número con ella. La primera y la última también comparten un número.</string>
+    <string name="strategy_xy_chain_area">En esta columna, una casilla tiene solo las notas 6 y 9. Ahí empieza nuestra cadena.</string>
+    <string name="strategy_xy_chain_reason">¿Y si esta casilla no recibe el 6? Entonces recibe el 9. Así, la siguiente recibe el 8, la de después el 1 y la última el 6.</string>
+    <string name="strategy_xy_chain_result">Así que al menos un extremo de la cadena recibe el 6. Las casillas con el 6 tachado ven los dos extremos y por eso pierden el 6.</string>
+    <string name="strategy_xy_chain_done">Listo. A tres casillas ya solo les queda una nota.</string>
+    <string name="strategy_xy_chain_tip">La más corta ya la conoces: un XY-Wing es una cadena de solo tres casillas.</string>
 
     <!--Others-->
     <string name="new_game">Nuevo juego</string>
