@@ -65,6 +65,9 @@
             android:configChanges="orientation|screenLayout|screenSize" />
         <activity android:name=".ui.learn.StrategyActivity" />
         <activity
+            android:name=".ui.learn.StrategyNamesActivity"
+            android:configChanges="orientation|screenLayout|screenSize" />
+        <activity
             android:name=".ui.SettingsActivity"
             android:configChanges="orientation|screenLayout|screenSize"
             android:exported="true"

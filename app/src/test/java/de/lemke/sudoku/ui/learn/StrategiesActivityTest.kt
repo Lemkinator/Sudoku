@@ -65,8 +65,8 @@ class StrategiesActivityTest {
                 List(adapter.shouldNotBeNull().itemCount) { findViewHolderForAdapterPosition(it) as StrategyListAdapter.Holder }
             }
 
-    private fun StrategiesActivity.rowOf(name: String): StrategyListAdapter.PageHolder =
-        holders.filterIsInstance<StrategyListAdapter.PageHolder>().single {
+    private fun StrategiesActivity.rowOf(name: String): StrategyListAdapter.NameHolder =
+        holders.filterIsInstance<StrategyListAdapter.NameHolder>().single {
             it.binding.name.text
                 .toString() == name
         }
@@ -74,7 +74,7 @@ class StrategiesActivityTest {
     private fun StrategyListAdapter.Holder.label(): String =
         when (this) {
             is StrategyListAdapter.GroupHolder -> "# ${textView.text}"
-            is StrategyListAdapter.PageHolder -> binding.name.text.toString()
+            is StrategyListAdapter.NameHolder -> binding.name.text.toString()
         }
 
     @Test
@@ -117,6 +117,7 @@ class StrategiesActivityTest {
                     "Naked Quad",
                     "Hidden Quad",
                     "Jellyfish",
+                    "There is more",
                 )
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
                 listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains", "# Only one solution", "# Rare finds")
@@ -148,6 +149,16 @@ class StrategiesActivityTest {
             val started = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
             started.component?.className shouldBe StrategyActivity::class.java.name
             started.getSerializableExtra("page", StrategyPage::class.java) shouldBe StrategyPage.CLAIMING
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+
+    @Test
+    fun `the last row opens more names once`() =
+        launch { activity ->
+            repeat(2) { activity.rowOf("There is more").itemView.performClick() }
+
+            val started = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+            started.component?.className shouldBe StrategyNamesActivity::class.java.name
             shadowOf(activity).nextStartedActivity shouldBe null
         }
 

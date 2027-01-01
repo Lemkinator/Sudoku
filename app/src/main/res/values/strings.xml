@@ -376,6 +376,8 @@
     <string name="strategies_links">Links and chains</string>
     <string name="strategies_one_solution">Only one solution</string>
     <string name="strategies_rare">Rare finds</string>
+    <string name="strategies_more">There is more</string>
+    <string name="strategies_more_summary">Names from other apps and books.</string>
     <string name="strategy_look_for">Look for</string>
     <string name="strategy_one_solution">Needs exactly one solution</string>
     <string name="strategy_one_solution_why">A proper sudoku has exactly one solution, and this trick relies on it. An imported sudoku can have several. Then the trick proves nothing.</string>
@@ -676,6 +678,79 @@
     <string name="strategy_jellyfish_result">Four rows need four 7s, and each 7 goes into a different one of these columns. So all four columns get their 7 from these rows. The other cells of the columns lose the 7.</string>
     <string name="strategy_jellyfish_done">Done. Six notes fewer. Quite a catch for an animal without bones.</string>
     <string name="strategy_jellyfish_tip">X-Wing, Swordfish, Jellyfish: two, three, four. On a 9x9 board you need no bigger fish, because behind each one hides a smaller one.</string>
+
+    <string name="strategy_names">More names</string>
+    <string name="strategy_names_known">Same strategy, other name</string>
+    <string name="strategy_names_page">See: %1$s</string>
+    <string name="strategy_names_only">Not explained here, only names to look up</string>
+    <string name="strategy_name_last_digit_english" translatable="false">Last Digit</string>
+    <string name="strategy_name_last_digit">@string/strategy_name_last_digit_english</string>
+    <string name="strategy_name_last_free_cell_english" translatable="false">Last Free Cell</string>
+    <string name="strategy_name_last_free_cell">@string/strategy_name_last_free_cell_english</string>
+    <string name="strategy_name_last_remaining_cell_english" translatable="false">Last Remaining Cell</string>
+    <string name="strategy_name_last_remaining_cell">@string/strategy_name_last_remaining_cell_english</string>
+    <string name="strategy_name_pinned_digit" translatable="false">Pinned Digit</string>
+    <string name="strategy_name_last_possible_number_english" translatable="false">Last Possible Number</string>
+    <string name="strategy_name_last_possible_number">@string/strategy_name_last_possible_number_english</string>
+    <string name="strategy_name_obvious_single_english" translatable="false">Obvious Single</string>
+    <string name="strategy_name_obvious_single">@string/strategy_name_obvious_single_english</string>
+    <string name="strategy_name_sole_candidate_english" translatable="false">Sole Candidate</string>
+    <string name="strategy_name_sole_candidate">@string/strategy_name_sole_candidate_english</string>
+    <string name="strategy_name_forced_digit" translatable="false">Forced Digit</string>
+    <string name="strategy_name_locked_candidates_1_english" translatable="false">Locked Candidates, Type 1</string>
+    <string name="strategy_name_locked_candidates_1">@string/strategy_name_locked_candidates_1_english</string>
+    <string name="strategy_name_pointing_triple_english" translatable="false">Pointing Triple</string>
+    <string name="strategy_name_pointing_triple">@string/strategy_name_pointing_triple_english</string>
+    <string name="strategy_name_candidate_lines" translatable="false">Candidate Lines</string>
+    <string name="strategy_name_locked_candidates_2_english" translatable="false">Locked Candidates, Type 2</string>
+    <string name="strategy_name_locked_candidates_2">@string/strategy_name_locked_candidates_2_english</string>
+    <string name="strategy_name_box_line_reduction_english" translatable="false">Box/Line Reduction</string>
+    <string name="strategy_name_box_line_reduction">@string/strategy_name_box_line_reduction_english</string>
+    <string name="strategy_name_obvious_pair_english" translatable="false">Obvious Pair</string>
+    <string name="strategy_name_obvious_pair">@string/strategy_name_obvious_pair_english</string>
+    <string name="strategy_name_obvious_triple_english" translatable="false">Obvious Triple</string>
+    <string name="strategy_name_obvious_triple">@string/strategy_name_obvious_triple_english</string>
+    <string name="strategy_name_y_wing_english" translatable="false">Y-Wing</string>
+    <string name="strategy_name_y_wing">@string/strategy_name_y_wing_english</string>
+    <string name="strategy_name_singles_chains_english" translatable="false">Singles Chains</string>
+    <string name="strategy_name_singles_chains">@string/strategy_name_singles_chains_english</string>
+    <string name="strategy_name_hinge" translatable="false">Hinge</string>
+    <string name="strategy_name_rectangle_elimination" translatable="false">Rectangle Elimination</string>
+    <string name="strategy_name_uniqueness_test_1_english" translatable="false">Uniqueness Test 1</string>
+    <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
+    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2 to 6</string>
+    <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
+    <string name="strategy_name_bivalue_universal_grave_english" translatable="false">Bivalue Universal Grave</string>
+    <string name="strategy_name_bivalue_universal_grave">@string/strategy_name_bivalue_universal_grave_english</string>
+    <string name="strategy_name_finned_x_wing_english" translatable="false">Finned X-Wing</string>
+    <string name="strategy_name_finned_x_wing">@string/strategy_name_finned_x_wing_english</string>
+    <string name="strategy_name_sashimi_x_wing_english" translatable="false">Sashimi X-Wing</string>
+    <string name="strategy_name_sashimi_x_wing">@string/strategy_name_sashimi_x_wing_english</string>
+    <string-array name="strategy_names_only_list">
+        <item>X-Chain</item>
+        <item>Multi-Coloring</item>
+        <item>3D Medusa</item>
+        <item>WXYZ-Wing</item>
+        <item>Avoidable Rectangle</item>
+        <item>Extended Rectangle, Unique Loop</item>
+        <item>AIC, Nice Loop</item>
+        <item>Grouped Chains</item>
+        <item>ALS-XZ</item>
+        <item>ALS-XY-Wing, ALS Chain</item>
+        <item>Sue de Coq</item>
+        <item>Death Blossom</item>
+        <item>Aligned Pair Exclusion</item>
+        <item>Franken Fish, Mutant Fish</item>
+        <item>Kraken Fish</item>
+        <item>Forcing Chains</item>
+        <item>Nishio, Forcing Nets</item>
+        <item>Fireworks</item>
+        <item>SK Loop</item>
+        <item>Exocet</item>
+        <item>Tridagon</item>
+        <item>Gurth’s Symmetrical Placement</item>
+        <item>Pattern Overlay</item>
+    </string-array>
 
     <!--Others-->
     <string name="new_game">New Game</string>

@@ -164,6 +164,8 @@ explains no technique: its `HandMarkedExample` names the marks of each scene by 
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
+The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
+the names of strategies that the engine does not know (`strategy_names_only_list`), without one.
 
 **Hints:** normal games only, without a limit. `FindHintUseCase` reports a wrong number first, for free, else the easiest `HintStep`. An imported
 puzzle can have several solutions, so the engine leaves out the techniques that assume a single one there. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the

@@ -16,11 +16,14 @@
 
 package de.lemke.sudoku.ui.learn
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import androidx.core.widget.SeslScrollable
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import de.lemke.commonutils.ui.utils.popOverOrStartActivity
+import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityStrategiesBinding
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
@@ -36,18 +39,7 @@ class StrategiesActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityStrategiesBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.strategyList.apply {
-            layoutManager = LinearLayoutManager(context)
-            adapter = StrategyListAdapter(::openPage)
-            addItemDecoration(
-                SemItemDecoration(
-                    context,
-                    dividerRule = SELECTED { it is StrategyListAdapter.PageHolder },
-                    subHeaderRule = SELECTED { it is StrategyListAdapter.GroupHolder },
-                ),
-            )
-            enableCoreSeslFeatures()
-        }
+        binding.strategyList.showStrategyRows(rows())
     }
 
     override fun getLayout(): ToolbarLayout = binding.root
@@ -56,7 +48,31 @@ class StrategiesActivity : AbsFloatingScrollActivity() {
 
     override fun autoApplyBottomPadding(): Boolean = true
 
-    private fun openPage(page: StrategyPage) {
-        popOverOrStartActivity(Intent(this, StrategyActivity::class.java).putExtra(StrategyActivity.KEY_PAGE, page))
-    }
+    private fun rows(): List<StrategyRow> =
+        StrategyPage.entries.groupBy { it.group }.flatMap { (group, pages) ->
+            listOf(StrategyRow.Group(getString(group.title))) + pages.map { rowOf(it) }
+        } +
+            StrategyRow.Name(getString(R.string.strategies_more), summary = getString(R.string.strategies_more_summary)) {
+                popOverOrStartActivity(Intent(this, StrategyNamesActivity::class.java))
+            }
+
+    private fun rowOf(page: StrategyPage) =
+        StrategyRow.Name(getString(page.texts.title), page.englishTitle(this), getString(page.texts.summary)) { openStrategyPage(page) }
+}
+
+internal fun Activity.openStrategyPage(page: StrategyPage) =
+    popOverOrStartActivity(Intent(this, StrategyActivity::class.java).putExtra(StrategyActivity.KEY_PAGE, page))
+
+/** Shows [rows] as a One UI list with rounded groups. */
+internal fun RecyclerView.showStrategyRows(rows: List<StrategyRow>) {
+    layoutManager = LinearLayoutManager(context)
+    adapter = StrategyListAdapter(rows)
+    addItemDecoration(
+        SemItemDecoration(
+            context,
+            dividerRule = SELECTED { it is StrategyListAdapter.NameHolder },
+            subHeaderRule = SELECTED { it is StrategyListAdapter.GroupHolder },
+        ),
+    )
+    enableCoreSeslFeatures()
 }

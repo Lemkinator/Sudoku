@@ -373,6 +373,8 @@
     <string name="strategies_links">Enlaces y cadenas</string>
     <string name="strategies_one_solution">Solo una solución</string>
     <string name="strategies_rare">Hallazgos raros</string>
+    <string name="strategies_more">Hay más</string>
+    <string name="strategies_more_summary">Nombres de otras apps y libros.</string>
     <string name="strategy_look_for">Qué buscar</string>
     <string name="strategy_one_solution">Necesita exactamente una solución</string>
     <string name="strategy_one_solution_why">Un sudoku de verdad tiene exactamente una solución, y este truco se basa en ello. Un sudoku importado puede tener varias. Entonces el truco no demuestra nada.</string>
@@ -644,6 +646,55 @@
     <string name="strategy_jellyfish_result">Cuatro filas necesitan cuatro sietes, y cada uno va en una distinta de estas columnas. Así, las cuatro columnas reciben su 7 de estas filas. Las demás casillas de las columnas pierden el 7.</string>
     <string name="strategy_jellyfish_done">Listo. Seis notas menos. Buena pesca para un animal sin huesos.</string>
     <string name="strategy_jellyfish_tip">X-Wing, pez espada, medusa: dos, tres, cuatro. En un tablero de 9x9 no necesitas peces más grandes, porque detrás de cada uno se esconde otro más pequeño.</string>
+
+    <string name="strategy_names">Más nombres</string>
+    <string name="strategy_names_known">Misma estrategia, otro nombre</string>
+    <string name="strategy_names_page">Ver: %1$s</string>
+    <string name="strategy_names_only">No explicadas aquí, solo nombres para buscar</string>
+    <string name="strategy_name_last_digit">@string/strategy_name_last_digit_english</string>
+    <string name="strategy_name_last_free_cell">Última celda libre</string>
+    <string name="strategy_name_last_remaining_cell">Última celda restante</string>
+    <string name="strategy_name_last_possible_number">Último número posible</string>
+    <string name="strategy_name_obvious_single">Sencillos obvios</string>
+    <string name="strategy_name_sole_candidate">Candidato único</string>
+    <string name="strategy_name_locked_candidates_1">@string/strategy_name_locked_candidates_1_english</string>
+    <string name="strategy_name_pointing_triple">Tríos apuntadores</string>
+    <string name="strategy_name_locked_candidates_2">@string/strategy_name_locked_candidates_2_english</string>
+    <string name="strategy_name_box_line_reduction">Reducción caja/línea</string>
+    <string name="strategy_name_obvious_pair">Parejas obvias</string>
+    <string name="strategy_name_obvious_triple">Tríos obvios</string>
+    <string name="strategy_name_y_wing">Ala-Y</string>
+    <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
+    <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
+    <string name="strategy_name_bivalue_universal_grave">Tumba universal bivaluada</string>
+    <string name="strategy_name_finned_x_wing">X-Wing con aleta</string>
+    <string name="strategy_name_singles_chains">Cadena de sencillos</string>
+    <string name="strategy_name_sashimi_x_wing">X-Wing Sashimi</string>
+    <string-array name="strategy_names_only_list">
+        <item>X-Chain (Ciclo-X)</item>
+        <item>Multi-Coloring</item>
+        <item>Medusa 3D</item>
+        <item>WXYZ-Wing</item>
+        <item>Avoidable Rectangle</item>
+        <item>Extended Rectangle, Unique Loop (Bucle único)</item>
+        <item>AIC (Cadena de inferencia alterna), Nice Loop</item>
+        <item>Grouped Chains</item>
+        <item>ALS-XZ</item>
+        <item>ALS-XY-Wing, ALS Chain</item>
+        <item>Sue de Coq</item>
+        <item>Death Blossom</item>
+        <item>Aligned Pair Exclusion (Exclusión de par alineado)</item>
+        <item>Franken Fish, Mutant Fish</item>
+        <item>Kraken Fish</item>
+        <item>Forcing Chains (Cadena de forzado)</item>
+        <item>Nishio, Forcing Nets</item>
+        <item>Fireworks</item>
+        <item>SK Loop</item>
+        <item>Exocet</item>
+        <item>Tridagon</item>
+        <item>Gurth’s Symmetrical Placement</item>
+        <item>Pattern Overlay</item>
+    </string-array>
 
     <!--Others-->
     <string name="new_game">Nuevo juego</string>

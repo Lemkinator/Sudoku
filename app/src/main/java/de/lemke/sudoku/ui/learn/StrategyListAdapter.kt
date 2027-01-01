@@ -31,24 +31,15 @@ import de.lemke.sudoku.databinding.StrategyListItemBinding
 import dev.oneuiproject.oneui.widget.Separator
 
 private const val VIEW_TYPE_GROUP = 0
-private const val VIEW_TYPE_PAGE = 1
+private const val VIEW_TYPE_NAME = 1
 
-class StrategyListAdapter(private val onPageClick: (StrategyPage) -> Unit) : RecyclerView.Adapter<StrategyListAdapter.Holder>() {
-    private sealed interface Row {
-        data class Group(val group: StrategyGroup) : Row
-
-        data class Page(val page: StrategyPage) : Row
-    }
-
-    private val rows: List<Row> =
-        StrategyPage.entries.groupBy { it.group }.flatMap { (group, pages) -> listOf(Row.Group(group)) + pages.map { Row.Page(it) } }
-
+class StrategyListAdapter(private val rows: List<StrategyRow>) : RecyclerView.Adapter<StrategyListAdapter.Holder>() {
     override fun getItemCount(): Int = rows.size
 
     override fun getItemViewType(position: Int): Int =
         when (rows[position]) {
-            is Row.Group -> VIEW_TYPE_GROUP
-            is Row.Page -> VIEW_TYPE_PAGE
+            is StrategyRow.Group -> VIEW_TYPE_GROUP
+            is StrategyRow.Name -> VIEW_TYPE_NAME
         }
 
     override fun onCreateViewHolder(
@@ -60,7 +51,7 @@ class StrategyListAdapter(private val onPageClick: (StrategyPage) -> Unit) : Rec
             ViewCompat.setAccessibilityHeading(separator, true)
             GroupHolder(separator)
         } else {
-            PageHolder(StrategyListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+            NameHolder(StrategyListItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
         }
 
     override fun onBindViewHolder(
@@ -68,23 +59,24 @@ class StrategyListAdapter(private val onPageClick: (StrategyPage) -> Unit) : Rec
         position: Int,
     ) {
         when (val row = rows[position]) {
-            is Row.Group -> (holder as GroupHolder).textView.setText(row.group.title)
-            is Row.Page -> (holder as PageHolder).binding.bind(row.page)
+            is StrategyRow.Group -> (holder as GroupHolder).textView.text = row.title
+            is StrategyRow.Name -> (holder as NameHolder).binding.bind(row)
         }
     }
 
-    private fun StrategyListItemBinding.bind(page: StrategyPage) {
-        val english = page.englishTitle(root.context)
-        name.setText(page.texts.title)
-        englishName.text = english
-        englishName.isVisible = english != null
-        summary.setText(page.texts.summary)
-        root.onSingleLaunchClick { onPageClick(page) }
+    private fun StrategyListItemBinding.bind(row: StrategyRow.Name) {
+        name.text = row.name
+        englishName.text = row.english
+        englishName.isVisible = row.english != null
+        summary.text = row.summary
+        summary.isVisible = row.summary != null
+        root.onSingleLaunchClick { row.onClick?.invoke() }
+        root.isClickable = row.onClick != null
     }
 
     sealed class Holder(view: View) : RecyclerView.ViewHolder(view)
 
     class GroupHolder(val textView: TextView) : Holder(textView)
 
-    class PageHolder(val binding: StrategyListItemBinding) : Holder(binding.root)
+    class NameHolder(val binding: StrategyListItemBinding) : Holder(binding.root)
 }
