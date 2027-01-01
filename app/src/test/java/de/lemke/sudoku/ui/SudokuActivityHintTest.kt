@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
@@ -29,6 +30,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
+import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
@@ -90,6 +92,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 
 @HiltAndroidTest
 @RunWith(RobolectricTestRunner::class)
@@ -296,20 +299,48 @@ class SudokuActivityHintTest {
             activity.sudoku.info.hintsUsed shouldBe 0
         }
 
+    private fun SudokuActivity.searchUntilItShows() {
+        search.pause()
+        tapHint()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(299))
+        shouldNotSearch()
+        tapHint()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+        shouldSearch()
+    }
+
     private fun whileSearching(block: (SudokuActivity) -> Unit) =
         launch { activity ->
-            search.pause()
-            activity.tapHint()
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(299))
-            activity.shouldNotSearch()
-            activity.tapHint()
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
-            activity.hintState() shouldBe "Searching. Tap again to cancel."
-            activity.hintIcon().shouldBeInstanceOf<Animatable>()
+            activity.searchUntilItShows()
             block(activity)
             search.resume()
             idleMainLooper()
         }
+
+    private fun SudokuActivity.shouldSearch() {
+        hintState() shouldBe "Searching. Tap again to cancel."
+        runningArc()
+    }
+
+    /** The animation waits for its first frame, and Robolectric draws none. */
+    private fun SudokuActivity.runningArc(): Animatable {
+        hintIcon().draw(Canvas(createBitmap(24, 24)))
+        return hintIcon().shouldBeInstanceOf<Animatable>().also { it.isRunning.shouldBeTrue() }
+    }
+
+    /** Holds the frames back, because Robolectric runs an endless animation to an end as soon as the looper is idle. */
+    private fun Animatable.shouldStopBy(change: () -> Unit) {
+        ShadowChoreographer.setPaused(true)
+        try {
+            idleMainLooper()
+            isRunning.shouldBeTrue()
+            change()
+            idleMainLooper()
+            isRunning.shouldBeFalse()
+        } finally {
+            ShadowChoreographer.setPaused(false)
+        }
+    }
 
     private fun SudokuActivity.hintState(): String? = ViewCompat.getStateDescription(binding.hintButton)?.toString()
 
@@ -325,17 +356,22 @@ class SudokuActivityHintTest {
     fun `a long search shows on the button until the hint opens`() =
         whileSearching { activity ->
             ViewCompat.getAccessibilityLiveRegion(activity.binding.hintButton) shouldBe ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
-            activity.hintState() shouldBe "Searching. Tap again to cancel."
-            search.resume()
+            activity.runningArc().shouldStopBy { search.resume() }
             idleMainLooper()
             activity.isPanelOpen().shouldBeTrue()
             activity.shouldNotSearch()
         }
 
+    @Test
+    fun `the state of a search stays while the game goes on`() =
+        whileSearching { activity ->
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+            activity.hintState() shouldBe "Searching. Tap again to cancel."
+        }
+
     private fun shouldCancelBy(cancel: SudokuActivity.() -> Unit) =
         whileSearching { activity ->
-            activity.cancel()
+            activity.runningArc().shouldStopBy { activity.cancel() }
             idleMainLooper()
             activity.shouldNotSearch()
             search.resume()
@@ -353,6 +389,65 @@ class SudokuActivityHintTest {
 
     @Test
     fun `Back cancels a search that shows`() = shouldCancelBy { onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun `leaving the screen stops the arc and the way back starts it again`() =
+        launchScenario(example4) { scenario ->
+            lateinit var arc: Animatable
+            scenario.onActivity { activity ->
+                activity.searchUntilItShows()
+                arc = activity.runningArc()
+            }
+
+            arc.shouldStopBy { scenario.moveToState(Lifecycle.State.CREATED) }
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { it.shouldSearch() }
+        }
+
+    @Test
+    fun `a recreated screen still shows the search`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.searchUntilItShows() }
+
+            scenario.recreate()
+            idleMainLooper()
+            scenario.onActivity { it.shouldSearch() }
+            search.resume()
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.isPanelOpen().shouldBeTrue()
+                activity.shouldNotSearch()
+            }
+        }
+
+    @Test
+    fun `a hint found during a pause opens once and counts once`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.searchUntilItShows() }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            search.resume()
+            idleMainLooper()
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.resumeGame()
+                activity.isPanelOpen().shouldBeTrue()
+                activity.shouldNotSearch()
+                activity.sudoku.info.hintsUsed shouldBe 1
+                activity.tapPanel("Close")
+            }
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.isPanelOpen().shouldBeFalse()
+                activity.sudoku.info.hintsUsed shouldBe 1
+            }
+        }
 
     @Test
     fun `a move ends the sign of the search`() =

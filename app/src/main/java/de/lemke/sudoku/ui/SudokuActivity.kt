@@ -215,6 +215,12 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         if (initialized && !isChangingConfigurations) pauseGame()
     }
 
+    /** A button out of view does not stop its icon. The way back renders the search again. */
+    override fun onStop() {
+        super.onStop()
+        renderHintSearch(searching = false)
+    }
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.sudoku_menu, menu)
         return true
@@ -517,6 +523,8 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     private fun renderHintSearch(searching: Boolean) {
         if (searching == renderedHintSearch) return
         renderedHintSearch = searching
+        // An icon that leaves the button keeps running on the render thread.
+        (binding.hintButton.compoundDrawables[1] as? Animatable)?.stop()
         val icon = if (searching) R.drawable.ic_hint_searching else oneuiR.drawable.ic_oui_tips_outline
         binding.hintButton.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0)
         boardWithHintResult = null
