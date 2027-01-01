@@ -168,6 +168,8 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         setContentView(binding.root)
         loadingDialog = ProgressDialog(this)
         loadingDialog.setProgressStyle(CIRCLE)
+        // With the floating toolbar, a bar that is not expandable still hides on a nested scroll, a drag or a mouse wheel.
+        binding.sudokuToolbarLayout.appBarLayout.seslSetAllowStateToHide(false)
         loadingDialog.setCancelable(false)
         binding.noteButton.setOnClickListener { viewModel.onNotesToggled() }
         binding.board.onCellClick = { viewModel.onTap(InputTap.Cell(it)) }

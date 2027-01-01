@@ -21,7 +21,10 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.ViewGroup
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -655,6 +658,92 @@ class SudokuActivityHintTest {
     @Test
     @Config(qualifiers = "w320dp-h640dp")
     fun `the largest font shows the reason below every English name`() = everyNameLeavesRoomFor("Why?")
+
+    private fun View.centerInWindow(): Pair<Float, Float> {
+        val corner = IntArray(2).also(::getLocationInWindow)
+        return corner[0] + width / 2f to corner[1] + height / 2f
+    }
+
+    private fun SudokuActivity.swipeUpOn(view: View) {
+        val (x, y) = view.centerInWindow()
+        val start = SystemClock.uptimeMillis()
+
+        fun send(
+            action: Int,
+            step: Int,
+        ) {
+            val event = MotionEvent.obtain(start, start + step * 16L, action, x, y - step * 20f, 0)
+            window.decorView.dispatchTouchEvent(event)
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, step = 0)
+        repeat(10) { send(MotionEvent.ACTION_MOVE, step = it + 1) }
+        send(MotionEvent.ACTION_UP, step = 10)
+        idleMainLooper()
+    }
+
+    private fun SudokuActivity.shouldStayInPlace(view: SudokuActivity.() -> View) {
+        val header = binding.sudokuToolbarLayout.appBarLayout
+        val headerBefore = header.top to header.bottom
+        val boardBefore = binding.board.centerInWindow()
+        headerBefore.first shouldBe 0
+
+        swipeUpOn(view())
+
+        header.top to header.bottom shouldBe headerBefore
+        binding.board.centerInWindow() shouldBe boardBefore
+    }
+
+    private fun SudokuActivity.turnWheelOnHeader() {
+        val header = binding.sudokuToolbarLayout.appBarLayout
+        val pointer = MotionEvent.PointerProperties().apply { toolType = MotionEvent.TOOL_TYPE_MOUSE }
+        val coords = MotionEvent.PointerCoords().apply { setAxisValue(MotionEvent.AXIS_VSCROLL, -1f) }
+        val now = SystemClock.uptimeMillis()
+        val source = InputDevice.SOURCE_MOUSE
+        val event =
+            MotionEvent.obtain(
+                now,
+                now,
+                MotionEvent.ACTION_SCROLL,
+                1,
+                arrayOf(pointer),
+                arrayOf(coords),
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                source,
+                0,
+            )
+        header.dispatchGenericMotionEvent(event)
+        event.recycle()
+        idleMainLooper()
+        header.top shouldBe 0
+    }
+
+    private fun noSwipeMovesTheGame() =
+        launch { activity ->
+            with(activity) {
+                shouldStayInPlace { binding.sudokuToolbarLayout.appBarLayout }
+                shouldStayInPlace { binding.board }
+                shouldStayInPlace { binding.gameButtons }
+                openHint()
+                tapPanel("Why?")
+                shouldStayInPlace { findViewById(R.id.hint_text) }
+                shouldStayInPlace { binding.hintPanel }
+                shouldStayInPlace { binding.sudokuToolbarLayout.appBarLayout }
+                turnWheelOnHeader()
+            }
+        }
+
+    @Test
+    fun `no swipe hides the header or moves the board`() = noSwipeMovesTheGame()
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `no swipe hides the header or moves the board in landscape`() = noSwipeMovesTheGame()
 
     @Test
     @Config(qualifiers = "de-w320dp-h640dp")

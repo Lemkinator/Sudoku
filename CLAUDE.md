@@ -149,7 +149,7 @@ one, below a fixed frame. The zoom is not stored; a resume and a win show the fu
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
 largest square the controls leave, centered in the rest (`boardAtTop` starts a board beside the controls at the top). `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
-lines of two when a word or a button would not fit. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
+lines of two when a word or a button would not fit. The header of `SudokuActivity` never hides, so no scroll moves the board. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
 
 **How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
 `reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
