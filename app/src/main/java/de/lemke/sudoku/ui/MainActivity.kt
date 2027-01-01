@@ -72,6 +72,7 @@ import de.lemke.sudoku.ui.fragments.ScrollingTabHost
 import de.lemke.sudoku.ui.fragments.TabHistory
 import de.lemke.sudoku.ui.fragments.TabStatistics
 import de.lemke.sudoku.ui.fragments.TabSudoku
+import de.lemke.sudoku.ui.learn.StrategiesActivity
 import de.lemke.sudoku.ui.utils.GamesSignIn
 import de.lemke.sudoku.ui.utils.PlayGamesIntentProvider
 import de.lemke.sudoku.ui.utils.PlayGamesScreen
@@ -251,6 +252,7 @@ class MainActivity :
     @VisibleForTesting(otherwise = PRIVATE)
     internal fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.strategies_dest -> popOverOrStartActivity<StrategiesActivity>()
             R.id.achievements_dest -> openPlayGamesScreen(PlayGamesScreen.ACHIEVEMENTS)
             R.id.leaderboards_dest -> openPlayGamesScreen(PlayGamesScreen.LEADERBOARDS)
             R.id.about_app_dest -> popOverOrStartActivity<CommonUtilsAboutActivity>()

@@ -54,6 +54,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.learn.StrategiesActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -174,6 +175,15 @@ class MainActivityMenuTest {
             started.component?.className shouldBe SettingsActivity::class.java.name
         }
 
+    @Test
+    fun `strategies_dest opens the strategies activity`() =
+        launch { activity ->
+            activity.tapEntry(R.id.strategies_dest)
+            val started = shadowOf(activity).nextStartedActivity
+            started.shouldNotBeNull()
+            started.component?.className shouldBe StrategiesActivity::class.java.name
+        }
+
     private fun openEntry(
         itemId: Int,
         isOneUi: Boolean,
@@ -208,6 +218,12 @@ class MainActivityMenuTest {
     @Config(qualifiers = "sw600dp")
     fun `settings_dest pops over on a One UI tablet`() {
         openEntry(R.id.settings_dest, isOneUi = true).shouldBePopOver(SettingsActivity::class.java)
+    }
+
+    @Test
+    @Config(qualifiers = "sw600dp")
+    fun `strategies_dest pops over on a One UI tablet`() {
+        openEntry(R.id.strategies_dest, isOneUi = true).shouldBePopOver(StrategiesActivity::class.java)
     }
 
     @Test

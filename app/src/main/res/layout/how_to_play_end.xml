@@ -35,48 +35,57 @@
 
             <TextView
                 android:id="@+id/solved_text"
-                style="@style/HowToPlay.Text"
+                style="@style/Learn.Text"
                 android:text="@string/lesson_solved_text" />
 
             <TextView
                 android:id="@+id/errors_title"
-                style="@style/HowToPlay.Title"
+                style="@style/Learn.Title"
                 android:text="@string/errors" />
 
             <TextView
-                style="@style/HowToPlay.Text"
+                style="@style/Learn.Text"
                 android:text="@string/lesson_errors" />
 
             <TextView
                 android:id="@+id/hints_title"
-                style="@style/HowToPlay.Title"
+                style="@style/Learn.Title"
                 android:text="@string/hints" />
 
             <TextView
-                style="@style/HowToPlay.Text"
+                style="@style/Learn.Text"
                 android:text="@string/lesson_hints" />
 
             <TextView
                 android:id="@+id/shortcuts_title"
-                style="@style/HowToPlay.Title"
+                style="@style/Learn.Title"
                 android:text="@string/shortcuts" />
 
             <TextView
-                style="@style/HowToPlay.Text"
+                style="@style/Learn.Text"
                 android:text="@string/lesson_shortcuts" />
 
             <TextView
                 android:id="@+id/size16_title"
-                style="@style/HowToPlay.Title"
+                style="@style/Learn.Title"
                 android:text="@string/size16" />
 
             <TextView
-                style="@style/HowToPlay.Text"
+                style="@style/Learn.Text"
                 android:text="@string/lesson_letters" />
 
         </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
 
     </ScrollView>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/strategies_button"
+        style="@style/ButtonStyle.Filled"
+        android:layout_width="296dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:text="@string/see_strategies" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/play_button"

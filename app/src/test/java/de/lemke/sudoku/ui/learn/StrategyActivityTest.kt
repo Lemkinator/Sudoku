@@ -1,0 +1,245 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui.learn
+
+import android.content.Intent
+import android.view.View
+import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.descendants
+import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.ui.NAVIGATION_BAR_HEIGHT
+import de.lemke.sudoku.ui.bottomInWindow
+import de.lemke.sudoku.ui.page
+import de.lemke.sudoku.ui.showNavigationBar
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeLessThanOrEqual
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import dev.oneuiproject.oneui.design.R as designR
+
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@Config(application = HiltTestApplication::class, sdk = [36])
+class StrategyActivityTest {
+    @get:Rule(order = 0)
+    val hiltRule = HiltTestRule(this)
+
+    private fun launch(
+        page: StrategyPage?,
+        block: (ActivityScenario<StrategyActivity>) -> Unit,
+    ) {
+        val intent = Intent(ApplicationProvider.getApplicationContext(), StrategyActivity::class.java)
+        if (page != null) intent.putExtra("page", page)
+        ActivityScenario.launch<StrategyActivity>(intent).use(block)
+    }
+
+    private fun onPage(
+        page: StrategyPage?,
+        block: (StrategyActivity) -> Unit,
+    ) = launch(page) { scenario -> scenario.onActivity(block) }
+
+    private val StrategyActivity.pageTitle: String get() = binding.toolbarLayout.collapsedTitle.toString()
+
+    private val TextView.string: String get() = text.toString()
+
+    private val StrategyActivity.scene: String get() = binding.explanation.sceneText.string
+
+    private val StrategyActivity.progress: String get() = binding.navigation.progress.string
+
+    private fun StrategyActivity.next() = binding.navigation.nextButton.performClick()
+
+    private fun StrategyActivity.back() = binding.navigation.backButton.performClick()
+
+    /** `CardItemView` registers its click listener on the inner container, so a click on the card itself reaches no listener. */
+    private fun StrategyActivity.openNextPage() =
+        binding.explanation.nextPage
+            .findViewById<View>(designR.id.cardview_container)
+            .performClick()
+
+    @Test
+    fun `Next and Back lead through the scenes`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.pageTitle shouldBe "Pointing"
+            activity.binding.toolbarLayout.collapsedSubtitle
+                .shouldBeNull()
+            activity.binding.lookForText.string shouldBe "A number whose places in a block all lie in one row or one column."
+            activity.binding.explanation.tipText.string shouldBe "Three places in one line work just as well as two."
+            activity.scene shouldBe "This block still needs an 8."
+            activity.progress shouldBe "1 of 4"
+            activity.binding.navigation.backButton.isEnabled
+                .shouldBeFalse()
+
+            activity.next()
+            activity.scene shouldBe "It fits only into the two cells with the filled spot. Both lie in the same column."
+            activity.binding.navigation.backButton.isEnabled
+                .shouldBeTrue()
+            activity.next()
+            activity.scene shouldBe "One of them gets the 8. So no other cell of the column can have it. The crossed-out 8s go."
+            activity.binding.navigation.nextButton.isEnabled
+                .shouldBeTrue()
+            activity.next()
+            activity.scene shouldBe "Done. No number yet, but it helps: the fourth row now has only one place for the 8."
+            activity.progress shouldBe "4 of 4"
+            activity.binding.navigation.nextButton.isEnabled
+                .shouldBeFalse()
+
+            activity.back()
+            activity.progress shouldBe "3 of 4"
+        }
+
+    @Test
+    fun `the board follows the scene and takes no taps`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            val board = activity.binding.board
+            board.onCellClick.shouldBeNull()
+            board.isFocusable.shouldBeFalse()
+            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.AREA)
+
+            activity.next()
+
+            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.REASON)
+        }
+
+    @Test
+    fun `each scene is announced once`() =
+        launch(StrategyPage.POINTING) { scenario ->
+            var changes = 0
+            scenario.onActivity { activity ->
+                activity.binding.explanation.sceneText
+                    .doAfterTextChanged { changes++ }
+                ViewCompat.getAccessibilityLiveRegion(activity.binding.explanation.sceneText) shouldBe
+                    ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE
+                activity.next()
+                changes shouldBe 1
+            }
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            scenario.onActivity { activity ->
+                changes shouldBe 1
+                activity.openNextPage()
+                changes shouldBe 2
+            }
+        }
+
+    @Test
+    fun `the link opens the next page at its first scene`() =
+        onPage(StrategyPage.HIDDEN_SINGLE) { activity ->
+            activity.showNavigationBar()
+            activity.next()
+            activity.binding.pageScroll.scrollTo(0, 50)
+            activity.binding.explanation.nextPage.title shouldBe "Naked Single"
+
+            activity.openNextPage()
+
+            activity.pageTitle shouldBe "Naked Single"
+            ViewCompat.getAccessibilityPaneTitle(activity.binding.content) shouldBe "Naked Single"
+            activity.progress shouldBe "1 of 4"
+            activity.binding.pageScroll.scrollY shouldBe 0
+            activity.binding.explanation.nextPage.title shouldBe "Pointing"
+        }
+
+    @Test
+    fun `the last page has no link`() =
+        onPage(StrategyPage.HIDDEN_TRIPLE) { activity ->
+            activity.binding.explanation.nextPageCard.isVisible
+                .shouldBeFalse()
+        }
+
+    @Test
+    fun `without a page the first one opens`() = onPage(page = null) { activity -> activity.pageTitle shouldBe "Full House" }
+
+    @Test
+    fun `a rotation keeps the page and the scene`() =
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.onActivity { activity ->
+                activity.openNextPage()
+                activity.next()
+            }
+
+            RuntimeEnvironment.setQualifiers("+land")
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                activity.pageTitle shouldBe "Claiming"
+                activity.progress shouldBe "2 of 4"
+            }
+        }
+
+    @Test
+    fun `a resting page has no enabled back callback`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            idleMainLooper()
+            activity.onBackPressedDispatcher.hasEnabledCallbacks().shouldBeFalse()
+        }
+
+    @Test
+    @Config(qualifiers = "+de")
+    fun `German shows the English name below its own`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.pageTitle shouldBe "Zeigendes Paar"
+            activity.binding.toolbarLayout.collapsedSubtitle
+                .toString() shouldBe "Pointing"
+        }
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp-port-xhdpi")
+    fun `German with the largest font keeps the buttons whole in portrait`() = shouldKeepTheButtons()
+
+    @Test
+    @Config(qualifiers = "de-w640dp-h360dp-land-xhdpi")
+    fun `German with the largest font keeps the buttons whole in landscape`() = shouldKeepTheButtons()
+
+    private fun shouldKeepTheButtons() {
+        RuntimeEnvironment.setFontScale(2f)
+        onPage(StrategyPage.HIDDEN_SINGLE) { activity ->
+            activity.showNavigationBar()
+
+            activity.binding.navigation.root
+                .bottomInWindow() shouldBeLessThanOrEqual activity.page.height - NAVIGATION_BAR_HEIGHT
+            activity.binding.navigation.root.descendants
+                .filterIsInstance<TextView>()
+                .forEach { it.shouldNotBeCut() }
+            activity.binding.pageScroll.height shouldBeGreaterThan 0
+            activity.binding.board.height shouldBeGreaterThan 0
+        }
+    }
+
+    private fun TextView.shouldNotBeCut() {
+        val layout = layout.shouldNotBeNull()
+        (0 until layout.lineCount).sumOf { layout.getEllipsisCount(it) } shouldBe 0
+        layout.height shouldBeLessThanOrEqual height - compoundPaddingTop - compoundPaddingBottom
+    }
+}

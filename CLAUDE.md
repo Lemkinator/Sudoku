@@ -148,12 +148,18 @@ one, below a fixed frame. The zoom is not stored; a resume and a win show the fu
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
 largest square the controls leave, centered in the rest. `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
-lines of two when a word or a button would not fit. `SudokuActivity` and `HowToPlayActivity` have no orientation lock, so a rotation recreates them.
+lines of two when a word or a button would not fit. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
 
 **How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
 `reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
 `HowToPlayViewModel` keeps it in the saved state; the activity only draws it and ends on a page with what else is good to know. On the first
-start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding.
+start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding. That page also opens the strategies.
+
+**Strategies:** `StrategiesActivity` lists the pages by `StrategyGroup`, `StrategyActivity` shows one. A `StrategyPage` is data: its texts, its
+`Technique`s (`StrategyPage.of` finds the page of one) and its `Example`, a 9x9 position with the changes its step makes. The step
+itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page shows what a hint shows. `StrategyPagesTest` proves that each
+example has one solution and that the engine finds its step. `Example.render` draws one `SceneStage`; the last one shows the board after the step.
+A link to the next page changes the page in place, so Back always returns to the list.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

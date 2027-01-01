@@ -1,0 +1,142 @@
+/*
+ * Copyright 2022-2026 Leonard Lemke
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package de.lemke.sudoku.ui.learn
+
+import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
+import androidx.reflect.DeviceInfo
+import androidx.test.core.app.ActivityScenario
+import dagger.hilt.android.testing.HiltAndroidTest
+import dagger.hilt.android.testing.HiltTestApplication
+import de.lemke.commonutils.HiltTestRule
+import de.lemke.commonutils.idleMainLooper
+import de.lemke.commonutils.shouldBePopOverTo
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@HiltAndroidTest
+@RunWith(RobolectricTestRunner::class)
+@Config(application = HiltTestApplication::class, sdk = [36], qualifiers = "+h2000dp")
+class StrategiesActivityTest {
+    @get:Rule(order = 0)
+    val hiltRule = HiltTestRule(this)
+
+    @After
+    fun unmockDeviceInfo() {
+        unmockkStatic(DeviceInfo::class)
+    }
+
+    private fun launch(block: (StrategiesActivity) -> Unit) {
+        ActivityScenario.launch(StrategiesActivity::class.java).use { scenario ->
+            idleMainLooper()
+            scenario.onActivity(block)
+        }
+    }
+
+    private val StrategiesActivity.holders: List<StrategyListAdapter.Holder>
+        get() =
+            with(binding.strategyList) {
+                List(adapter.shouldNotBeNull().itemCount) { findViewHolderForAdapterPosition(it) as StrategyListAdapter.Holder }
+            }
+
+    private fun StrategiesActivity.rowOf(name: String): StrategyListAdapter.PageHolder =
+        holders.filterIsInstance<StrategyListAdapter.PageHolder>().single {
+            it.binding.name.text
+                .toString() == name
+        }
+
+    private fun StrategyListAdapter.Holder.label(): String =
+        when (this) {
+            is StrategyListAdapter.GroupHolder -> "# ${textView.text}"
+            is StrategyListAdapter.PageHolder -> binding.name.text.toString()
+        }
+
+    @Test
+    fun `the list shows the pages below their groups`() =
+        launch { activity ->
+            activity.holders.map { it.label() } shouldBe
+                listOf(
+                    "# Start here",
+                    "Full House",
+                    "Hidden Single",
+                    "Naked Single",
+                    "# With notes",
+                    "Pointing",
+                    "Claiming",
+                    "Naked Pair",
+                    "Hidden Pair",
+                    "Naked Triple",
+                    "Hidden Triple",
+                )
+            activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
+                listOf("# Start here", "# With notes")
+        }
+
+    @Test
+    fun `English shows no second name`() =
+        launch { activity ->
+            val row = activity.rowOf("Pointing").binding
+            row.summary.text.toString() shouldBe "A block points along a line."
+            row.englishName.visibility shouldBe View.GONE
+        }
+
+    @Test
+    @Config(qualifiers = "+de-h2000dp")
+    fun `German shows the English name below its own`() =
+        launch { activity ->
+            val row = activity.rowOf("Zeigendes Paar").binding
+            row.englishName.isVisible.shouldBeTrue()
+            row.englishName.text.toString() shouldBe "Pointing"
+        }
+
+    @Test
+    fun `a row opens its page once`() =
+        launch { activity ->
+            val row = activity.rowOf("Claiming").itemView
+            repeat(2) { row.performClick() }
+
+            val started = shadowOf(activity).nextStartedActivity.shouldNotBeNull()
+            started.component?.className shouldBe StrategyActivity::class.java.name
+            started.getSerializableExtra("page", StrategyPage::class.java) shouldBe StrategyPage.CLAIMING
+            shadowOf(activity).nextStartedActivity shouldBe null
+        }
+
+    @Test
+    @Config(qualifiers = "+sw600dp-h2000dp")
+    fun `a page pops over on a One UI tablet`() {
+        mockkStatic(DeviceInfo::class)
+        every { DeviceInfo.isOneUI() } returns true
+        launch { activity ->
+            activity.rowOf("Claiming").itemView.performClick()
+
+            val started = shadowOf(activity).nextStartedActivityForResult.shouldNotBeNull()
+            started.intent.shouldBePopOverTo(StrategyActivity::class.java, started.options)
+        }
+    }
+}
