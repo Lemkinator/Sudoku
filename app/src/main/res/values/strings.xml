@@ -190,32 +190,12 @@
     <string name="hint_why_rectangle">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so an outlined note is right. Every crossed-out note rules that out, so it goes.</string>
     <string name="hint_why_rectangle_set">With only %1$s in the four filled cells, this Sudoku has two solutions. It has just one, so one of these cells takes an outlined number. With the other outlined cells it uses up all outlined numbers, so the crossed-out ones go.</string>
     <string name="hint_why_bug">All other free cells have exactly two notes. Without the marked %1$s, this Sudoku has two solutions. It has just one, so the %1$s stays.</string>
-    <string name="strategy_x_wing_english" translatable="false">X-Wing</string>
-    <string name="strategy_x_wing">@string/strategy_x_wing_english</string>
-    <string name="strategy_skyscraper_english" translatable="false">Skyscraper</string>
-    <string name="strategy_skyscraper">@string/strategy_skyscraper_english</string>
-    <string name="strategy_kite_english" translatable="false">2-String Kite</string>
-    <string name="strategy_kite">@string/strategy_kite_english</string>
-    <string name="strategy_xy_wing_english" translatable="false">XY-Wing</string>
-    <string name="strategy_xy_wing">@string/strategy_xy_wing_english</string>
-    <string name="strategy_w_wing_english" translatable="false">W-Wing</string>
-    <string name="strategy_w_wing">@string/strategy_w_wing_english</string>
-    <string name="strategy_swordfish_english" translatable="false">Swordfish</string>
-    <string name="strategy_swordfish">@string/strategy_swordfish_english</string>
     <string name="strategy_unique_rectangle_english" translatable="false">Unique Rectangle</string>
     <string name="strategy_unique_rectangle">@string/strategy_unique_rectangle_english</string>
     <string name="strategy_naked_quad_english" translatable="false">Naked Quad</string>
     <string name="strategy_naked_quad">@string/strategy_naked_quad_english</string>
     <string name="strategy_hidden_quad_english" translatable="false">Hidden Quad</string>
     <string name="strategy_hidden_quad">@string/strategy_hidden_quad_english</string>
-    <string name="strategy_xyz_wing_english" translatable="false">XYZ-Wing</string>
-    <string name="strategy_xyz_wing">@string/strategy_xyz_wing_english</string>
-    <string name="strategy_simple_coloring_english" translatable="false">Simple Coloring</string>
-    <string name="strategy_simple_coloring">@string/strategy_simple_coloring_english</string>
-    <string name="strategy_remote_pairs_english" translatable="false">Remote Pairs</string>
-    <string name="strategy_remote_pairs">@string/strategy_remote_pairs_english</string>
-    <string name="strategy_empty_rectangle_english" translatable="false">Empty Rectangle</string>
-    <string name="strategy_empty_rectangle">@string/strategy_empty_rectangle_english</string>
     <string name="strategy_hidden_rectangle_english" translatable="false">Hidden Rectangle</string>
     <string name="strategy_hidden_rectangle">@string/strategy_hidden_rectangle_english</string>
     <string name="strategy_bug_english" translatable="false">BUG+1</string>
@@ -224,8 +204,6 @@
     <string name="strategy_jellyfish">@string/strategy_jellyfish_english</string>
     <string name="strategy_finned_fish_english" translatable="false">Finned Fish</string>
     <string name="strategy_finned_fish">@string/strategy_finned_fish_english</string>
-    <string name="strategy_xy_chain_english" translatable="false">XY-Chain</string>
-    <string name="strategy_xy_chain">@string/strategy_xy_chain_english</string>
     <string name="board_description">Sudoku board, %1$d by %1$d</string>
     <string name="cell_description">Row %1$d, column %2$d, %3$s</string>
     <string name="day_solved">%1$s, solved</string>
