@@ -30,7 +30,7 @@ import de.lemke.sudoku.engine.Technique
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NOTES
+import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
@@ -121,7 +121,10 @@ class SudokuViewModelHintTest {
     fun `carrying out a removal writes the notes it leaves and saves them`() {
         val viewModel = running(example4)
 
-        viewModel.carryOut() shouldBe HintPanel.NotesDone(cell = 35, searching = false)
+        val done = viewModel.carryOut().shouldBeInstanceOf<HintPanel.NotesDone>()
+
+        done.step.removes shouldBe POINTING.step.removes
+        done.searching shouldBe false
 
         viewModel.sudoku.board[35].notes shouldBe NoteMask.of(3)
         viewModel.sudoku.board[53].notes shouldBe NoteMask.of(2, 3, 6)
@@ -158,7 +161,7 @@ class SudokuViewModelHintTest {
 
         viewModel.onNextHint(done)
 
-        viewModel.hint.value shouldBe HintPanel.NotesDone(cell = 35, searching = true)
+        viewModel.hint.value shouldBe HintPanel.NotesDone(done.step, searching = true)
     }
 
     @Test
@@ -270,7 +273,7 @@ class SudokuViewModelHintTest {
 
     @Test
     fun `without an explanation the selected cell is filled in for the same hint`() {
-        val viewModel = running(TWO_SOLUTIONS_WRONG_NOTES)
+        val viewModel = running(TWO_SOLUTIONS)
         viewModel.onTap(InputTap.Cell(63))
 
         viewModel.openHint() shouldBe HintPanel.Unexplained
@@ -339,7 +342,7 @@ class SudokuViewModelHintTest {
         viewModel.onHintFilledIn()
         viewModel.onHintClosed()
         viewModel.onHint()
-        viewModel.onNextHint(HintPanel.NotesDone(cell = 35, searching = false))
+        viewModel.onNextHint(HintPanel.NotesDone(POINTING.step, searching = false))
         viewModel.onWrongNumberDeleted(HintPanel.WrongNumber(cell = 35))
 
         viewModel.hint.value shouldBe why
@@ -366,7 +369,7 @@ class SudokuViewModelHintTest {
 
         viewModel.onHintCarriedOut(why)
         viewModel.onHintFilledIn()
-        viewModel.onNextHint(HintPanel.NotesDone(cell = 35, searching = false))
+        viewModel.onNextHint(HintPanel.NotesDone(POINTING.step, searching = false))
         viewModel.onWrongNumberDeleted(HintPanel.WrongNumber(cell = 35))
 
         viewModel.hint.value shouldBe HintPanel.Look(why.step)

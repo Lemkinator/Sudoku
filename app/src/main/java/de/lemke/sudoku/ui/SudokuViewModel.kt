@@ -48,7 +48,6 @@ import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
-import de.lemke.sudoku.ui.game.changedCells
 import de.lemke.sudoku.ui.game.reduceInput
 import java.io.Serializable
 import java.time.LocalDate
@@ -384,7 +383,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     fun onWrongNumberDeleted(wrong: HintPanel.WrongNumber) {
         val playing = runningGame ?: return
-        if (hint.compareAndSet(wrong, null)) play(playing, BoardMove.Erase(wrong.cell))
+        if (hint.value != wrong) return
+        play(playing, BoardMove.Erase(wrong.cell))
+        hint.value = null
     }
 
     fun onHintClosed() {
@@ -425,7 +426,7 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     private fun ruleOut(why: HintPanel.Why) {
         val playing = runningGame ?: return
-        if (!hint.compareAndSet(why, HintPanel.NotesDone(why.step.changedCells.first(), searching = false))) return
+        if (!hint.compareAndSet(why, HintPanel.NotesDone(why.step, searching = false))) return
         val changed = playing.sudoku.withNotesRuledOut(why.step)
         paidBoard = changed.board
         updatePlaying { it.copy(sudoku = changed) }

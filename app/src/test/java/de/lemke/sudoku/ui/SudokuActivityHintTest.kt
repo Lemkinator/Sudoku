@@ -17,15 +17,18 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
@@ -46,13 +49,17 @@ import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.board.KITE_16
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NOTES
+import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import de.lemke.sudoku.ui.game.StackedIconButton
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.floats.plusOrMinus
+import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
@@ -100,7 +107,10 @@ class SudokuActivityHintTest {
     }
 
     @After
-    fun resetDispatchers() = testDispatchers.reset()
+    fun resetDispatchersAndTouchMode() {
+        testDispatchers.reset()
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    }
 
     private fun launchScenario(
         sudoku: Sudoku,
@@ -128,6 +138,8 @@ class SudokuActivityHintTest {
         }
     }
 
+    private fun useKeyboard() = InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+
     private val SudokuActivity.hintButtons: List<StackedIconButton>
         get() = listOf(R.id.hint_button_1, R.id.hint_button_2, R.id.hint_button_3).map { findViewById<StackedIconButton>(it) }
 
@@ -151,10 +163,12 @@ class SudokuActivityHintTest {
 
     private fun SudokuActivity.isPanelOpen(): Boolean = binding.hintPanel.isVisible
 
-    private fun SudokuActivity.focusedCells(): List<Int> =
-        sudoku.board.cells.indices.filter {
-            checkNotNull(binding.board.accessibilityNodeProvider.createAccessibilityNodeInfo(it)).isAccessibilityFocused
-        }
+    private fun SudokuActivity.hintResult(): CharSequence? = ViewCompat.getStateDescription(binding.hintButton)
+
+    /** Robolectric's `currentFocus` only returns what a test has set. */
+    private fun SudokuActivity.focused(): View? = window.decorView.findFocus()
+
+    private fun SudokuActivity.focusedLabel(): String? = (focused() as? TextView)?.text?.toString()
 
     @Test
     fun `the hint first says where to look`() =
@@ -281,6 +295,7 @@ class SudokuActivityHintTest {
 
             activity.tapPanel("Delete number")
             activity.isPanelOpen().shouldBeFalse()
+            activity.hintResult() shouldBe "Row 2, column 2, empty"
             activity.sudoku.board[5]
                 .value
                 .shouldBeNull()
@@ -288,7 +303,7 @@ class SudokuActivityHintTest {
 
     @Test
     fun `without an explanation the hint offers to fill in a cell`() =
-        launch(TWO_SOLUTIONS_WRONG_NOTES) { activity ->
+        launch(TWO_SOLUTIONS) { activity ->
             activity.openHint()
             activity.hintText() shouldBe "I cannot explain this one. Shall I fill in a cell?"
             activity.labels() shouldBe listOf("Close", "Fill in")
@@ -298,39 +313,100 @@ class SudokuActivityHintTest {
         }
 
     @Test
-    fun `TalkBack goes to the title, to the next step and to the changed cell`() {
-        turnTalkBackOn()
+    fun `the panel has a pane title and a heading that its live text never repeats`() =
         launch { activity ->
             val title = activity.findViewById<View>(R.id.hint_title)
+            val text = activity.findViewById<View>(R.id.hint_text)
+            ViewCompat.isAccessibilityHeading(title).shouldBeTrue()
+            title.accessibilityLiveRegion shouldBe View.ACCESSIBILITY_LIVE_REGION_NONE
+            text.accessibilityLiveRegion shouldBe View.ACCESSIBILITY_LIVE_REGION_POLITE
+
             activity.openHint()
-            title.isAccessibilityFocused.shouldBeTrue()
+            ViewCompat.getAccessibilityPaneTitle(activity.binding.hintPanel) shouldBe "Hint"
+            activity.hintText() shouldNotContain "Hint"
 
             activity.tapPanel("Why?")
-            title.isAccessibilityFocused.shouldBeTrue()
-            activity.tapPanel("Do it")
-            activity.hintButtons[1]
-                .isAccessibilityFocused
-                .shouldBeTrue()
+            ViewCompat.getAccessibilityPaneTitle(activity.binding.hintPanel) shouldBe "Pointing"
+            activity.hintText() shouldNotContain "Pointing"
+        }
 
-            activity.tapPanel("Next step")
-            title.isAccessibilityFocused.shouldBeTrue()
+    @Test
+    fun `a closed hint tells the changed cell until the board changes again`() =
+        launch { activity ->
+            val button = activity.binding.hintButton
+            activity.openHint()
             activity.tapPanel("Why?")
             activity.tapPanel("Do it")
             activity.tapPanel("Done")
-            activity.focusedCells() shouldBe listOf(33)
+            activity.hintResult() shouldBe
+                "Row 4, column 9, empty, notes 3, 8 goes away. Row 6, column 9, empty, notes 2, 3, 6, 8 goes away"
+            button.accessibilityLiveRegion shouldBe View.ACCESSIBILITY_LIVE_REGION_POLITE
+
+            activity.openHint()
+            activity.hintResult().shouldBeNull()
+            activity.tapPanel("Why?")
+            activity.tapPanel("Do it")
+            activity.tapPanel("Done")
+            activity.hintResult() shouldBe "Row 4, column 7, 8, hint"
+
+            activity.viewModel.onMove(BoardMove.ToggleNote(35, 3))
+            idleMainLooper()
+            activity.hintResult().shouldBeNull()
+            button.accessibilityLiveRegion shouldBe View.ACCESSIBILITY_LIVE_REGION_NONE
+        }
+
+    @Test
+    fun `a closed hint that changed nothing tells nothing and is read again when it opens again`() =
+        launch { activity ->
+            activity.openHint()
+            val text = activity.hintText()
+            activity.tapPanel("Close")
+            activity.hintResult().shouldBeNull()
+            activity.hintText() shouldBe ""
+
+            activity.openHint()
+            activity.hintText() shouldBe text
+        }
+
+    @Test
+    fun `the keyboard stays on the button that goes on and returns to the hint button`() {
+        useKeyboard()
+        launch { activity ->
+            activity.binding.hintButton
+                .requestFocus()
+                .shouldBeTrue()
+
+            activity.openHint()
+            activity.focusedLabel() shouldBe "Why?"
+            activity.tapPanel("Why?")
+            activity.focusedLabel() shouldBe "Do it"
+            activity.tapPanel("Do it")
+            activity.focusedLabel() shouldBe "Next step"
+
+            search.pause()
+            activity.tapPanel("Next step")
+            activity.focusedLabel() shouldBe "Done"
+            search.resume()
+            idleMainLooper()
+            activity.focusedLabel() shouldBe "Why?"
+
+            activity.tapPanel("Close")
+            activity.focused() shouldBe activity.binding.hintButton
         }
     }
 
     @Test
-    fun `TalkBack goes back to the hint button when a closed hint changed nothing`() {
-        turnTalkBackOn()
+    fun `a hint opened by key leaves the keyboard on the board`() {
+        useKeyboard()
         launch { activity ->
-            activity.openHint()
-            activity.tapPanel("Close")
-
-            activity.binding.hintButton.isAccessibilityFocused
+            activity.binding.board
+                .requestFocus()
                 .shouldBeTrue()
-            activity.focusedCells() shouldBe emptyList()
+
+            activity.openHint()
+            activity.focused() shouldBe activity.binding.board
+            activity.tapPanel("Close")
+            activity.focused() shouldBe activity.binding.board
         }
     }
 
@@ -420,6 +496,44 @@ class SudokuActivityHintTest {
             activity.hintText() shouldBe "Look at the marked block. No number yet, but some notes can go."
         }
 
+    private fun panelFitsWith(vararg labels: String) =
+        launch { activity ->
+            RuntimeEnvironment.getFontScale() shouldBe 2f
+            val panel = activity.binding.hintPanel
+            activity.openHint()
+            labels.forEach { label ->
+                activity.tapPanel(label)
+                activity.hintButtons.filter { it.isVisible }.forEach { button ->
+                    withClue("${button.text} after $label") {
+                        val bounds = Rect(0, 0, button.width, button.height)
+                        panel.offsetDescendantRectToMyCoords(button, bounds)
+                        Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
+                        button.height shouldBeGreaterThanOrEqual
+                            button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
+                        (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
+                    }
+                }
+                withClue("text after $label") {
+                    val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
+                    activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
+                }
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font keeps the buttons whole and room for the text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        panelFitsWith("Why?", "Do it", "Next step", "Why?", "Do it")
+    }
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp")
+    fun `the largest font keeps the German buttons whole and room for the text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
+    }
+
     @Test
     fun `opening a hint resets the zoom and a new stage keeps it`() =
         launch(testSudoku(size = SudokuSize.SIXTEEN).copy(board = KITE_16.board)) { activity ->
@@ -442,13 +556,20 @@ class SudokuActivityHintTest {
             open.fold(sudoku) { game, cell ->
                 checkNotNull(game.play(BoardMove.Enter(cell, game.board[cell].solution))).sudoku
             }
+        useKeyboard()
         launch(nearlyDone) { activity ->
+            activity.binding.hintButton
+                .requestFocus()
+                .shouldBeTrue()
             activity.openHint()
             activity.tapPanel("Why?")
             activity.tapPanel("Do it")
 
             activity.playing.phase shouldBe Phase.Won
             activity.isPanelOpen().shouldBeFalse()
+            activity.binding.gameButtons
+                .hasFocus()
+                .shouldBeFalse()
         }
     }
 

@@ -19,18 +19,16 @@ package de.lemke.sudoku.ui.game
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
 import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import de.lemke.sudoku.databinding.HintPanelBinding
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout
 
-/** One button of the hint panel. [getsFocus] says that TalkBack goes on here and not at the title. */
+/** One button of the hint panel. */
 class HintButton(
     @param:StringRes val label: Int,
     val enabled: Boolean = true,
-    val getsFocus: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -46,10 +44,14 @@ class HintPanelView(
         ViewCompat.setAccessibilityHeading(binding.hintTitle, true)
     }
 
+    /** Shows a stage. With [takesFocus] the keyboard goes on at the last button that is on, as it does from stage to stage. */
     fun bind(
         text: HintText,
         buttons: List<HintButton>,
+        takesFocus: Boolean,
     ) {
+        val movesFocus = takesFocus || hasFocus()
+        ViewCompat.setAccessibilityPaneTitle(this, text.title)
         isVisible = true
         binding.hintTitle.text = text.title
         binding.hintEnglishTitle.isVisible = text.englishTitle != null
@@ -57,9 +59,13 @@ class HintPanelView(
         if (binding.hintText.text.toString() != text.text) binding.hintText.text = text.text
         binding.hintScroll.scrollTo(0, 0)
         buttonViews.forEachIndexed { index, view -> view.bind(buttons.getOrNull(index)) }
-        val focused = buttons.indexOfFirst { it.getsFocus }
-        val target = if (focused >= 0) buttonViews[focused] else binding.hintTitle
-        target.performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS, null)
+        if (movesFocus) buttonViews.last { it.isVisible && it.isEnabled }.requestFocus()
+    }
+
+    /** Hides the panel. Its text goes too, so that the live region reads the same hint again when it is opened again. */
+    fun close() {
+        isVisible = false
+        binding.hintText.text = null
     }
 
     private fun StackedIconButton.bind(button: HintButton?) {

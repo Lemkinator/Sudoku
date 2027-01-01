@@ -24,6 +24,8 @@ import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.toSudokuDigitChar
 import de.lemke.sudoku.engine.HintStep
 import de.lemke.sudoku.engine.Technique
+import de.lemke.sudoku.ui.board.BoardDescriber
+import de.lemke.sudoku.ui.board.BoardRender
 
 /** The words of a hint. [englishTitle] is the English name of a strategy, null where [title] says the same. */
 data class HintText(
@@ -46,6 +48,40 @@ internal fun Context.hintTextOf(
         HintText(name, getString(strategy.english).takeIf { it != name }, text)
     } else {
         HintText(getString(R.string.hint), englishTitle = null, text)
+    }
+}
+
+/** What the closed [panel] has changed on [board], in the words of the cells; null if nothing. */
+internal fun Context.hintResultOf(
+    panel: HintPanel?,
+    board: Board,
+): String? {
+    val render = BoardRender(board)
+    val describer = BoardDescriber(resources)
+    return when (panel) {
+        is HintPanel.WrongNumber -> {
+            describer.describe(render, panel.cell).takeIf { board[panel.cell].value == null }
+        }
+
+        is HintPanel.NumberDone -> {
+            describer.describe(render, panel.cell)
+        }
+
+        is HintPanel.NotesDone -> {
+            panel.step.changedCells.joinToString(". ") { cell ->
+                panel.step.removes
+                    .filter { it.cell == cell }
+                    .map { it.digit }
+                    .sorted()
+                    .fold(describer.describe(render, cell)) { before, digit ->
+                        getString(R.string.cell_ruled_out, before, digit.toSudokuDigitChar())
+                    }
+            }
+        }
+
+        is HintPanel.Look, is HintPanel.Why, HintPanel.Unexplained, null -> {
+            null
+        }
     }
 }
 
@@ -137,6 +173,8 @@ private fun Context.placesOf(
             emptyList()
         }
     }
+
+private val HintStep.changedCells: List<Int> get() = (removes + setOfNotNull(places)).map { it.cell }.distinct().sorted()
 
 private fun Context.cellPlace(
     cell: Int,

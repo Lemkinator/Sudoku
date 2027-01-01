@@ -46,7 +46,7 @@ internal fun SudokuViewModel.hintButtonsOf(panel: HintPanel): List<HintButton> {
         }
 
         is HintPanel.NotesDone -> {
-            listOf(done, HintButton(R.string.hint_next, enabled = !panel.searching, getsFocus = true) { onNextHint(panel) })
+            listOf(done, HintButton(R.string.hint_next, enabled = !panel.searching) { onNextHint(panel) })
         }
 
         HintPanel.Unexplained -> {

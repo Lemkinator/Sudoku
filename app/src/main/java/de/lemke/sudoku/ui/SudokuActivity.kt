@@ -25,7 +25,6 @@ import android.view.Menu
 import android.view.MenuItem
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.view.accessibility.AccessibilityManager
-import android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -74,8 +73,8 @@ import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
-import de.lemke.sudoku.ui.game.changedCellOn
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
+import de.lemke.sudoku.ui.game.hintResultOf
 import de.lemke.sudoku.ui.game.hintTextOf
 import de.lemke.sudoku.ui.game.renderOn
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
@@ -129,6 +128,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     private var renderedMenuState: Pair<Boolean, Phase>? = null
     private var renderedHint: HintPanel? = null
     private var boardWithWrittenNotes: Board? = null
+    private var boardWithHintResult: Board? = null
     private val hintBackCallback =
         object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = viewModel.onHintClosed()
@@ -493,32 +493,56 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         binding.hintButton.isVisible = playing.sudoku.info.isHintAvailable
         refreshFillNotesButton(playing.sudoku.info, board)
         hintBackCallback.isEnabled = hint != null && playing.running
-        if (hint != renderedHint) renderHint(hint, board)
+        if (hint != renderedHint) renderHint(hint, playing)
+        if (board != boardWithHintResult) clearHintResult()
     }
 
     private fun renderHint(
         hint: HintPanel?,
-        board: Board,
+        playing: SudokuGame.Playing,
     ) {
         val previous = renderedHint
         renderedHint = hint
-        binding.gameButtons.isInvisible = hint != null
-        if (hint == null) {
-            binding.hintPanel.isVisible = false
-            focusAfterHint(previous.changedCellOn(board))
-        } else {
-            if (previous == null) binding.board.resetZoom()
-            val namesPlaces = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-            binding.hintPanel.bind(hintTextOf(hint, board, namesPlaces), viewModel.hintButtonsOf(hint))
-        }
+        if (hint == null) closeHint(previous, playing) else showHint(hint, playing.sudoku.board, opens = previous == null)
     }
 
-    private fun focusAfterHint(changedCell: Int?) {
-        if (changedCell == null) {
-            binding.hintButton.performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS, null)
-        } else {
-            binding.board.accessibilityNodeProvider.performAction(changedCell, ACTION_ACCESSIBILITY_FOCUS, null)
+    private fun showHint(
+        hint: HintPanel,
+        board: Board,
+        opens: Boolean,
+    ) {
+        if (opens) {
+            binding.board.resetZoom()
+            boardWithHintResult = null
         }
+        val namesPlaces = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+        binding.hintPanel.bind(
+            hintTextOf(hint, board, namesPlaces),
+            viewModel.hintButtonsOf(hint),
+            takesFocus = binding.gameButtons.hasFocus(),
+        )
+        binding.gameButtons.isInvisible = true
+    }
+
+    private fun closeHint(
+        closed: HintPanel?,
+        playing: SudokuGame.Playing,
+    ) {
+        val hadFocus = binding.hintPanel.hasFocus()
+        val result = hintResultOf(closed, playing.sudoku.board)
+        // While the button is still hidden, or TalkBack reads it once for the live region and once for the result.
+        if (result != null) ViewCompat.setAccessibilityLiveRegion(binding.hintButton, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
+        binding.gameButtons.isInvisible = false
+        if (hadFocus && !playing.ended) binding.hintButton.requestFocus()
+        binding.hintPanel.close()
+        boardWithHintResult = playing.sudoku.board
+        ViewCompat.setStateDescription(binding.hintButton, result)
+    }
+
+    /** The live region ends first, or TalkBack reads the button when its state goes. */
+    private fun clearHintResult() {
+        ViewCompat.setAccessibilityLiveRegion(binding.hintButton, ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE)
+        ViewCompat.setStateDescription(binding.hintButton, null)
     }
 
     private fun renderControls(

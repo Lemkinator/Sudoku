@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.test.core.app.ApplicationProvider
 import de.lemke.sudoku.domain.model.Board
+import de.lemke.sudoku.domain.model.Cell
 import de.lemke.sudoku.domain.model.CellOrigin
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.engine.Candidate
@@ -32,7 +33,6 @@ import de.lemke.sudoku.ui.board.HIDDEN_SINGLE
 import de.lemke.sudoku.ui.board.HintBoard
 import de.lemke.sudoku.ui.board.HintStage
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.TWO_SOLUTIONS_WRONG_NUMBER
 import de.lemke.sudoku.ui.board.marksOf
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldBeNull
@@ -212,7 +212,7 @@ class HintTextTest {
 
         textOf(HintPanel.WrongNumber(cell = 10)) shouldBe "One number is wrong. Delete it first. Row 2, column 2."
         textOf(HintPanel.NumberDone(cell = 33, digit = 8)) shouldBe "The 8 is in. Row 4, column 7."
-        textOf(HintPanel.NotesDone(cell = 35, searching = false)) shouldBe "These notes are gone. No number yet."
+        textOf(HintPanel.NotesDone(POINTING.step, searching = false)) shouldBe "These notes are gone. No number yet."
         textOf(HintPanel.Unexplained) shouldBe "I cannot explain this one. Shall I fill in a cell?"
     }
 
@@ -241,7 +241,8 @@ class HintTextTest {
     fun `a single that the filled cells prove says so`() {
         val naked = examples().getValue("3")
 
-        why(HIDDEN_SINGLE.step, HIDDEN_SINGLE.board) shouldBe "The marked 8 blocks every other free cell. So the 8 goes here."
+        why(HIDDEN_SINGLE.step, HIDDEN_SINGLE.board) shouldBe
+            "Each marked 8 blocks other free cells. Only this one is left, so the 8 goes here."
         why(naked.step, naked.board) shouldBe "This cell sees every other number. Only the 4 is left."
     }
 
@@ -257,6 +258,20 @@ class HintTextTest {
     }
 
     @Test
+    fun `a rectangle with helper cells does not say that an outlined note is right`() {
+        val examples = examples()
+
+        why(examples.getValue("23b").step, examples.getValue("23b").noted()) shouldBe
+            "With only 4 and 6 in the four filled cells, this Sudoku has two solutions. " +
+            "It has just one, so one of these cells takes an outlined number. " +
+            "With the other outlined cells it uses up all outlined numbers, so the crossed-out ones go."
+        listOf("23a", "23c", "23d", "24").forEach { number ->
+            val example = examples.getValue(number)
+            withClue(number) { ("so an outlined note is right" in why(example.step, example.noted())) shouldBe true }
+        }
+    }
+
+    @Test
     fun `a color that meets itself is wrong as a whole`() {
         val examples = examples()
 
@@ -266,11 +281,9 @@ class HintTextTest {
 
     @Test
     fun `notes that only earlier steps rule out get a sentence`() {
-        val board = TWO_SOLUTIONS_WRONG_NUMBER.board
-        val step = board.hint()
+        val step = with(POINTING.step) { HintStep(technique, places, removes, pattern, candidates, usesEarlierNotes = true) }
 
-        step.usesEarlierNotes shouldBe true
-        why(step, board).endsWith("Earlier steps already ruled out some notes. They are missing here.") shouldBe true
+        why(step, POINTING.noted()).endsWith("Earlier steps already ruled out some notes. They are missing here.") shouldBe true
     }
 
     @Test
@@ -296,19 +309,22 @@ class HintTextTest {
         HintPanel.Look(POINTING.step).renderOn(board)?.marks shouldBe marksOf(POINTING.step, HintStage.LOOK)
         (HintPanel.Why(POINTING.step) as HintPanel).renderOn(board)?.marks shouldBe marksOf(POINTING.step, HintStage.WHY)
         HintPanel.WrongNumber(cell = 5).renderOn(board)?.ringed shouldBe 5
-        listOf(HintPanel.NumberDone(33, 8), HintPanel.NotesDone(35, searching = false), HintPanel.Unexplained, null)
+        listOf(HintPanel.NumberDone(33, 8), HintPanel.NotesDone(POINTING.step, searching = false), HintPanel.Unexplained, null)
             .forEach { it.renderOn(board).shouldBeNull() }
     }
 
     @Test
-    fun `a closed panel leads to the cell it changed`() {
+    fun `a closed panel tells what it changed in the words of the cells`() {
         val board = POINTING.board
+        val numberIn = board.with(33, Cell(8, value = 8, origin = CellOrigin.HINT))
+        val notesGone = board.withNotesRuledOut(POINTING.step)
         val unchanged = listOf(HintPanel.Look(POINTING.step), HintPanel.Why(POINTING.step), HintPanel.Unexplained, null)
 
-        HintPanel.NumberDone(cell = 33, digit = 8).changedCellOn(board) shouldBe 33
-        HintPanel.NotesDone(cell = 35, searching = false).changedCellOn(board) shouldBe 35
-        HintPanel.WrongNumber(cell = 35).changedCellOn(board) shouldBe 35
-        HintPanel.WrongNumber(cell = 0).changedCellOn(board).shouldBeNull()
-        unchanged.forEach { it.changedCellOn(board).shouldBeNull() }
+        context.hintResultOf(HintPanel.NumberDone(cell = 33, digit = 8), numberIn) shouldBe "Row 4, column 7, 8, hint"
+        context.hintResultOf(HintPanel.NotesDone(POINTING.step, searching = false), notesGone) shouldBe
+            "Row 4, column 9, empty, notes 3, 8 goes away. Row 6, column 9, empty, notes 2, 3, 6, 8 goes away"
+        context.hintResultOf(HintPanel.WrongNumber(cell = 8), board) shouldBe "Row 1, column 9, empty"
+        context.hintResultOf(HintPanel.WrongNumber(cell = 0), board).shouldBeNull()
+        unchanged.forEach { context.hintResultOf(it, board).shouldBeNull() }
     }
 }

@@ -164,12 +164,14 @@ explains no technique: its `HandMarkedExample` names the marks of each scene by 
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
 
-**Hints:** normal games only, without a limit. `FindHintUseCase` reports a wrong number first, for free, else the easiest `HintStep`, and nothing
-that contradicts the stored solution, because an imported puzzle can have several. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
+**Hints:** normal games only, without a limit. `FindHintUseCase` reports a wrong number first, for free, else the easiest `HintStep`. An imported
+puzzle can have several solutions, so the engine leaves out the techniques that assume a single one there. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
 stage of the open hint: it survives a rotation, not the process. While it is open, taps, keys and moves do nothing; the board keeps its
 listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a hint on the board that the last one left is the same hint.
 `HintPanelView` lies over the controls as the third child of `GameLayout` and never moves the board. `HintReason` and `HintText` hold one
 reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
+No code moves the TalkBack focus: the panel has a pane title, its text is a live region, and after it closes the hint button tells the changed
+cell as its state until the board changes. The keyboard focus stays on the last button of the panel and returns to the hint button.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

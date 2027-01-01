@@ -16,7 +16,6 @@
 
 package de.lemke.sudoku.ui.game
 
-import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.engine.HintStep
 
 /** What the open hint shows. The player walks through its stages; the board changes only when a step is carried out. */
@@ -33,24 +32,12 @@ sealed interface HintPanel {
         val digit: Int,
     ) : HintPanel
 
-    /** The notes of a step are gone, first those of [cell]. The search for the next step belongs to the same hint. */
+    /** The notes of [step] are gone. The search for the next step belongs to the same hint. */
     data class NotesDone(
-        val cell: Int,
+        val step: HintStep,
         val searching: Boolean,
     ) : HintPanel
 
     /** No strategy finds a step. */
     data object Unexplained : HintPanel
 }
-
-/** The cells that carrying out this step changes, in board order. */
-internal val HintStep.changedCells: List<Int> get() = (removes + setOfNotNull(places)).map { it.cell }.distinct().sorted()
-
-/** The cell that this hint changed on [board], where TalkBack goes on once the panel is closed. */
-internal fun HintPanel?.changedCellOn(board: Board): Int? =
-    when (this) {
-        is HintPanel.WrongNumber -> cell.takeIf { board[it].value == null }
-        is HintPanel.NumberDone -> cell
-        is HintPanel.NotesDone -> cell
-        is HintPanel.Look, is HintPanel.Why, HintPanel.Unexplained, null -> null
-    }
