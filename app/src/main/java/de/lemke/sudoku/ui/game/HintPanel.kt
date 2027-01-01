@@ -43,6 +43,9 @@ sealed interface HintPanel {
     data object Unexplained : HintPanel
 }
 
+/** The cells that carrying out this step changes, in board order. */
+internal val HintStep.changedCells: List<Int> get() = (removes + setOfNotNull(places)).map { it.cell }.distinct().sorted()
+
 /** The cell that this hint changed on [board], where TalkBack goes on once the panel is closed. */
 internal fun HintPanel?.changedCellOn(board: Board): Int? =
     when (this) {

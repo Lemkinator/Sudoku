@@ -48,6 +48,7 @@ import de.lemke.sudoku.ui.game.HintPanel
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
 import de.lemke.sudoku.ui.game.boardRenderOf
+import de.lemke.sudoku.ui.game.changedCells
 import de.lemke.sudoku.ui.game.reduceInput
 import java.io.Serializable
 import java.time.LocalDate
@@ -359,8 +360,8 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
 
     /** Looks for the easiest next step, near the selected cell. A change of the board drops the search. */
     fun onHint() {
-        val sudoku = playableGame?.sudoku ?: return
-        if (hintSearch?.isActive != true) searchHint(sudoku)
+        val playing = playableGame ?: return
+        if (hintSearch?.isActive != true) searchHint(playing.sudoku)
     }
 
     fun onHintExplained(look: HintPanel.Look) = goOn(look, HintPanel.Why(look.step))
@@ -377,8 +378,8 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     fun onHintFilledIn() = fillIn(HintPanel.Unexplained) { it.board.cellToFillIn(selectedCell) }
 
     fun onNextHint(done: HintPanel.NotesDone) {
-        val sudoku = runningGame?.sudoku ?: return
-        if (hint.compareAndSet(done, done.copy(searching = true))) searchHint(sudoku)
+        val playing = runningGame ?: return
+        if (hint.compareAndSet(done, done.copy(searching = true))) searchHint(playing.sudoku)
     }
 
     fun onWrongNumberDeleted(wrong: HintPanel.WrongNumber) {
@@ -423,9 +424,9 @@ class SudokuViewModel @Suppress("LongParameterList") @Inject constructor(
     }
 
     private fun ruleOut(why: HintPanel.Why) {
-        val sudoku = runningGame?.sudoku ?: return
-        if (!hint.compareAndSet(why, HintPanel.NotesDone(why.step.removes.minOf { it.cell }, searching = false))) return
-        val changed = sudoku.withNotesRuledOut(why.step)
+        val playing = runningGame ?: return
+        if (!hint.compareAndSet(why, HintPanel.NotesDone(why.step.changedCells.first(), searching = false))) return
+        val changed = playing.sudoku.withNotesRuledOut(why.step)
         paidBoard = changed.board
         updatePlaying { it.copy(sudoku = changed) }
         queueSudokuSave.launch(changed)

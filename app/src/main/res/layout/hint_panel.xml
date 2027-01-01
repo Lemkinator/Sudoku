@@ -35,7 +35,6 @@
             <TextView
                 android:id="@+id/hint_title"
                 style="@style/HintPanel.Title"
-                android:accessibilityHeading="true"
                 tools:text="@string/strategy_pointing" />
 
             <TextView

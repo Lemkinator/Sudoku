@@ -17,7 +17,6 @@
 package de.lemke.sudoku.ui.game
 
 import android.content.Context
-import android.content.res.Configuration
 import android.icu.text.ListFormatter
 import androidx.annotation.StringRes
 import de.lemke.sudoku.R
@@ -25,7 +24,6 @@ import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.toSudokuDigitChar
 import de.lemke.sudoku.engine.HintStep
 import de.lemke.sudoku.engine.Technique
-import java.util.Locale
 
 /** The words of a hint. [englishTitle] is the English name of a strategy, null where [title] says the same. */
 data class HintText(
@@ -43,16 +41,12 @@ internal fun Context.hintTextOf(
     val places = if (namesPlaces) placesOf(panel, board) else emptyList()
     val text = (sentencesOf(panel, board) + places).joinToString(" ")
     return if (panel is HintPanel.Why) {
-        val name = getString(panel.step.technique.hintName)
-        HintText(name, englishNameOf(panel.step.technique).takeIf { it != name }, text)
+        val strategy = panel.step.technique.strategyName
+        val name = getString(strategy.local)
+        HintText(name, getString(strategy.english).takeIf { it != name }, text)
     } else {
         HintText(getString(R.string.hint), englishTitle = null, text)
     }
-}
-
-private fun Context.englishNameOf(technique: Technique): String {
-    val english = Configuration(resources.configuration).apply { setLocale(Locale.ENGLISH) }
-    return createConfigurationContext(english).getString(technique.hintName)
 }
 
 private fun Context.sentencesOf(
@@ -75,9 +69,9 @@ private fun Context.reasonsOf(
     val reason = why.step.reasonOn(board)
     val render = why.renderOn(board)
     return listOfNotNull(
-        getString(reason.text, *reason.digits.map(::spoken).toTypedArray()),
+        getString(reason.text, spoken(reason.digits), spoken(reason.otherDigits)),
         getString(R.string.hint_earlier_notes).takeIf { why.step.usesEarlierNotes },
-        getString(R.string.hint_pale_notes).takeIf { board.cells.indices.any { !render.missingNotesOf(it).isEmpty() } },
+        getString(R.string.hint_pale_notes).takeIf { board.cells.indices.any { cell -> !render.missingNotesOf(cell).isEmpty() } },
     )
 }
 
@@ -143,8 +137,6 @@ private fun Context.placesOf(
             emptyList()
         }
     }
-
-private val HintStep.changedCells: List<Int> get() = (removes + setOfNotNull(places)).map { it.cell }.distinct().sorted()
 
 private fun Context.cellPlace(
     cell: Int,

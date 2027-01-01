@@ -347,6 +347,17 @@ class SudokuViewModelHintTest {
     }
 
     @Test
+    fun `closing without an open hint changes nothing`() {
+        val viewModel = running(example4)
+        val before = viewModel.playing
+
+        viewModel.onHintClosed()
+
+        viewModel.hint.value.shouldBeNull()
+        viewModel.playing shouldBe before
+    }
+
+    @Test
     fun `a button of an older panel does nothing`() {
         val viewModel = running(example4)
         val why = viewModel.openWhy()

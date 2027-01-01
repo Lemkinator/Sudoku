@@ -88,9 +88,8 @@ class GameLayout @JvmOverloads constructor(
         place(board, arrangement.board, width, mirrored)
         place(controls, arrangement.controls, width, mirrored)
         panel?.let {
-            val left = if (controlsAtEnd) width - it.measuredWidth else 0
-            val top = b - t - it.measuredHeight
-            place(it, Box(left.toFloat(), top.toFloat(), width.toFloat(), (b - t).toFloat()), width, mirrored)
+            val left = if (controlsAtEnd && !mirrored) width - it.measuredWidth else 0
+            it.layout(left, b - t - it.measuredHeight, left + it.measuredWidth, b - t)
         }
     }
 

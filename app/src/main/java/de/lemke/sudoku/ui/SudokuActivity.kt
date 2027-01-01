@@ -509,7 +509,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         } else {
             if (previous == null) binding.board.resetZoom()
             val namesPlaces = getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
-            binding.hintPanel.show(hintTextOf(hint, board, namesPlaces), viewModel.hintButtonsOf(hint))
+            binding.hintPanel.bind(hintTextOf(hint, board, namesPlaces), viewModel.hintButtonsOf(hint))
         }
     }
 

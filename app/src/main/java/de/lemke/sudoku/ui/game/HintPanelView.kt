@@ -21,6 +21,7 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS
 import androidx.annotation.StringRes
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import de.lemke.sudoku.databinding.HintPanelBinding
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout
@@ -41,7 +42,11 @@ class HintPanelView(
     private val binding = HintPanelBinding.inflate(LayoutInflater.from(context), this)
     private val buttonViews = with(binding) { listOf(hintButton1, hintButton2, hintButton3) }
 
-    fun show(
+    init {
+        ViewCompat.setAccessibilityHeading(binding.hintTitle, true)
+    }
+
+    fun bind(
         text: HintText,
         buttons: List<HintButton>,
     ) {
@@ -51,13 +56,13 @@ class HintPanelView(
         binding.hintEnglishTitle.text = text.englishTitle
         if (binding.hintText.text.toString() != text.text) binding.hintText.text = text.text
         binding.hintScroll.scrollTo(0, 0)
-        buttonViews.forEachIndexed { index, view -> view.show(buttons.getOrNull(index)) }
+        buttonViews.forEachIndexed { index, view -> view.bind(buttons.getOrNull(index)) }
         val focused = buttons.indexOfFirst { it.getsFocus }
         val target = if (focused >= 0) buttonViews[focused] else binding.hintTitle
         target.performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS, null)
     }
 
-    private fun StackedIconButton.show(button: HintButton?) {
+    private fun StackedIconButton.bind(button: HintButton?) {
         isVisible = button != null
         if (button == null) return
         setText(button.label)

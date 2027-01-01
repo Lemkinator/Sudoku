@@ -22,43 +22,135 @@ import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.engine.HintStep
 import de.lemke.sudoku.engine.Technique
 
-/** The sentence [text] with one digit or a list of digits for each of its arguments. */
+/** The sentence [text], whose first argument lists [digits] and whose second one, if any, lists [otherDigits]. */
 class HintReason(
     @param:StringRes val text: Int,
-    vararg val digits: Set<Int>,
+    val digits: Set<Int>,
+    val otherDigits: Set<Int> = emptySet(),
 )
 
-@get:StringRes
-internal val Technique.hintName: Int
+/** The name of a strategy in the language of the app and in English, which most guides use. */
+class StrategyName(
+    @param:StringRes val local: Int,
+    @param:StringRes val english: Int,
+)
+
+internal val Technique.strategyName: StrategyName
     get() =
         when (this) {
-            Technique.FULL_HOUSE -> R.string.strategy_full_house
-            Technique.BOX_SINGLE, Technique.LINE_SINGLE -> R.string.strategy_hidden_single
-            Technique.NAKED_SINGLE -> R.string.strategy_naked_single
-            Technique.POINTING -> R.string.strategy_pointing
-            Technique.CLAIMING -> R.string.strategy_claiming
-            Technique.NAKED_PAIR -> R.string.strategy_naked_pair
-            Technique.HIDDEN_PAIR -> R.string.strategy_hidden_pair
-            Technique.NAKED_TRIPLE -> R.string.strategy_naked_triple
-            Technique.HIDDEN_TRIPLE -> R.string.strategy_hidden_triple
-            Technique.X_WING -> R.string.strategy_x_wing
-            Technique.SKYSCRAPER -> R.string.strategy_skyscraper
-            Technique.TWO_STRING_KITE -> R.string.strategy_kite
-            Technique.XY_WING -> R.string.strategy_xy_wing
-            Technique.W_WING -> R.string.strategy_w_wing
-            Technique.SWORDFISH -> R.string.strategy_swordfish
-            Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6 -> R.string.strategy_unique_rectangle
-            Technique.NAKED_QUAD -> R.string.strategy_naked_quad
-            Technique.HIDDEN_QUAD -> R.string.strategy_hidden_quad
-            Technique.XYZ_WING -> R.string.strategy_xyz_wing
-            Technique.SIMPLE_COLORING -> R.string.strategy_simple_coloring
-            Technique.REMOTE_PAIRS -> R.string.strategy_remote_pairs
-            Technique.EMPTY_RECTANGLE -> R.string.strategy_empty_rectangle
-            Technique.HIDDEN_RECTANGLE -> R.string.strategy_hidden_rectangle
-            Technique.BUG_PLUS_ONE -> R.string.strategy_bug
-            Technique.JELLYFISH -> R.string.strategy_jellyfish
-            Technique.FINNED_FISH -> R.string.strategy_finned_fish
-            Technique.XY_CHAIN -> R.string.strategy_xy_chain
+            Technique.FULL_HOUSE -> {
+                StrategyName(R.string.strategy_full_house, R.string.strategy_full_house_english)
+            }
+
+            Technique.BOX_SINGLE, Technique.LINE_SINGLE -> {
+                StrategyName(
+                    R.string.strategy_hidden_single,
+                    R.string.strategy_hidden_single_english,
+                )
+            }
+
+            Technique.NAKED_SINGLE -> {
+                StrategyName(R.string.strategy_naked_single, R.string.strategy_naked_single_english)
+            }
+
+            Technique.POINTING -> {
+                StrategyName(R.string.strategy_pointing, R.string.strategy_pointing_english)
+            }
+
+            Technique.CLAIMING -> {
+                StrategyName(R.string.strategy_claiming, R.string.strategy_claiming_english)
+            }
+
+            Technique.NAKED_PAIR -> {
+                StrategyName(R.string.strategy_naked_pair, R.string.strategy_naked_pair_english)
+            }
+
+            Technique.HIDDEN_PAIR -> {
+                StrategyName(R.string.strategy_hidden_pair, R.string.strategy_hidden_pair_english)
+            }
+
+            Technique.NAKED_TRIPLE -> {
+                StrategyName(R.string.strategy_naked_triple, R.string.strategy_naked_triple_english)
+            }
+
+            Technique.HIDDEN_TRIPLE -> {
+                StrategyName(R.string.strategy_hidden_triple, R.string.strategy_hidden_triple_english)
+            }
+
+            Technique.X_WING -> {
+                StrategyName(R.string.strategy_x_wing, R.string.strategy_x_wing_english)
+            }
+
+            Technique.SKYSCRAPER -> {
+                StrategyName(R.string.strategy_skyscraper, R.string.strategy_skyscraper_english)
+            }
+
+            Technique.TWO_STRING_KITE -> {
+                StrategyName(R.string.strategy_kite, R.string.strategy_kite_english)
+            }
+
+            Technique.XY_WING -> {
+                StrategyName(R.string.strategy_xy_wing, R.string.strategy_xy_wing_english)
+            }
+
+            Technique.W_WING -> {
+                StrategyName(R.string.strategy_w_wing, R.string.strategy_w_wing_english)
+            }
+
+            Technique.SWORDFISH -> {
+                StrategyName(R.string.strategy_swordfish, R.string.strategy_swordfish_english)
+            }
+
+            Technique.UNIQUE_RECTANGLE_1, Technique.UNIQUE_RECTANGLES_2_TO_6 -> {
+                StrategyName(
+                    R.string.strategy_unique_rectangle,
+                    R.string.strategy_unique_rectangle_english,
+                )
+            }
+
+            Technique.NAKED_QUAD -> {
+                StrategyName(R.string.strategy_naked_quad, R.string.strategy_naked_quad_english)
+            }
+
+            Technique.HIDDEN_QUAD -> {
+                StrategyName(R.string.strategy_hidden_quad, R.string.strategy_hidden_quad_english)
+            }
+
+            Technique.XYZ_WING -> {
+                StrategyName(R.string.strategy_xyz_wing, R.string.strategy_xyz_wing_english)
+            }
+
+            Technique.SIMPLE_COLORING -> {
+                StrategyName(R.string.strategy_simple_coloring, R.string.strategy_simple_coloring_english)
+            }
+
+            Technique.REMOTE_PAIRS -> {
+                StrategyName(R.string.strategy_remote_pairs, R.string.strategy_remote_pairs_english)
+            }
+
+            Technique.EMPTY_RECTANGLE -> {
+                StrategyName(R.string.strategy_empty_rectangle, R.string.strategy_empty_rectangle_english)
+            }
+
+            Technique.HIDDEN_RECTANGLE -> {
+                StrategyName(R.string.strategy_hidden_rectangle, R.string.strategy_hidden_rectangle_english)
+            }
+
+            Technique.BUG_PLUS_ONE -> {
+                StrategyName(R.string.strategy_bug, R.string.strategy_bug_english)
+            }
+
+            Technique.JELLYFISH -> {
+                StrategyName(R.string.strategy_jellyfish, R.string.strategy_jellyfish_english)
+            }
+
+            Technique.FINNED_FISH -> {
+                StrategyName(R.string.strategy_finned_fish, R.string.strategy_finned_fish_english)
+            }
+
+            Technique.XY_CHAIN -> {
+                StrategyName(R.string.strategy_xy_chain, R.string.strategy_xy_chain_english)
+            }
         }
 
 /** Why the step holds on [board]. */

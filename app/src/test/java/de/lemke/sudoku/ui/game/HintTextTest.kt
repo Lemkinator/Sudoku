@@ -106,7 +106,7 @@ class HintTextTest {
                         Regex(
                             """%(\d)\${'$'}s""",
                         ).findAll(localized.getString(reason.text)).map { it.groupValues[1].toInt() }
-                    usedArguments.toSet() shouldBe (1..reason.digits.size).toSet()
+                    usedArguments.toSet() shouldBe if (reason.otherDigits.isEmpty()) setOf(1) else setOf(1, 2)
 
                     val marks = marksOf(example.step, HintStage.WHY).shouldNotBeNull()
                     val text = localized.hintTextOf(HintPanel.Why(example.step), board, namesPlaces = false)
