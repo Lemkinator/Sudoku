@@ -91,7 +91,7 @@ internal fun Notes.otherUniqueRectangles(): List<Step> =
             val roof = rectangle.corners.filter { mask(it) != rectangle.pair }
             val extras = roof.fold(0) { found, cell -> found or (mask(cell) and rectangle.pair.inv()) }
             val sameSingle = extras.countOneBits() == 1
-            if (sameSingle && roof.size in 2 until CORNERS) {
+            if (sameSingle && roof.size >= 2) {
                 removalSeenByAllOrNull(Technique.UNIQUE_RECTANGLES_2_TO_6, extras, roof) { rectanglePattern(rectangle) }?.let(::add)
             }
             if (roof.size == 2) {
