@@ -658,7 +658,7 @@
     <string name="strategy_name_obvious_triple">Offensichtliche Dreier</string>
     <string name="strategy_name_y_wing">Y-Flügel</string>
     <string name="strategy_name_uniqueness_test_1">Ausschluss-Rechteck Typ 1</string>
-    <string name="strategy_name_uniqueness_test_2_to_6">Ausschluss-Rechteck Typ 2 bis 6</string>
+    <string name="strategy_name_uniqueness_test_2_to_6">Ausschluss-Rechteck Typ 2–6</string>
     <string name="strategy_name_bivalue_universal_grave">Zweiwertiges Zifferngrab</string>
     <string name="strategy_name_finned_x_wing">Kreuzflügler mit Flossen</string>
     <string name="strategy_name_singles_chains">@string/strategy_name_singles_chains_english</string>

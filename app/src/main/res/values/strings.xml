@@ -718,7 +718,7 @@
     <string name="strategy_name_rectangle_elimination" translatable="false">Rectangle Elimination</string>
     <string name="strategy_name_uniqueness_test_1_english" translatable="false">Uniqueness Test 1</string>
     <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
-    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2 to 6</string>
+    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2–6</string>
     <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
     <string name="strategy_name_bivalue_universal_grave_english" translatable="false">Bivalue Universal Grave</string>
     <string name="strategy_name_bivalue_universal_grave">@string/strategy_name_bivalue_universal_grave_english</string>
