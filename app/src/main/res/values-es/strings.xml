@@ -465,7 +465,7 @@
 
     <string name="strategy_x_wing">X-Wing</string>
     <string name="strategy_x_wing_summary">Dos filas, dos columnas, un rectángulo.</string>
-    <string name="strategy_x_wing_look">Un número que solo tiene dos sitios en cada una de dos filas, y ambos están en las mismas dos columnas. También funciona al revés, con columnas y filas interintercambiadas.</string>
+    <string name="strategy_x_wing_look">Un número que solo tiene dos sitios en cada una de dos filas, y ambos están en las mismas dos columnas. También funciona al revés, con columnas y filas intercambiadas.</string>
     <string name="strategy_x_wing_area">En esta fila, el 5 solo cabe en dos casillas.</string>
     <string name="strategy_x_wing_reason">Otra fila también tiene solo dos sitios para el 5, en las mismas dos columnas. Las cuatro casillas con el círculo relleno forman un rectángulo.</string>
     <string name="strategy_x_wing_result">Si en una fila el 5 va a la izquierda, en la otra va a la derecha. Así, cada una de las dos columnas recibe su 5 de estas filas. Las demás casillas de las dos columnas pierden el 5.</string>
@@ -492,7 +492,7 @@
 
     <string name="strategy_swordfish">Pez espada</string>
     <string name="strategy_swordfish_summary">Un X-Wing con tres filas y tres columnas.</string>
-    <string name="strategy_swordfish_look">Un número que solo tiene dos o tres sitios en cada una de tres filas, todos en las mismas tres columnas. También funciona al revés, con columnas y filas interintercambiadas.</string>
+    <string name="strategy_swordfish_look">Un número que solo tiene dos o tres sitios en cada una de tres filas, todos en las mismas tres columnas. También funciona al revés, con columnas y filas intercambiadas.</string>
     <string name="strategy_swordfish_area">En esta fila, el 2 solo cabe en dos casillas.</string>
     <string name="strategy_swordfish_reason">Otras dos filas también tienen solo dos sitios cada una para el 2. Los seis sitios están en solo tres columnas.</string>
     <string name="strategy_swordfish_result">Tres filas necesitan tres doses, y cada uno va en una columna distinta. Así, las tres columnas reciben su 2 de estas filas. Las demás casillas de las columnas pierden el 2.</string>
@@ -589,7 +589,7 @@
     <string name="strategy_rectangles_2_to_6_reason">En las mismas columnas, otras dos casillas tienen solo 5 y 7. Juntas forman un rectángulo en solo dos bloques. Solo los nueves con círculo vacío no encajan.</string>
     <string name="strategy_rectangles_2_to_6_result">Con solo 5 y 7 en todas las esquinas, podrías intercambiarlos y tener otra solución. Pero solo hay una, así que uno de los nueves con círculo vacío es correcto. Las casillas con el 9 tachado ven los dos y por eso pierden el 9.</string>
     <string name="strategy_rectangles_2_to_6_done">Listo. Dos notas menos, y en el bloque de arriba a la izquierda ya solo queda un sitio para el 9.</string>
-    <string name="strategy_rectangles_2_to_6_tip">Este es el tipo 2. Los otros tipos se ven distintos, pero la idea es la misma: algo tiene que impedir que las cuatro esquinas tengan solo dos números.\nEn el tipo 3, las notas adicionales de dos esquinas vecinas funcionan como una sola casilla de un par o un trío desnudo.\nEn el tipo 4, dos esquinas vecinas tienen más notas, y uno de los dos números no cabe en otro sitio de su línea o bloque. Entonces las dos pierden el otro.\nEn el tipo 6, dos esquinas opuestas tienen más notas, y uno de los dos números solo cabe en esquinas en las dos filas y en las dos columnas. Entonces esas dos esquinas pierden ese número.</string>
+    <string name="strategy_rectangles_2_to_6_tip">Este es el tipo 2. Los otros tipos se ven distintos, pero la idea es la misma: algo tiene que impedir que las cuatro esquinas tengan solo dos números.\nEn el tipo 3, las notas adicionales de dos esquinas vecinas funcionan como una sola casilla de un par, un trío o un cuarteto desnudo.\nEn el tipo 4, dos esquinas vecinas tienen más notas, y uno de los dos números no cabe en otro sitio de su línea o bloque. Entonces las dos pierden el otro.\nEn el tipo 6, dos esquinas opuestas tienen más notas, y uno de los dos números solo cabe en esquinas en las dos filas y en las dos columnas. Entonces esas dos esquinas pierden ese número.</string>
 
     <string name="strategy_hidden_rectangle">Rectángulo oculto</string>
     <string name="strategy_hidden_rectangle_summary">El rectángulo se esconde detrás de otras notas.</string>
