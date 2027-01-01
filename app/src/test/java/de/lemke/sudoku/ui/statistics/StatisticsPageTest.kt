@@ -810,6 +810,33 @@ class StatisticsPageTest {
     }
 
     @Test
+    fun `keeps the card at the edge in place when a screen reader starts`() {
+        val host = scrolledTablet()
+        host.scrollTo(host.card(TIMES).top + 40)
+        val edge = (DIFFICULTIES..RECORDS).map(host::card).first { it.bottom > host.root.scrollY }
+        val offset = host.root.scrollY - edge.top
+
+        exploreByTouch(true)
+
+        host.columns() shouldBe ONE_COLUMN
+        edge shouldBeSameInstanceAs host.card(ACTIVITY)
+        host.root.scrollY - edge.top shouldBe offset
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `a page that left the window no longer follows a screen reader`() {
+        val host = host()
+        val columns = host.root.findViewById<View>(R.id.columns)
+        (host.root.parent as ViewGroup).removeView(host.root)
+        columns.isLayoutRequested shouldBe false
+
+        exploreByTouch(true)
+
+        columns.isLayoutRequested shouldBe false
+    }
+
+    @Test
     @Config(qualifiers = "w960dp-h4000dp")
     fun `deals the cards of narrow columns by their own heights`() {
         val density =
