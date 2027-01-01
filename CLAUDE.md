@@ -162,7 +162,8 @@ itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page s
 example has one solution and that the engine finds its step. Each `StepScene` shows one `SceneStage`; the last one shows the board after the step. The page about strong and weak links
 explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
 A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
-cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
+cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit. A recreated page keeps
+its scroll position, or moves it as far as the text of the scene needs.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
 The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
 the names of strategies that the engine does not know (`strategy_names_only_list`), without one.
