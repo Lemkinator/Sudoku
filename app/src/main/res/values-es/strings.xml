@@ -561,7 +561,7 @@
     <string name="strategy_empty_rectangle_area">En este bloque, el 6 solo cabe en la fila del medio y en la columna de la derecha.</string>
     <string name="strategy_empty_rectangle_reason">La primera columna solo tiene dos sitios para el 6. Llevan un círculo vacío, y uno de ellos es correcto.</string>
     <string name="strategy_empty_rectangle_result">Si el de abajo es correcto, el 6 tachado es incorrecto, porque los dos están en la misma fila.</string>
-    <string name="strategy_empty_rectangle_result_other">Si el de arriba es correcto, en la fila del medio del bloque ya no cabe otro 6. Entonces el bloque necesita su 6 en la columna de la derecha. Ahí está también el 6 tachado, así que también es incorrecto.</string>
+    <string name="strategy_empty_rectangle_result_other">Si el de arriba es correcto, en la fila del medio del bloque ya no cabe otro 6. Entonces el bloque necesita su 6 en la columna de la derecha. Ahí está también el 6 tachado, así que es incorrecto en este caso.</string>
     <string name="strategy_empty_rectangle_done">Listo. Es incorrecto en los dos casos, así que la casilla pierde el 6. Solo queda el 9.</string>
     <string name="strategy_empty_rectangle_tip">¿Y dónde está el rectángulo vacío? Es el resto del bloque, donde el número no tiene sitio.</string>
 
