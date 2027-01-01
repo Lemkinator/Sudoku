@@ -55,13 +55,17 @@ class StrategyScreenshotTest {
         }
     }
 
-    private fun capturePointing(name: String) {
+    private fun capturePage(
+        name: String,
+        page: StrategyPage = StrategyPage.POINTING,
+        scene: Int = 2,
+    ) {
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), StrategyActivity::class.java)
-                .putExtra(StrategyActivity.KEY_PAGE, StrategyPage.POINTING)
+                .putExtra(StrategyActivity.KEY_PAGE, page)
         ActivityScenario.launch<StrategyActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
-                repeat(2) {
+                repeat(scene) {
                     activity.binding.navigation.nextButton
                         .performClick()
                 }
@@ -83,17 +87,23 @@ class StrategyScreenshotTest {
     fun strategies_de() = captureList("strategies_de")
 
     @Test
-    fun strategy_pointing() = capturePointing("strategy_pointing")
+    fun strategy_pointing() = capturePage("strategy_pointing")
 
     @Test
     @Config(qualifiers = "+night")
-    fun strategy_pointing_dark() = capturePointing("strategy_pointing_dark")
+    fun strategy_pointing_dark() = capturePage("strategy_pointing_dark")
 
     @Test
     @Config(qualifiers = "+land")
-    fun strategy_pointing_landscape() = capturePointing("strategy_pointing_landscape")
+    fun strategy_pointing_landscape() = capturePage("strategy_pointing_landscape")
 
     @Test
     @Config(qualifiers = "w800dp-h1280dp-xlarge-port-mdpi")
-    fun strategy_pointing_tablet() = capturePointing("strategy_pointing_tablet")
+    fun strategy_pointing_tablet() = capturePage("strategy_pointing_tablet")
+
+    @Test
+    fun strategy_coloring() = capturePage("strategy_coloring", StrategyPage.SIMPLE_COLORING)
+
+    @Test
+    fun strategy_links() = capturePage("strategy_links", StrategyPage.LINKS, scene = 3)
 }

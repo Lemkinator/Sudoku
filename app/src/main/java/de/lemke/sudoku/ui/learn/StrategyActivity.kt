@@ -29,6 +29,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityStrategyBinding
+import de.lemke.sudoku.databinding.StrategySceneSpaceBinding
 import de.lemke.sudoku.ui.board.BoardDescriber
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
@@ -65,7 +66,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     private fun render(state: StrategyState) {
         val isNewPage = state.page != renderedPage
         if (isNewPage) renderPage(state.page)
-        renderBoard(state.page.example, state.scene.stage)
+        renderBoard(state.page.example, state.sceneIndex)
         val text = getString(state.scene.text)
         // Setting the text makes TalkBack read it, the same text included.
         val sceneText = binding.explanation.sceneText
@@ -82,11 +83,11 @@ class StrategyActivity : AbsFloatingScrollActivity() {
 
     private fun renderBoard(
         example: Example,
-        stage: SceneStage,
+        sceneIndex: Int,
     ) {
-        val render = example.render(stage)
+        val render = example.render(sceneIndex)
         binding.board.render = render
-        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(stage))
+        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(sceneIndex))
     }
 
     /** Scrolls to the text of the scene, together with the board where both fit. */
@@ -106,10 +107,18 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         ViewCompat.setAccessibilityPaneTitle(binding.content, title)
         binding.lookForText.setText(page.texts.lookFor)
         binding.explanation.tipText.setText(page.texts.tip)
+        reserveSpace(page.example.scenes)
         binding.pageScroll.scrollTo(0, 0)
         // Ends a running scroll, which would go on from its old position. It has to start from the new one, so it comes second.
         binding.pageScroll.smoothScrollBy(0, 0)
         renderLink(page.next)
+    }
+
+    /** Gives the card the height of its longest scene, so that the cards below stay in place. */
+    private fun reserveSpace(scenes: List<Scene>) {
+        val space = binding.explanation.sceneSpace
+        space.removeAllViews()
+        scenes.forEach { StrategySceneSpaceBinding.inflate(layoutInflater, space, true).root.setText(it.text) }
     }
 
     private fun renderLink(next: StrategyPage?) {

@@ -28,7 +28,7 @@ private const val KEY_STATE = "state"
 
 data class StrategyState(
     val page: StrategyPage,
-    private val sceneIndex: Int = 0,
+    val sceneIndex: Int = 0,
 ) : Serializable {
     val scene: Scene get() = page.example.scenes[sceneIndex]
 

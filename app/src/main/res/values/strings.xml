@@ -316,6 +316,8 @@
     <string name="see_strategies">See strategies</string>
     <string name="strategies_start">Start here</string>
     <string name="strategies_notes">With notes</string>
+    <string name="strategies_patterns">Tricky patterns</string>
+    <string name="strategies_links">Links and chains</string>
     <string name="strategy_look_for">Look for</string>
     <string name="strategy_tip">Tip</string>
     <string name="strategy_back">Back</string>
@@ -410,6 +412,128 @@
     <string name="strategy_hidden_triple_result">Three numbers fill three cells. So every other note in these cells goes.</string>
     <string name="strategy_hidden_triple_done">Done. Three notes fewer, and the eighth column now has only one place for the 1.</string>
     <string name="strategy_hidden_triple_tip">This one is rare. Look for it only when the easier strategies find nothing.</string>
+
+    <string name="strategy_x_wing_english" translatable="false">X-Wing</string>
+    <string name="strategy_x_wing">@string/strategy_x_wing_english</string>
+    <string name="strategy_x_wing_summary">Two rows, two columns, one rectangle.</string>
+    <string name="strategy_x_wing_look">A number that has only two places in each of two rows, and these places lie in the same two columns. It works with columns and rows swapped, too.</string>
+    <string name="strategy_x_wing_area">In this row, the 5 fits into only two cells.</string>
+    <string name="strategy_x_wing_reason">Another row also has only two places for the 5, in the same two columns. The four cells with the filled spot form a rectangle.</string>
+    <string name="strategy_x_wing_result">If one row has its 5 on the left, the other has it on the right. So each of the two columns gets its 5 from these rows. The other cells of both columns lose the 5.</string>
+    <string name="strategy_x_wing_done">Done. Five notes fewer, and the fourth row now has only one place for the 5.</string>
+    <string name="strategy_x_wing_tip">The number always ends up in two opposite corners. Connect the corners both ways, and you see the X.</string>
+
+    <string name="strategy_skyscraper_english" translatable="false">Skyscraper</string>
+    <string name="strategy_skyscraper">@string/strategy_skyscraper_english</string>
+    <string name="strategy_skyscraper_summary">Two towers of different height on the same ground.</string>
+    <string name="strategy_skyscraper_look">Two rows with only two places each for a number. One place of each row lies in the same column, the other two do not line up. It works with two columns, too.</string>
+    <string name="strategy_skyscraper_area">In this row, the 3 fits into only two cells.</string>
+    <string name="strategy_skyscraper_reason">Another row also has only two places for the 3. The two outlined 3s share a column, so at most one of them is right.</string>
+    <string name="strategy_skyscraper_result">If an outlined 3 is wrong, the filled 3 in its row is right. So at least one filled 3 is right. The cells with the crossed-out 3 see both of them, so they lose the 3.</string>
+    <string name="strategy_skyscraper_done">Done. Two cells now have only one note left.</string>
+    <string name="strategy_skyscraper_tip">Tilt your head: the two rows are the towers, the shared column is the ground, and the filled ends are the roofs.</string>
+
+    <string name="strategy_kite_english" translatable="false">2-String Kite</string>
+    <string name="strategy_kite">@string/strategy_kite_english</string>
+    <string name="strategy_kite_summary">A row and a column, tied together in a block.</string>
+    <string name="strategy_kite_look">A row and a column with only two places each for a number. One place of the row and one of the column lie in the same block.</string>
+    <string name="strategy_kite_area">In this row, the 7 fits into only two cells.</string>
+    <string name="strategy_kite_reason">A column also has only two places for the 7. The two outlined 7s share a block, so at most one of them is right.</string>
+    <string name="strategy_kite_result">If an outlined 7 is wrong, the filled 7 in its row or column is right. So at least one filled 7 is right. The cell with the crossed-out 7 sees both of them, so it loses the 7.</string>
+    <string name="strategy_kite_done">Done. Only the 6 is left in that cell.</string>
+    <string name="strategy_kite_tip">The row and the column are the two strings, the block is the knot. Look where the lines of the two loose ends cross.</string>
+
+    <string name="strategy_swordfish_english" translatable="false">Swordfish</string>
+    <string name="strategy_swordfish">@string/strategy_swordfish_english</string>
+    <string name="strategy_swordfish_summary">An X-Wing with three rows and three columns.</string>
+    <string name="strategy_swordfish_look">A number that has only two or three places in each of three rows, all in the same three columns. It works with columns and rows swapped, too.</string>
+    <string name="strategy_swordfish_area">In this row, the 2 fits into only two cells.</string>
+    <string name="strategy_swordfish_reason">Two more rows also have only two places each for the 2. All six places lie in just three columns.</string>
+    <string name="strategy_swordfish_result">Three rows need three 2s, and each 2 goes into a different one of these columns. So all three columns get their 2 from these rows. The other cells of the columns lose the 2.</string>
+    <string name="strategy_swordfish_done">Done. Five notes fewer in one go. The fish is full.</string>
+    <string name="strategy_swordfish_tip">Not every row needs all three columns. Here, each row uses only two of them.</string>
+
+    <string name="strategy_xy_wing_english" translatable="false">XY-Wing</string>
+    <string name="strategy_xy_wing">@string/strategy_xy_wing_english</string>
+    <string name="strategy_xy_wing_summary">One cell decides which of two others gets the number.</string>
+    <string name="strategy_xy_wing_look">Three cells with two notes each. The middle one sees the other two, and each pair of cells shares a different number.</string>
+    <string name="strategy_xy_wing_area">In this row, one cell has only the notes 3 and 5. We start there.</string>
+    <string name="strategy_xy_wing_reason">What if this cell takes the 3? Then the cell with the outlined 2 and 3 takes the 2. And if it takes the 5? Then the cell with the outlined 2 and 5 takes the 2.</string>
+    <string name="strategy_xy_wing_result">So at least one of the two outer cells always takes the 2. The cell with the crossed-out 2 sees both of them, so it loses the 2.</string>
+    <string name="strategy_xy_wing_done">Done. Only the 5 is left in that cell, so the cell above it takes the 2.</string>
+    <string name="strategy_xy_wing_tip">The three cells need not lie in one line. It is enough that the middle one sees the other two.</string>
+
+    <string name="strategy_xyz_wing_english" translatable="false">XYZ-Wing</string>
+    <string name="strategy_xyz_wing">@string/strategy_xyz_wing_english</string>
+    <string name="strategy_xyz_wing_summary">An XY-Wing whose middle cell can take the number, too.</string>
+    <string name="strategy_xyz_wing_look">A cell with three notes that sees two cells with two of these notes each. All three cells share one number.</string>
+    <string name="strategy_xyz_wing_area">In this row, one cell has the notes 1, 5 and 8. We start there.</string>
+    <string name="strategy_xyz_wing_reason">If this cell takes the 1, the cell with the outlined 1 and 5 takes the 5. If it takes the 8, the cell with the outlined 5 and 8 takes the 5. Or it simply takes the 5 itself.</string>
+    <string name="strategy_xyz_wing_result">So at least one of these three cells always takes the 5. The cell with the crossed-out 5 sees all three, so it loses the 5.</string>
+    <string name="strategy_xyz_wing_done">Done. Only the 3 is left in that cell.</string>
+    <string name="strategy_xyz_wing_tip">Seeing two of the three cells is not enough. So search only in the block of the middle cell.</string>
+
+    <string name="strategy_w_wing_english" translatable="false">W-Wing</string>
+    <string name="strategy_w_wing">@string/strategy_w_wing_english</string>
+    <string name="strategy_w_wing_summary">Two distant twins and a line that connects them.</string>
+    <string name="strategy_w_wing_look">Two cells with the same two notes that do not see each other. Plus a row, column or block where one of these numbers has only two places. Each place sees a different twin.</string>
+    <string name="strategy_w_wing_area">In this row, the 3 fits into only two cells. One of them gets it.</string>
+    <string name="strategy_w_wing_reason">Each outlined 3 sees one of the two filled twins. One of these 3s is right, and its twin cannot be a 3, so it takes the 8.</string>
+    <string name="strategy_w_wing_result">So at least one of the twins takes the 8. The cell with the crossed-out 8 sees both of them, so it loses the 8.</string>
+    <string name="strategy_w_wing_done">Done. The sixth row now has only one place for the 8.</string>
+    <string name="strategy_w_wing_tip">Start with the twins. Then check both of their numbers: the connection can use either one.</string>
+
+    <string name="strategy_links_english" translatable="false">Strong and Weak Links</string>
+    <string name="strategy_links">@string/strategy_links_english</string>
+    <string name="strategy_links_summary">Not here? Then there.</string>
+    <string name="strategy_links_look">A strong link: a number with only two places in a row, column or block. Or a cell with only two notes.</string>
+    <string name="strategy_links_strong">In this column, the 7 fits into only two cells. Not here? Then there. That is a strong link.</string>
+    <string name="strategy_links_weak">This row has three places for the 7. If one of them is right, the others are wrong. But if one is wrong, you still do not know which one is right. That is a weak link.</string>
+    <string name="strategy_links_cell">Two notes alone in a cell are a strong link, too. Not the 5? Then the 7.</string>
+    <string name="strategy_links_chain">Strong links can form a chain. Say the filled 7 in the block is wrong. Then the outlined 7 there is right, the filled 7 in the last row is wrong, and the outlined 7 in that row is right.</string>
+    <string name="strategy_links_ends">These are the two ends of the chain, one filled and one outlined. So one of them is always right. That is the whole secret of chains. The rest is searching.</string>
+    <string name="strategy_links_tip">Strong: if it is not here, it is there. Weak: if it is here, it is not there.</string>
+
+    <string name="strategy_remote_pairs_english" translatable="false">Remote Pairs</string>
+    <string name="strategy_remote_pairs">@string/strategy_remote_pairs_english</string>
+    <string name="strategy_remote_pairs_summary">A chain of cells with the same two notes.</string>
+    <string name="strategy_remote_pairs_look">At least four cells with the same two notes and no others. Each cell sees the next one.</string>
+    <string name="strategy_remote_pairs_area">In this block, two cells have only the notes 5 and 8. A chain starts here.</string>
+    <string name="strategy_remote_pairs_reason">Four more of these cells join in, and each one sees the next. Filled and outlined take turns: one kind gets the 5, the other the 8.</string>
+    <string name="strategy_remote_pairs_result">The cell with the crossed-out notes sees both kinds. One takes the 5 and the other the 8, so this cell loses both.</string>
+    <string name="strategy_remote_pairs_done">Done. Only the 1 is left in that cell. The 5 and the 8 keep their secret a little longer.</string>
+    <string name="strategy_remote_pairs_tip">Count the cells from one end to the other. With an even number, the two ends always get different numbers.</string>
+
+    <string name="strategy_simple_coloring_english" translatable="false">Simple Coloring</string>
+    <string name="strategy_simple_coloring">@string/strategy_simple_coloring_english</string>
+    <string name="strategy_simple_coloring_summary">Two groups, and only one of them is right.</string>
+    <string name="strategy_simple_coloring_look">A number with several strong links that form a chain. In a strong link, the number has only two places in a row, column or block.</string>
+    <string name="strategy_simple_coloring_area">In this column, the 7 fits into only two cells. That is a strong link.</string>
+    <string name="strategy_simple_coloring_reason">Two more strong links join it. Filled and outlined 7s take turns: either all filled ones are right, or all outlined ones.</string>
+    <string name="strategy_simple_coloring_result">Which group wins? We do not need to know. The cell with the crossed-out 7 sees one 7 of each group, so it loses the 7 either way.</string>
+    <string name="strategy_simple_coloring_done">Done. Only the 6 is left in that cell.</string>
+    <string name="strategy_simple_coloring_tip">Do two notes of the same group see each other? Then that whole group is wrong.</string>
+
+    <string name="strategy_empty_rectangle_english" translatable="false">Empty Rectangle</string>
+    <string name="strategy_empty_rectangle">@string/strategy_empty_rectangle_english</string>
+    <string name="strategy_empty_rectangle_summary">In a block, a number keeps to one row and one column.</string>
+    <string name="strategy_empty_rectangle_look">A block where a number fits only into one row and one column. Plus a line outside the block with only two places for it, one of them in that same row or column.</string>
+    <string name="strategy_empty_rectangle_area">In this block, the 6 fits only into the middle row and the right column.</string>
+    <string name="strategy_empty_rectangle_reason">The first column has only two places for the 6. They are outlined, and one of them is right.</string>
+    <string name="strategy_empty_rectangle_result">If the lower one is right, the crossed-out 6 is wrong, because both are in the same row.</string>
+    <string name="strategy_empty_rectangle_result_other">If the upper one is right, the middle row of the block can have no other 6. So the block needs its 6 in the right column. The crossed-out 6 is in that column too, so it is wrong again.</string>
+    <string name="strategy_empty_rectangle_done">Done. Wrong either way, so the cell loses the 6. Only the 9 is left.</string>
+    <string name="strategy_empty_rectangle_tip">And where is the empty rectangle? It is the rest of the block, where the number has no place.</string>
+
+    <string name="strategy_xy_chain_english" translatable="false">XY-Chain</string>
+    <string name="strategy_xy_chain">@string/strategy_xy_chain_english</string>
+    <string name="strategy_xy_chain_summary">One cell tips over the next, like dominoes.</string>
+    <string name="strategy_xy_chain_look">A chain of cells with two notes each. Each cell sees the next one. One of its notes links it to the cell before, the other to the cell after. The notes left over at both ends are the same number.</string>
+    <string name="strategy_xy_chain_area">In this column, one cell has only the notes 6 and 9. Our chain starts there.</string>
+    <string name="strategy_xy_chain_reason">What if the cell with 6 and 9 does not take the 6? Then it takes the 9. So the cell with 8 and 9 takes the 8, the one with 1 and 8 the 1, and the outlined one with 1 and 6 the 6.</string>
+    <string name="strategy_xy_chain_result">So at least one end of the chain takes the 6. The cells with the crossed-out 6 see both ends, so they lose the 6.</string>
+    <string name="strategy_xy_chain_done">Done. Three cells now have only one note left.</string>
+    <string name="strategy_xy_chain_tip">You already know the shortest one: an XY-Wing is a chain of only three cells.</string>
 
     <!--Others-->
     <string name="new_game">New Game</string>

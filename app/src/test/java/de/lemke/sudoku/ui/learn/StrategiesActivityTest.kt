@@ -93,9 +93,23 @@ class StrategiesActivityTest {
                     "Hidden Pair",
                     "Naked Triple",
                     "Hidden Triple",
+                    "# Tricky patterns",
+                    "X-Wing",
+                    "Skyscraper",
+                    "2-String Kite",
+                    "Swordfish",
+                    "XY-Wing",
+                    "XYZ-Wing",
+                    "W-Wing",
+                    "# Links and chains",
+                    "Strong and Weak Links",
+                    "Remote Pairs",
+                    "Simple Coloring",
+                    "Empty Rectangle",
+                    "XY-Chain",
                 )
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
-                listOf("# Start here", "# With notes")
+                listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains")
         }
 
     @Test

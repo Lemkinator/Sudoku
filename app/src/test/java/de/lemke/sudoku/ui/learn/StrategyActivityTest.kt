@@ -35,6 +35,7 @@ import de.lemke.sudoku.ui.NAVIGATION_BAR_HEIGHT
 import de.lemke.sudoku.ui.bottomInWindow
 import de.lemke.sudoku.ui.page
 import de.lemke.sudoku.ui.showNavigationBar
+import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -133,11 +134,11 @@ class StrategyActivityTest {
             val board = activity.binding.board
             board.onCellClick.shouldBeNull()
             board.isFocusable.shouldBeFalse()
-            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.AREA)
+            board.render shouldBe StrategyPage.POINTING.example.render(0)
 
             activity.next()
 
-            board.render shouldBe StrategyPage.POINTING.example.render(SceneStage.REASON)
+            board.render shouldBe StrategyPage.POINTING.example.render(1)
         }
 
     @Test
@@ -232,6 +233,57 @@ class StrategyActivityTest {
     }
 
     @Test
+    fun `the cards below the scene keep their place`() {
+        shouldKeepTheCardsInPlace()
+    }
+
+    @Test
+    @Config(qualifiers = "+de-w411dp-h731dp-port-xhdpi")
+    fun `the cards below the scene keep their place in German`() {
+        shouldKeepTheCardsInPlace() shouldBeGreaterThan 4
+    }
+
+    @Test
+    @Config(qualifiers = "+es-w360dp-h640dp-port-xhdpi")
+    fun `the cards below the scene keep their place in Spanish`() {
+        shouldKeepTheCardsInPlace() shouldBeGreaterThan 4
+    }
+
+    /** Walks through all pages and returns the most lines of a scene. */
+    private fun shouldKeepTheCardsInPlace(): Int {
+        var mostLines = 0
+        onPage(StrategyPage.entries.first()) { activity ->
+            StrategyPage.entries.forEach { page ->
+                val places =
+                    page.example.scenes.map {
+                        activity.settle()
+                        mostLines = maxOf(mostLines, activity.binding.explanation.sceneText.lineCount)
+                        val place = activity.topInPage(activity.binding.explanation.tipTitle)
+                        activity.next()
+                        place
+                    }
+                withClue(page) { places.distinct().size shouldBe 1 }
+                if (page.next != null) activity.openNextPage()
+            }
+        }
+        return mostLines
+    }
+
+    @Test
+    fun `the page reserves no more than its longest scene needs`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.settle()
+            val explanation = activity.binding.explanation
+
+            explanation.sceneSpace.childCount shouldBe 4
+            explanation.sceneSpace.height shouldBe explanation.sceneText.height
+
+            activity.openNextPage()
+
+            explanation.sceneSpace.childCount shouldBe StrategyPage.CLAIMING.example.scenes.size
+        }
+
+    @Test
     fun `the board tells TalkBack its marked cells`() =
         onPage(StrategyPage.POINTING) { activity ->
             val board = activity.binding.board
@@ -317,8 +369,21 @@ class StrategyActivityTest {
     }
 
     @Test
+    fun `a scene without a step names its marked cells`() =
+        onPage(StrategyPage.LINKS) { activity ->
+            repeat(4) {
+                activity.binding.navigation.nextButton
+                    .performClick()
+            }
+
+            activity.binding.board.contentDescription
+                .toString() shouldBe
+                "Sudoku board, 9 by 9. Row 3, column 1, empty, notes 4, 7, 7 filled. Row 9, column 5, empty, notes 5, 7, 7 outlined"
+        }
+
+    @Test
     fun `the last page has no link`() =
-        onPage(StrategyPage.HIDDEN_TRIPLE) { activity ->
+        onPage(StrategyPage.entries.last()) { activity ->
             activity.binding.explanation.nextPageCard.isVisible
                 .shouldBeFalse()
         }
