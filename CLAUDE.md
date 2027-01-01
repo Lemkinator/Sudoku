@@ -137,23 +137,30 @@ digits into the empty cells without notes, in normal games only, and counts each
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
 corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
 tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
-entry per cell. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
+entry per cell, in the words of `BoardDescriber`. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
 contrast stays. Hint digits have normal weight, given and player digits are bold, so a hint never differs in color only.
 A ring marks the selected cell, whose fill is the plain board color.
 `BoardMarks` explains a `HintStep` on top of the board (`marksOf`): the area, the notes that prove the step on a filled or an outlined
 spot, the notes that go with a line, and pale the notes that the player lacks. On 16x16 a marked cell shows only its marked notes, large.
 The board and its stored notes never change for it. A board without a cell listener is passive: no click, no vibration and one TalkBack entry. These classes import no `android.*` except the view,
-the helper, `MarkPainter` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
+the helper, `BoardDescriber`, `MarkPainter` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
-largest square the controls leave, centered in the rest. `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
-lines of two when a word or a button would not fit. `SudokuActivity` and `HowToPlayActivity` have no orientation lock, so a rotation recreates them.
+largest square the controls leave, centered in the rest (`boardAtTop` starts a board beside the controls at the top). `ControlGrid` holds the labeled buttons (delete, hint, note, fill notes) in one line, or in
+lines of two when a word or a button would not fit. `SudokuActivity`, `HowToPlayActivity` and `StrategyActivity` have no orientation lock, so a rotation recreates them.
 
 **How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
 `reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
 `HowToPlayViewModel` keeps it in the saved state; the activity only draws it and ends on a page with what else is good to know. On the first
-start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding.
+start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding. That page also opens the strategies.
+
+**Strategies:** `StrategiesActivity` lists the pages by `StrategyGroup`, `StrategyActivity` shows one. A `StrategyPage` is data: its texts, its
+`Technique`s (`StrategyPage.of` finds the page of one) and its `Example`, a 9x9 position with the changes its step makes. The step
+itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page shows what a hint shows. `StrategyPagesTest` proves that each
+example has one solution and that the engine finds its step. `Example.render` draws one `SceneStage`; the last one shows the board after the step.
+A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
+cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

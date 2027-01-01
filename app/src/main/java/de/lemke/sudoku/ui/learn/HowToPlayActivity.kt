@@ -29,6 +29,7 @@ import androidx.core.widget.SeslScrollable
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.commonutils.ui.utils.onSingleLaunchClick
+import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.sudoku.R
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityHowToPlayBinding
@@ -85,6 +86,7 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         binding.controls.noteButton.setOnClickListener { viewModel.onNotesToggled() }
         with(binding.end) { listOf(errorsTitle, hintsTitle, shortcutsTitle, size16Title) }
             .forEach { ViewCompat.setAccessibilityHeading(it, true) }
+        binding.end.strategiesButton.onSingleLaunchClick { popOverOrStartActivity<StrategiesActivity>() }
         binding.end.playButton.onSingleLaunchClick { finishOrAskForReminder() }
         collectState(viewModel.lesson) { render(it) }
     }

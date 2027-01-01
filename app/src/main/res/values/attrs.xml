@@ -22,6 +22,7 @@
             <enum name="end" value="1" />
         </attr>
         <attr name="controlsScroll" format="boolean" />
+        <attr name="boardAtTop" format="boolean" />
     </declare-styleable>
 
     <declare-styleable name="ControlGrid">

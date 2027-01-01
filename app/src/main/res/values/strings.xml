@@ -311,6 +311,106 @@
     <string name="lesson_letters">After 9 we run out of digits. So A to G help out: A is 10, G is 16.</string>
     <string name="lets_play">Let\'s play</string>
 
+    <!--Strategies-->
+    <string name="strategies">Strategies</string>
+    <string name="see_strategies">See strategies</string>
+    <string name="strategies_start">Start here</string>
+    <string name="strategies_notes">With notes</string>
+    <string name="strategy_look_for">Look for</string>
+    <string name="strategy_tip">Tip</string>
+    <string name="strategy_back">Back</string>
+    <string name="strategy_next">Next</string>
+    <string name="strategy_next_page">Next strategy</string>
+
+    <string name="strategy_full_house_english" translatable="false">Full House</string>
+    <string name="strategy_full_house">@string/strategy_full_house_english</string>
+    <string name="strategy_full_house_summary">Only one cell is free. Fill it.</string>
+    <string name="strategy_full_house_look">A row, column or block with only one free cell.</string>
+    <string name="strategy_full_house_area">This column is almost full. Only one cell is still free.</string>
+    <string name="strategy_full_house_result">1, 2, 3, 4, 5, 6, 8 and 9 are already there. Only the 7 is missing, so it goes here.</string>
+    <string name="strategy_full_house_done">Done. The last cell never gets a choice.</string>
+    <string name="strategy_full_house_tip">After each number, check its row, column and block. Often the next gap is right there.</string>
+
+    <string name="strategy_hidden_single_english" translatable="false">Hidden Single</string>
+    <string name="strategy_hidden_single">@string/strategy_hidden_single_english</string>
+    <string name="strategy_hidden_single_summary">One number has only one place left.</string>
+    <string name="strategy_hidden_single_look">A number that fits into only one cell of a block, row or column. The cell looks harmless. That\'s the trick.</string>
+    <string name="strategy_hidden_single_area">Where can the 8 go in this block? Five cells are free.</string>
+    <string name="strategy_hidden_single_reason">Three marked 8s help. One blocks the top row, one the bottom row and one the middle column of the block.</string>
+    <string name="strategy_hidden_single_result">One cell is left, so the 8 goes here. The 7 would fit too, so the cell alone gives nothing away. That\'s why this single is called hidden.</string>
+    <string name="strategy_hidden_single_done">Done. No guessing, no luck, just three helpful 8s.</string>
+    <string name="strategy_hidden_single_tip">Start with a number that is already on the board often. Ask where the number can go, not what the cell can hold.</string>
+
+    <string name="strategy_naked_single_english" translatable="false">Naked Single</string>
+    <string name="strategy_naked_single">@string/strategy_naked_single_english</string>
+    <string name="strategy_naked_single_summary">One cell can take only one number.</string>
+    <string name="strategy_naked_single_look">A cell that sees almost every number in its row, its column and its block.</string>
+    <string name="strategy_naked_single_area">Look at the top left cell of this block. What can go in there?</string>
+    <string name="strategy_naked_single_reason">Its row, its column and its block already hold 1, 2, 3, 5, 6, 7, 8 and 9. One of each is marked.</string>
+    <string name="strategy_naked_single_result">Only the 4 is left, so it goes here.</string>
+    <string name="strategy_naked_single_done">Done. Eight numbers were taken, one was still free.</string>
+    <string name="strategy_naked_single_tip">Notes make it easy: a cell with a single note is a naked single.</string>
+
+    <string name="strategy_pointing_english" translatable="false">Pointing</string>
+    <string name="strategy_pointing">@string/strategy_pointing_english</string>
+    <string name="strategy_pointing_summary">A block points along a line.</string>
+    <string name="strategy_pointing_look">A number whose places in a block all lie in one row or one column.</string>
+    <string name="strategy_pointing_area">This block still needs an 8.</string>
+    <string name="strategy_pointing_reason">It fits only into the two cells with the filled spot. Both lie in the same column.</string>
+    <string name="strategy_pointing_result">One of them gets the 8. So no other cell of the column can have it. The crossed-out 8s go.</string>
+    <string name="strategy_pointing_done">Done. No number yet, but it helps: the fourth row now has only one place for the 8.</string>
+    <string name="strategy_pointing_tip">Three places in one line work just as well as two.</string>
+
+    <string name="strategy_claiming_english" translatable="false">Claiming</string>
+    <string name="strategy_claiming">@string/strategy_claiming_english</string>
+    <string name="strategy_claiming_summary">A line claims a number of a block.</string>
+    <string name="strategy_claiming_look">A number whose places in a row or column all lie in one block.</string>
+    <string name="strategy_claiming_area">This row still needs a 9.</string>
+    <string name="strategy_claiming_reason">It fits only into the three cells with the filled spot. All three lie in the same block.</string>
+    <string name="strategy_claiming_result">One of them gets the 9. That is also the 9 of the block, so the crossed-out 9s go.</string>
+    <string name="strategy_claiming_done">Done. Four notes fewer. The row called dibs on the 9.</string>
+    <string name="strategy_claiming_tip">It is pointing the other way round: first the line, then the block.</string>
+
+    <string name="strategy_naked_pair_english" translatable="false">Naked Pair</string>
+    <string name="strategy_naked_pair">@string/strategy_naked_pair_english</string>
+    <string name="strategy_naked_pair_summary">Two cells share the same two notes.</string>
+    <string name="strategy_naked_pair_look">Two cells in a row, column or block with the same two notes and no others.</string>
+    <string name="strategy_naked_pair_area">Look for twins in this column: two cells with the same two notes.</string>
+    <string name="strategy_naked_pair_reason">Here they are: 3 and 5, nothing else. One cell gets the 3, the other one the 5.</string>
+    <string name="strategy_naked_pair_result">Which one gets which? No idea. But both numbers are taken, so the rest of the column loses them.</string>
+    <string name="strategy_naked_pair_done">Done. And one cell of the column now holds only a 7.</string>
+    <string name="strategy_naked_pair_tip">Are both cells in the same block too? Then the rest of the block also loses the two numbers.</string>
+
+    <string name="strategy_hidden_pair_english" translatable="false">Hidden Pair</string>
+    <string name="strategy_hidden_pair">@string/strategy_hidden_pair_english</string>
+    <string name="strategy_hidden_pair_summary">Two numbers need the same two cells.</string>
+    <string name="strategy_hidden_pair_look">Two numbers that fit only into the same two cells of a row, column or block. Other notes hide them.</string>
+    <string name="strategy_hidden_pair_area">Where can the 3 and the 5 go in this row?</string>
+    <string name="strategy_hidden_pair_reason">Both fit only into the same two cells. So these two cells are booked.</string>
+    <string name="strategy_hidden_pair_result">No other number gets in. All other notes in the two cells go.</string>
+    <string name="strategy_hidden_pair_done">Done. The pair is no longer hidden: both cells show only 3 and 5.</string>
+    <string name="strategy_hidden_pair_tip">Count the places of each number. Two numbers with the same two places are what you want.</string>
+
+    <string name="strategy_naked_triple_english" translatable="false">Naked Triple</string>
+    <string name="strategy_naked_triple">@string/strategy_naked_triple_english</string>
+    <string name="strategy_naked_triple_summary">Three cells share three numbers.</string>
+    <string name="strategy_naked_triple_look">Three cells in a row, column or block that hold only three numbers together.</string>
+    <string name="strategy_naked_triple_area">In this row, three cells work as a team.</string>
+    <string name="strategy_naked_triple_reason">Together they hold only 2, 4 and 5. Two of them have just two of these notes. That\'s fine.</string>
+    <string name="strategy_naked_triple_result">Three cells, three numbers: they keep all of them. The crossed-out notes in the rest of the row go.</string>
+    <string name="strategy_naked_triple_done">Done. Three notes fewer. This team shares with nobody.</string>
+    <string name="strategy_naked_triple_tip">Start with the cells that hold only two notes. Then look for a third one that adds just one number.</string>
+
+    <string name="strategy_hidden_triple_english" translatable="false">Hidden Triple</string>
+    <string name="strategy_hidden_triple">@string/strategy_hidden_triple_english</string>
+    <string name="strategy_hidden_triple_summary">Three numbers need the same three cells.</string>
+    <string name="strategy_hidden_triple_look">Three numbers that fit only into the same three cells of a row, column or block.</string>
+    <string name="strategy_hidden_triple_area">Where can the 2, the 7 and the 8 go in this block?</string>
+    <string name="strategy_hidden_triple_reason">All three fit only into the same three cells. Not every cell takes each of them.</string>
+    <string name="strategy_hidden_triple_result">Three numbers fill three cells. So every other note in these cells goes.</string>
+    <string name="strategy_hidden_triple_done">Done. Three notes fewer, and the eighth column now has only one place for the 1.</string>
+    <string name="strategy_hidden_triple_tip">This one is rare. Look for it only when the easier strategies find nothing.</string>
+
     <!--Others-->
     <string name="new_game">New Game</string>
     <string name="continue_game">Continue (%1$s, %2$s)</string>

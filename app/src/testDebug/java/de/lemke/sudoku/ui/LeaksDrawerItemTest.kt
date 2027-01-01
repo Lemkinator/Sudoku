@@ -71,7 +71,7 @@ class LeaksDrawerItemTest {
             idleMainLooper()
             scenario.onActivity { activity ->
                 activity.touchMore().titles shouldBe
-                    listOf("Achievements", "Leaderboards", "Settings", "About Sudoku", "About me", "Memory leaks")
+                    listOf("Strategies", "Achievements", "Leaderboards", "Settings", "About Sudoku", "About me", "Memory leaks")
             }
         }
     }

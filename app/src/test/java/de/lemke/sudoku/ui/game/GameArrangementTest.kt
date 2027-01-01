@@ -47,6 +47,16 @@ class GameArrangementTest : ShouldSpec(
                 GameArrangement(Box(250f, 0f, 950f, 700f), Box(0f, 700f, 1200f, 1000f))
         }
 
+        should("start a board beside the controls at the top") {
+            arrangeGame(800, 1200, 320, controlsAtEnd = true, boardAtTop = true) shouldBe
+                GameArrangement(Box(0f, 0f, 480f, 480f), Box(480f, 0f, 800f, 1200f))
+        }
+
+        should("leave a board above the controls in the middle") {
+            arrangeGame(1200, 1000, 300, controlsAtEnd = false, boardAtTop = true) shouldBe
+                GameArrangement(Box(250f, 0f, 950f, 700f), Box(0f, 700f, 1200f, 1000f))
+        }
+
         should("keep a zero sized window at the origin") {
             arrangeGame(0, 0, 0, controlsAtEnd = true) shouldBe GameArrangement(Box(0f, 0f, 0f, 0f), Box(0f, 0f, 0f, 0f))
         }

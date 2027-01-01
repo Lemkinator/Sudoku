@@ -32,6 +32,11 @@
         android:title="@string/statistics" />
 
     <item
+        android:id="@+id/strategies_dest"
+        android:icon="@drawable/ic_oui_education"
+        android:title="@string/strategies" />
+
+    <item
         android:id="@+id/achievements_dest"
         android:icon="@drawable/ic_oui_crown_outline"
         android:title="@string/play_games_achievements" />

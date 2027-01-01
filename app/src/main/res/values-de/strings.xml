@@ -301,6 +301,97 @@
     <string name="lesson_letters">Nach der 9 gehen uns die Ziffern aus. Deshalb helfen A bis G aus: A ist 10, G ist 16.</string>
     <string name="lets_play">Los geht\'s</string>
 
+    <!--Strategies-->
+    <string name="strategies">Strategien</string>
+    <string name="see_strategies">Strategien ansehen</string>
+    <string name="strategies_start">Zum Einstieg</string>
+    <string name="strategies_notes">Mit Notizen</string>
+    <string name="strategy_look_for">Danach suchst du</string>
+    <string name="strategy_tip">Tipp</string>
+    <string name="strategy_back">Zurück</string>
+    <string name="strategy_next">Weiter</string>
+    <string name="strategy_next_page">Nächste Strategie</string>
+
+    <string name="strategy_full_house">Letztes freies Feld</string>
+    <string name="strategy_full_house_summary">Nur ein Feld ist frei. Füll es aus.</string>
+    <string name="strategy_full_house_look">Eine Zeile, eine Spalte oder ein Block mit nur einem freien Feld.</string>
+    <string name="strategy_full_house_area">Diese Spalte ist fast voll. Nur ein Feld ist noch frei.</string>
+    <string name="strategy_full_house_result">1, 2, 3, 4, 5, 6, 8 und 9 stehen schon da. Nur die 7 fehlt, also gehört sie hierher.</string>
+    <string name="strategy_full_house_done">Fertig. Das letzte Feld hat nie eine Wahl.</string>
+    <string name="strategy_full_house_tip">Prüfe nach jeder Zahl ihre Zeile, ihre Spalte und ihren Block. Oft ist die nächste Lücke gleich dort.</string>
+
+    <string name="strategy_hidden_single">Versteckter Einer</string>
+    <string name="strategy_hidden_single_summary">Eine Zahl hat nur noch einen Platz.</string>
+    <string name="strategy_hidden_single_look">Eine Zahl, die in einem Block, einer Zeile oder einer Spalte nur in ein Feld passt. Das Feld sieht harmlos aus. Genau das ist der Trick.</string>
+    <string name="strategy_hidden_single_area">Wohin kann die 8 in diesem Block? Fünf Felder sind frei.</string>
+    <string name="strategy_hidden_single_reason">Drei markierte Achten helfen. Eine sperrt die obere Zeile, eine die untere Zeile und eine die mittlere Spalte des Blocks.</string>
+    <string name="strategy_hidden_single_result">Ein Feld bleibt übrig, also gehört die 8 hierher. Die 7 würde auch passen, das Feld allein verrät also nichts. Deshalb heißt dieser Einer versteckt.</string>
+    <string name="strategy_hidden_single_done">Fertig. Kein Raten, kein Glück, nur drei hilfsbereite Achten.</string>
+    <string name="strategy_hidden_single_tip">Fang mit einer Zahl an, die schon oft auf dem Spielfeld steht. Frag, wohin die Zahl kann, nicht, was in das Feld kann.</string>
+
+    <string name="strategy_naked_single">Nackter Einer</string>
+    <string name="strategy_naked_single_summary">In ein Feld passt nur noch eine Zahl.</string>
+    <string name="strategy_naked_single_look">Ein Feld, das in seiner Zeile, seiner Spalte und seinem Block fast jede Zahl sieht.</string>
+    <string name="strategy_naked_single_area">Schau dir das Feld oben links in diesem Block an. Was passt dort hinein?</string>
+    <string name="strategy_naked_single_reason">In seiner Zeile, seiner Spalte und seinem Block stehen schon 1, 2, 3, 5, 6, 7, 8 und 9. Jede ist einmal markiert.</string>
+    <string name="strategy_naked_single_result">Nur die 4 bleibt übrig, also gehört sie hierher.</string>
+    <string name="strategy_naked_single_done">Fertig. Acht Zahlen waren vergeben, eine war noch zu haben.</string>
+    <string name="strategy_naked_single_tip">Mit Notizen ist es leicht: Ein Feld mit nur einer Notiz ist ein nackter Einer.</string>
+
+    <string name="strategy_pointing">Zeigendes Paar</string>
+    <string name="strategy_pointing_summary">Ein Block zeigt eine Linie entlang.</string>
+    <string name="strategy_pointing_look">Eine Zahl, deren Plätze in einem Block alle in einer Zeile oder einer Spalte liegen.</string>
+    <string name="strategy_pointing_area">Dieser Block braucht noch eine 8.</string>
+    <string name="strategy_pointing_reason">Sie passt nur in die zwei Felder mit dem gefüllten Punkt. Beide liegen in derselben Spalte.</string>
+    <string name="strategy_pointing_result">Eines davon bekommt die 8. Also kann sie in keinem anderen Feld der Spalte stehen. Die durchgestrichenen Achten fallen weg.</string>
+    <string name="strategy_pointing_done">Fertig. Noch keine Zahl, aber es hilft: Die vierte Zeile hat jetzt nur noch einen Platz für die 8.</string>
+    <string name="strategy_pointing_tip">Drei Plätze auf einer Linie funktionieren genauso gut wie zwei.</string>
+
+    <string name="strategy_claiming">Block/Linie-Reduktion</string>
+    <string name="strategy_claiming_summary">Eine Linie beansprucht eine Zahl eines Blocks.</string>
+    <string name="strategy_claiming_look">Eine Zahl, deren Plätze in einer Zeile oder Spalte alle in einem Block liegen.</string>
+    <string name="strategy_claiming_area">Diese Zeile braucht noch eine 9.</string>
+    <string name="strategy_claiming_reason">Sie passt nur in die drei Felder mit dem gefüllten Punkt. Alle drei liegen im selben Block.</string>
+    <string name="strategy_claiming_result">Eines davon bekommt die 9. Das ist auch die 9 des Blocks, also fallen die durchgestrichenen Neunen weg.</string>
+    <string name="strategy_claiming_done">Fertig. Vier Notizen weniger. Die Zeile hat sich die 9 reserviert.</string>
+    <string name="strategy_claiming_tip">Das ist das zeigende Paar andersherum: erst die Linie, dann der Block.</string>
+
+    <string name="strategy_naked_pair">Nacktes Paar</string>
+    <string name="strategy_naked_pair_summary">Zwei Felder teilen sich dieselben zwei Notizen.</string>
+    <string name="strategy_naked_pair_look">Zwei Felder in einer Zeile, einer Spalte oder einem Block mit denselben zwei Notizen und sonst keinen.</string>
+    <string name="strategy_naked_pair_area">Such in dieser Spalte nach Zwillingen: zwei Felder mit denselben zwei Notizen.</string>
+    <string name="strategy_naked_pair_reason">Da sind sie: 3 und 5, sonst nichts. Ein Feld bekommt die 3, das andere die 5.</string>
+    <string name="strategy_naked_pair_result">Welches bekommt welche? Keine Ahnung. Aber beide Zahlen sind vergeben, also verliert sie der Rest der Spalte.</string>
+    <string name="strategy_naked_pair_done">Fertig. Und in einem Feld der Spalte steht jetzt nur noch die 7.</string>
+    <string name="strategy_naked_pair_tip">Liegen beide Felder auch im selben Block? Dann verliert auch der Rest des Blocks die zwei Zahlen.</string>
+
+    <string name="strategy_hidden_pair">Verstecktes Paar</string>
+    <string name="strategy_hidden_pair_summary">Zwei Zahlen brauchen dieselben zwei Felder.</string>
+    <string name="strategy_hidden_pair_look">Zwei Zahlen, die in einer Zeile, einer Spalte oder einem Block nur in dieselben zwei Felder passen. Andere Notizen verstecken sie.</string>
+    <string name="strategy_hidden_pair_area">Wohin können die 3 und die 5 in dieser Zeile?</string>
+    <string name="strategy_hidden_pair_reason">Beide passen nur in dieselben zwei Felder. Also sind diese zwei Felder ausgebucht.</string>
+    <string name="strategy_hidden_pair_result">Keine andere Zahl kommt hinein. Alle anderen Notizen in den zwei Feldern fallen weg.</string>
+    <string name="strategy_hidden_pair_done">Fertig. Das Paar ist nicht mehr versteckt: Beide Felder zeigen nur noch 3 und 5.</string>
+    <string name="strategy_hidden_pair_tip">Zähl die Plätze jeder Zahl. Zwei Zahlen mit denselben zwei Plätzen sind genau das, was du suchst.</string>
+
+    <string name="strategy_naked_triple">Nacktes Tripel</string>
+    <string name="strategy_naked_triple_summary">Drei Felder teilen sich drei Zahlen.</string>
+    <string name="strategy_naked_triple_look">Drei Felder in einer Zeile, einer Spalte oder einem Block, in denen zusammen nur drei Zahlen stehen.</string>
+    <string name="strategy_naked_triple_area">In dieser Zeile arbeiten drei Felder im Team.</string>
+    <string name="strategy_naked_triple_reason">Zusammen haben sie nur 2, 4 und 5. Zwei von ihnen haben nur zwei dieser Notizen. Das ist in Ordnung.</string>
+    <string name="strategy_naked_triple_result">Drei Felder, drei Zahlen: Sie behalten alle für sich. Die durchgestrichenen Notizen im Rest der Zeile fallen weg.</string>
+    <string name="strategy_naked_triple_done">Fertig. Drei Notizen weniger. Dieses Team teilt mit niemandem.</string>
+    <string name="strategy_naked_triple_tip">Fang mit Feldern an, die nur zwei Notizen haben. Such dann ein drittes, das nur eine Zahl dazubringt.</string>
+
+    <string name="strategy_hidden_triple">Verstecktes Tripel</string>
+    <string name="strategy_hidden_triple_summary">Drei Zahlen brauchen dieselben drei Felder.</string>
+    <string name="strategy_hidden_triple_look">Drei Zahlen, die in einer Zeile, einer Spalte oder einem Block nur in dieselben drei Felder passen.</string>
+    <string name="strategy_hidden_triple_area">Wohin können die 2, die 7 und die 8 in diesem Block?</string>
+    <string name="strategy_hidden_triple_reason">Alle drei passen nur in dieselben drei Felder. Nicht in jedes Feld passen alle drei.</string>
+    <string name="strategy_hidden_triple_result">Drei Zahlen füllen drei Felder. Also fällt jede andere Notiz in diesen Feldern weg.</string>
+    <string name="strategy_hidden_triple_done">Fertig. Drei Notizen weniger, und die achte Spalte hat jetzt nur noch einen Platz für die 1.</string>
+    <string name="strategy_hidden_triple_tip">Dieses Muster ist selten. Such erst danach, wenn die leichteren Strategien nichts finden.</string>
+
     <!--Others-->
     <string name="new_game">Neues Spiel</string>
     <string name="continue_game">Weiter (%1$s, %2$s)</string>

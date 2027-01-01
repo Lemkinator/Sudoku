@@ -308,6 +308,97 @@
     <string name="lesson_letters">Después del 9 se nos acaban las cifras. Por eso ayudan las letras de la A a la G: A es 10 y G es 16.</string>
     <string name="lets_play">¡A jugar!</string>
 
+    <!--Strategies-->
+    <string name="strategies">Estrategias</string>
+    <string name="see_strategies">Ver estrategias</string>
+    <string name="strategies_start">Para empezar</string>
+    <string name="strategies_notes">Con notas</string>
+    <string name="strategy_look_for">Qué buscar</string>
+    <string name="strategy_tip">Consejo</string>
+    <string name="strategy_back">Atrás</string>
+    <string name="strategy_next">Siguiente</string>
+    <string name="strategy_next_page">Siguiente estrategia</string>
+
+    <string name="strategy_full_house">Última casilla libre</string>
+    <string name="strategy_full_house_summary">Solo queda una casilla libre. Rellénala.</string>
+    <string name="strategy_full_house_look">Una fila, una columna o un bloque con una sola casilla libre.</string>
+    <string name="strategy_full_house_area">Esta columna está casi llena. Solo queda una casilla libre.</string>
+    <string name="strategy_full_house_result">El 1, el 2, el 3, el 4, el 5, el 6, el 8 y el 9 ya están. Solo falta el 7, así que va aquí.</string>
+    <string name="strategy_full_house_done">Listo. La última casilla nunca puede elegir.</string>
+    <string name="strategy_full_house_tip">Después de cada número, revisa su fila, su columna y su bloque. A menudo el siguiente hueco está justo ahí.</string>
+
+    <string name="strategy_hidden_single">Único oculto</string>
+    <string name="strategy_hidden_single_summary">A un número solo le queda un sitio.</string>
+    <string name="strategy_hidden_single_look">Un número que solo cabe en una casilla de un bloque, una fila o una columna. La casilla parece normal. Ese es el truco.</string>
+    <string name="strategy_hidden_single_area">¿Dónde puede ir el 8 en este bloque? Hay cinco casillas libres.</string>
+    <string name="strategy_hidden_single_reason">Tres ochos marcados ayudan. Uno bloquea la fila de arriba, otro la fila de abajo y otro la columna central del bloque.</string>
+    <string name="strategy_hidden_single_result">Queda una casilla, así que el 8 va aquí. El 7 también cabría, así que la casilla por sí sola no revela nada. Por eso este único se llama oculto.</string>
+    <string name="strategy_hidden_single_done">Listo. Sin adivinar y sin suerte, solo tres ochos muy serviciales.</string>
+    <string name="strategy_hidden_single_tip">Empieza por un número que ya aparezca muchas veces en el tablero. Pregunta dónde puede ir el número, no qué cabe en la casilla.</string>
+
+    <string name="strategy_naked_single">Único desnudo</string>
+    <string name="strategy_naked_single_summary">En una casilla solo cabe un número.</string>
+    <string name="strategy_naked_single_look">Una casilla que ve casi todos los números en su fila, su columna y su bloque.</string>
+    <string name="strategy_naked_single_area">Mira la casilla de arriba a la izquierda de este bloque. ¿Qué puede ir ahí?</string>
+    <string name="strategy_naked_single_reason">En su fila, su columna y su bloque ya están el 1, el 2, el 3, el 5, el 6, el 7, el 8 y el 9. Hay uno marcado de cada.</string>
+    <string name="strategy_naked_single_result">Solo queda el 4, así que va aquí.</string>
+    <string name="strategy_naked_single_done">Listo. Ocho números ya estaban puestos y solo quedaba uno.</string>
+    <string name="strategy_naked_single_tip">Con notas es fácil: una casilla con una sola nota es un único desnudo.</string>
+
+    <string name="strategy_pointing">Par apuntador</string>
+    <string name="strategy_pointing_summary">Un bloque apunta a lo largo de una línea.</string>
+    <string name="strategy_pointing_look">Un número cuyos sitios en un bloque están todos en una fila o en una columna.</string>
+    <string name="strategy_pointing_area">A este bloque le falta un 8.</string>
+    <string name="strategy_pointing_reason">Solo cabe en las dos casillas con el círculo relleno. Las dos están en la misma columna.</string>
+    <string name="strategy_pointing_result">Una de ellas recibe el 8. Así que no puede ir en ninguna otra casilla de la columna. Los ochos tachados se eliminan.</string>
+    <string name="strategy_pointing_done">Listo. Aún no hay número, pero ayuda: en la cuarta fila ya solo queda un sitio para el 8.</string>
+    <string name="strategy_pointing_tip">Tres sitios en una línea funcionan igual de bien que dos.</string>
+
+    <string name="strategy_claiming">Reducción línea/bloque</string>
+    <string name="strategy_claiming_summary">Una línea se queda con un número de un bloque.</string>
+    <string name="strategy_claiming_look">Un número cuyos sitios en una fila o una columna están todos en un bloque.</string>
+    <string name="strategy_claiming_area">A esta fila le falta un 9.</string>
+    <string name="strategy_claiming_reason">Solo cabe en las tres casillas con el círculo relleno. Las tres están en el mismo bloque.</string>
+    <string name="strategy_claiming_result">Una de ellas recibe el 9. Ese es también el 9 del bloque, así que los nueves tachados se eliminan.</string>
+    <string name="strategy_claiming_done">Listo. Cuatro notas menos. La fila se ha reservado el 9.</string>
+    <string name="strategy_claiming_tip">Es el par apuntador al revés: primero la línea, luego el bloque.</string>
+
+    <string name="strategy_naked_pair">Par desnudo</string>
+    <string name="strategy_naked_pair_summary">Dos casillas comparten las mismas dos notas.</string>
+    <string name="strategy_naked_pair_look">Dos casillas de una fila, una columna o un bloque con las mismas dos notas y ninguna más.</string>
+    <string name="strategy_naked_pair_area">Busca gemelas en esta columna: dos casillas con las mismas dos notas.</string>
+    <string name="strategy_naked_pair_reason">Aquí están: 3 y 5, nada más. Una casilla recibe el 3 y la otra el 5.</string>
+    <string name="strategy_naked_pair_result">¿Qué número va en cada una? Ni idea. Pero los dos números ya están repartidos, así que el resto de la columna los pierde.</string>
+    <string name="strategy_naked_pair_done">Listo. Y en una casilla de la columna ya solo queda el 7.</string>
+    <string name="strategy_naked_pair_tip">¿Las dos casillas están también en el mismo bloque? Entonces el resto del bloque también pierde los dos números.</string>
+
+    <string name="strategy_hidden_pair">Par oculto</string>
+    <string name="strategy_hidden_pair_summary">Dos números necesitan las mismas dos casillas.</string>
+    <string name="strategy_hidden_pair_look">Dos números que solo caben en las mismas dos casillas de una fila, una columna o un bloque. Otras notas los esconden.</string>
+    <string name="strategy_hidden_pair_area">¿Dónde pueden ir el 3 y el 5 en esta fila?</string>
+    <string name="strategy_hidden_pair_reason">Los dos caben solo en las mismas dos casillas. Así que estas dos casillas están reservadas.</string>
+    <string name="strategy_hidden_pair_result">Ningún otro número puede entrar. Las demás notas de las dos casillas se eliminan.</string>
+    <string name="strategy_hidden_pair_done">Listo. El par ya no está oculto: las dos casillas muestran solo el 3 y el 5.</string>
+    <string name="strategy_hidden_pair_tip">Cuenta los sitios de cada número. Dos números con los mismos dos sitios son justo lo que buscas.</string>
+
+    <string name="strategy_naked_triple">Trío desnudo</string>
+    <string name="strategy_naked_triple_summary">Tres casillas comparten tres números.</string>
+    <string name="strategy_naked_triple_look">Tres casillas de una fila, una columna o un bloque que juntas contienen solo tres números.</string>
+    <string name="strategy_naked_triple_area">En esta fila, tres casillas trabajan en equipo.</string>
+    <string name="strategy_naked_triple_reason">Juntas tienen solo el 2, el 4 y el 5. Dos de ellas tienen solo dos de estas notas. No pasa nada.</string>
+    <string name="strategy_naked_triple_result">Tres casillas, tres números: se los quedan todos. Las notas tachadas del resto de la fila se eliminan.</string>
+    <string name="strategy_naked_triple_done">Listo. Tres notas menos. Este equipo no comparte con nadie.</string>
+    <string name="strategy_naked_triple_tip">Empieza por las casillas que tienen solo dos notas. Luego busca una tercera que añada un solo número.</string>
+
+    <string name="strategy_hidden_triple">Trío oculto</string>
+    <string name="strategy_hidden_triple_summary">Tres números necesitan las mismas tres casillas.</string>
+    <string name="strategy_hidden_triple_look">Tres números que solo caben en las mismas tres casillas de una fila, una columna o un bloque.</string>
+    <string name="strategy_hidden_triple_area">¿Dónde pueden ir el 2, el 7 y el 8 en este bloque?</string>
+    <string name="strategy_hidden_triple_reason">Los tres caben solo en las mismas tres casillas. No todas las casillas admiten los tres.</string>
+    <string name="strategy_hidden_triple_result">Tres números llenan tres casillas. Así que las demás notas de estas casillas se eliminan.</string>
+    <string name="strategy_hidden_triple_done">Listo. Tres notas menos, y en la octava columna ya solo queda un sitio para el 1.</string>
+    <string name="strategy_hidden_triple_tip">Este es poco frecuente. Búscalo solo cuando las estrategias más fáciles no encuentren nada.</string>
+
     <!--Others-->
     <string name="new_game">Nuevo juego</string>
     <string name="continue_game">Continuar (%1$s, %2$s)</string>

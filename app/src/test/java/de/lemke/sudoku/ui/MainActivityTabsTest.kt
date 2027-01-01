@@ -211,8 +211,8 @@ class MainActivityTabsTest {
         launch { scenario ->
             scenario.onActivity { activity ->
                 activity.tabLabels shouldBe listOf("Home", "History", "Statistics", "More")
-                activity.touchMore().titles.take(5) shouldBe
-                    listOf("Achievements", "Leaderboards", "Settings", "About Sudoku", "About me")
+                activity.touchMore().titles.take(6) shouldBe
+                    listOf("Strategies", "Achievements", "Leaderboards", "Settings", "About Sudoku", "About me")
             }
         }
 

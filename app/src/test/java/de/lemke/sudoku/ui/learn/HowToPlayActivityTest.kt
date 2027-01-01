@@ -48,6 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.fakes.RoboMenuItem
 import org.robolectric.shadows.ShadowDialog
@@ -367,6 +368,19 @@ class HowToPlayActivityTest {
                 .performClick()
 
             shownQuestions() shouldBe 1
+            activity.isFinishing.shouldBeFalse()
+        }
+
+    @Test
+    fun `the last page opens the strategies and stays open`() =
+        launch { activity ->
+            activity.skip()
+
+            activity.binding.end.strategiesButton
+                .performClick()
+
+            shadowOf(activity).nextStartedActivity?.component?.className shouldBe StrategiesActivity::class.java.name
+            shownQuestions() shouldBe 0
             activity.isFinishing.shouldBeFalse()
         }
 

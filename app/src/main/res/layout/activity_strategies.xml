@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright 2022-2026 Leonard Lemke
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        https://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+-->
+<dev.oneuiproject.oneui.layout.ToolbarLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:expanded="false"
+    app:showNavButtonAsBack="true"
+    app:title="@string/strategies">
+
+    <dev.oneuiproject.oneui.widget.RoundedFrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:edgeInsetLeft="10dp"
+        app:edgeInsetRight="10dp"
+        app:roundedCorners="top_left|top_right">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/strategy_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?android:colorBackground"
+            android:paddingHorizontal="10dp"
+            android:scrollbarStyle="outsideOverlay" />
+
+    </dev.oneuiproject.oneui.widget.RoundedFrameLayout>
+
+</dev.oneuiproject.oneui.layout.ToolbarLayout>

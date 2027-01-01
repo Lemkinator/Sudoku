@@ -49,6 +49,16 @@
 
     </group>
 
+    <group android:id="@+id/navigation_learn_group">
+
+        <item
+            android:id="@+id/strategies_dest"
+            android:icon="@drawable/ic_oui_education"
+            android:title="@string/strategies"
+            app:showAsAction="always" />
+
+    </group>
+
     <group android:id="@+id/navigation_play_games_group">
 
         <item

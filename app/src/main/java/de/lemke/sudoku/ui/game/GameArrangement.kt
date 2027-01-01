@@ -30,6 +30,7 @@ fun arrangeGame(
     height: Int,
     controlsExtent: Int,
     controlsAtEnd: Boolean,
+    boardAtTop: Boolean = false,
 ): GameArrangement {
     val main = if (controlsAtEnd) width else height
     val cross = if (controlsAtEnd) height else width
@@ -38,7 +39,7 @@ fun arrangeGame(
     val boardEnd = boardStart + side
     val controlsStart = max(0, main - controlsExtent).toFloat()
     val controlsEnd = controlsStart + controlsExtent
-    val boardCross = (cross - side) / 2f
+    val boardCross = if (controlsAtEnd && boardAtTop) 0f else (cross - side) / 2f
     return if (controlsAtEnd) {
         GameArrangement(
             board = Box(boardStart, boardCross, boardEnd, boardCross + side),

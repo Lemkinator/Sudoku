@@ -49,9 +49,9 @@
         <item name="android:layout_height">0dp</item>
     </style>
 
-    <style name="HowToPlay" parent="" />
+    <style name="Learn" parent="" />
 
-    <style name="HowToPlay.Title">
+    <style name="Learn.Title">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:fontFamily">sans-serif-medium</item>
@@ -59,7 +59,7 @@
         <item name="android:textSize">18sp</item>
     </style>
 
-    <style name="HowToPlay.Text">
+    <style name="Learn.Text">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:paddingBottom">16dp</item>
