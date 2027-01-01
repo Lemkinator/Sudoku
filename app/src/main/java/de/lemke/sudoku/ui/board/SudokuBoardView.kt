@@ -519,7 +519,7 @@ class SudokuBoardView @JvmOverloads constructor(
         render: BoardRender,
         index: Int,
     ) {
-        ringPaint.color = if (render.board[index].error) colors.errorDigit else colors.ring
+        ringPaint.color = if (render.board[index].error) colors.player else colors.ring
         ringPaint.strokeWidth = 2 * geometry.ringWidth(index)
         canvas.withClip(ringPath) { drawPath(ringPath, ringPaint) }
     }

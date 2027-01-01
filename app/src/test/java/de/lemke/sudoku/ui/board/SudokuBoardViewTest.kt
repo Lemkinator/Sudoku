@@ -343,13 +343,13 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `a selected wrong cell draws its ring in the error digit color`() {
+    fun `a selected wrong cell draws its ring in the text color`() {
         val board = testSudoku(SudokuSize.NINE).board
         view.render = BoardRender(board.with(40, Cell(board[40].solution, value = board[40].solution % 9 + 1)), selected = 40)
 
         val bitmap = draw()
 
-        bitmap.getPixel(402, 450) shouldBe context.getColor(R.color.board_error_digit)
+        bitmap.getPixel(402, 450) shouldBe BoardColors(context).player
         bitmap.getPixel(415, 415) shouldBe context.getColor(R.color.board_error)
     }
 
