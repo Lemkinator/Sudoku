@@ -62,6 +62,10 @@ data class BoardMarks(
     /** Whether the words must tell the two groups of notes apart. */
     val hasTwoGroups: Boolean get() = outlined.isNotEmpty()
 
+    /** The cells with a mark of their own, or the area as long as there are none. */
+    val markedCells: Set<Int>
+        get() = (blockers + (filled + outlined + ruledOut).map { it.cell } + setOfNotNull(target)).ifEmpty { area }
+
     fun isReason(cell: Int): Boolean = cell in blockers || filled.any { !hasTwoGroups && it.cell == cell }
 
     fun digitsFilledIn(cell: Int): NoteMask = filled.digitsIn(cell)

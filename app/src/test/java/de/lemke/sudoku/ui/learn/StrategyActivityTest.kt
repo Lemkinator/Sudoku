@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui.learn
 
 import android.content.Intent
+import android.graphics.Rect
 import android.view.View
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -37,15 +38,22 @@ import de.lemke.sudoku.ui.showNavigationBar
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
+import io.kotest.matchers.ints.shouldBeInRange
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.ints.shouldBeLessThanOrEqual
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldEndWith
+import io.kotest.matchers.string.shouldStartWith
+import java.util.concurrent.TimeUnit
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import dev.oneuiproject.oneui.design.R as designR
 
@@ -152,6 +160,108 @@ class StrategyActivityTest {
                 activity.openNextPage()
                 changes shouldBe 2
             }
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
+    fun `each scene text comes into view with the largest font in landscape`() {
+        RuntimeEnvironment.setFontScale(2f)
+        shouldShowEachSceneText()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun `each scene text comes into view on a small phone`() = shouldShowEachSceneText()
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
+    fun `each scene text comes into view with the largest font on a small phone`() {
+        RuntimeEnvironment.setFontScale(2f)
+        shouldShowEachSceneText()
+    }
+
+    private fun shouldShowEachSceneText() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.showNavigationBar()
+            activity.settle()
+            activity.binding.pageScroll.scrollY shouldBe 0
+
+            repeat(3) {
+                activity.next()
+                activity.settle()
+                activity.shouldShowSceneText()
+            }
+            activity.binding.pageScroll.scrollTo(0, 0)
+            activity.back()
+            activity.settle()
+            activity.shouldShowSceneText()
+        }
+
+    private fun StrategyActivity.shouldShowSceneText() {
+        val text = binding.explanation.sceneText
+        val top = topInPage(text)
+        top shouldBeInRange shownPart()
+        if (text.height <= binding.pageScroll.height) top + text.height shouldBeInRange shownPart()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h731dp-port-xhdpi")
+    fun `the board stays in view with the scene text where both fit`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.showNavigationBar()
+            activity.settle()
+            with(activity.binding.pageScroll) { scrollTo(0, getChildAt(0).height - height) }
+            activity.topInPage(activity.binding.board) shouldBeLessThan activity.shownPart().first
+
+            activity.next()
+            activity.settle()
+
+            activity.topInPage(activity.binding.board) shouldBeInRange activity.shownPart()
+            activity.shouldShowSceneText()
+        }
+
+    private fun StrategyActivity.topInPage(view: View): Int =
+        Rect().also { binding.pageScroll.offsetDescendantRectToMyCoords(view, it) }.top
+
+    private fun StrategyActivity.shownPart(): IntRange = with(binding.pageScroll) { scrollY..scrollY + height }
+
+    /** Robolectric draws no frames, so the scroll position of an ended scroll needs a call. */
+    private fun StrategyActivity.settle() {
+        shadowOf(mainLooper).idleFor(1, TimeUnit.SECONDS)
+        binding.pageScroll.computeScroll()
+    }
+
+    @Test
+    fun `the board tells TalkBack its marked cells`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            val board = activity.binding.board
+            val look = board.contentDescription.toString()
+            look shouldStartWith "Sudoku board, 9 by 9. Row 1, column 7, 6, given. "
+            look shouldEndWith "Row 3, column 9, empty, notes 7, 8"
+
+            activity.next()
+            board.contentDescription shouldBe
+                "Sudoku board, 9 by 9. Row 1, column 9, empty, notes 7, 8, reason. Row 3, column 9, empty, notes 7, 8, reason"
+
+            activity.next()
+            board.contentDescription shouldBe
+                "Sudoku board, 9 by 9. Row 1, column 9, empty, notes 7, 8, reason. Row 3, column 9, empty, notes 7, 8, reason. " +
+                "Row 4, column 9, empty, notes 3, 8, 8 goes away. Row 6, column 9, empty, notes 2, 3, 6, 8, 8 goes away"
+
+            activity.next()
+            board.contentDescription shouldBe
+                "Sudoku board, 9 by 9. Row 4, column 9, empty, notes 3. Row 6, column 9, empty, notes 2, 3, 6"
+        }
+
+    @Test
+    fun `the board tells TalkBack where the number goes`() =
+        onPage(StrategyPage.FULL_HOUSE) { activity ->
+            activity.next()
+            activity.binding.board.contentDescription
+                .toString() shouldContain "Row 4, column 3, empty, target"
+
+            activity.next()
+            activity.binding.board.contentDescription shouldBe "Sudoku board, 9 by 9. Row 4, column 3, 7"
         }
 
     @Test

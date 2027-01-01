@@ -100,6 +100,13 @@ class Example(
         return BoardRender(if (stage == SceneStage.DONE) after else before, marks = marks)
     }
 
+    /** The cells that [stage] is about: the marked ones, or the changed ones once the step is done. */
+    fun cellsOf(stage: SceneStage): List<Int> {
+        val marks = render(stage).marks
+        val cells = if (marks == null) (step.removes + setOfNotNull(step.places)).map { it.cell }.toSet() else marks.markedCells
+        return cells.sorted()
+    }
+
     private fun changes(): Set<Candidate> =
         CHANGE
             .findAll(result)

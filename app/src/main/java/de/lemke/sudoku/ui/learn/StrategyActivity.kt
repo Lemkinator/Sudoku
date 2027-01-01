@@ -16,15 +16,20 @@
 
 package de.lemke.sudoku.ui.learn
 
+import android.graphics.Rect
 import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.viewModels
 import androidx.core.view.ViewCompat
+import androidx.core.view.ancestors
 import androidx.core.view.isVisible
 import androidx.core.widget.SeslScrollable
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.sudoku.R
 import de.lemke.sudoku.databinding.ActivityStrategyBinding
+import de.lemke.sudoku.ui.board.BoardDescriber
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
@@ -58,16 +63,39 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     }
 
     private fun render(state: StrategyState) {
-        if (state.page != renderedPage) renderPage(state.page)
-        binding.board.render = state.page.example.render(state.scene.stage)
+        val isNewPage = state.page != renderedPage
+        if (isNewPage) renderPage(state.page)
+        renderBoard(state.page.example, state.scene.stage)
         val text = getString(state.scene.text)
         // Setting the text makes TalkBack read it, the same text included.
-        with(binding.explanation.sceneText) { if (this.text.toString() != text) this.text = text }
+        val sceneText = binding.explanation.sceneText
+        if (sceneText.text.toString() != text) {
+            sceneText.text = text
+            if (!isNewPage) binding.pageScroll.post { showScene() }
+        }
         with(binding.navigation) {
             progress.text = getString(R.string.lesson_progress, state.sceneNumber, state.sceneCount)
             backButton.isEnabled = state.sceneNumber > 1
             nextButton.isEnabled = state.sceneNumber < state.sceneCount
         }
+    }
+
+    private fun renderBoard(
+        example: Example,
+        stage: SceneStage,
+    ) {
+        val render = example.render(stage)
+        binding.board.render = render
+        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(stage))
+    }
+
+    /** Scrolls to the text of the scene, together with the board where both fit. */
+    private fun showScene() {
+        val scroll = binding.pageScroll
+        val text = scroll.boundsOf(binding.explanation.sceneText)
+        val both = Rect(text).apply { if (scroll in binding.board.ancestors) union(scroll.boundsOf(binding.board)) }
+        val shown = if (both.height() <= scroll.height) both else text
+        scroll.smoothScrollTo(0, scrollToShow(shown.top..shown.bottom, scroll.scrollY, scroll.height))
     }
 
     private fun renderPage(page: StrategyPage) {
@@ -93,3 +121,18 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         const val KEY_PAGE = "page"
     }
 }
+
+private fun ViewGroup.boundsOf(descendant: View): Rect =
+    Rect(0, 0, descendant.width, descendant.height).also { offsetDescendantRectToMyCoords(descendant, it) }
+
+/** The nearest scroll position to [current] that shows [part] in a window of [height], its start first if it is taller. */
+internal fun scrollToShow(
+    part: IntRange,
+    current: Int,
+    height: Int,
+): Int =
+    when {
+        part.first < current || part.last - part.first > height -> part.first
+        part.last > current + height -> part.last - height
+        else -> current
+    }
