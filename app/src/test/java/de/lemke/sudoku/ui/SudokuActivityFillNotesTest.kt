@@ -34,6 +34,7 @@ import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
+import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.StackedIconButton
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -120,6 +121,18 @@ class SudokuActivityFillNotesTest {
             activity.sudoku.info.notesMade shouldBe 12
             activity.binding.fillNotesButton.isEnabled
                 .shouldBeFalse()
+            activity.fillNotesState() shouldBe "Notes written in 8 cells"
+        }
+
+    @Test
+    fun `a selection keeps the message`() =
+        launch { activity ->
+            activity.tapFillNotes()
+            idleMainLooper()
+
+            activity.viewModel.onTap(InputTap.Cell(7))
+            idleMainLooper()
+
             activity.fillNotesState() shouldBe "Notes written in 8 cells"
         }
 
