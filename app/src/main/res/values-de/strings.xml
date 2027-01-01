@@ -131,6 +131,7 @@
     <string name="hint_do">Mach es</string>
     <string name="hint_next">Nächster Schritt</string>
     <string name="hint_fill_in">Ausfüllen</string>
+    <string name="hint_about">Zu dieser Strategie</string>
     <string name="hint_delete_number">Zahl löschen</string>
     <string name="hint_wrong_number">Eine Zahl stimmt nicht. Lösch sie zuerst.</string>
     <string name="hint_unexplained">Das hier kann ich nicht erklären. Soll ich ein Feld ausfüllen?</string>

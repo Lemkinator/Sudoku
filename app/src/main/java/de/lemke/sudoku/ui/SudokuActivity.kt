@@ -18,6 +18,7 @@ package de.lemke.sudoku.ui
 
 import android.annotation.SuppressLint
 import android.content.DialogInterface.BUTTON_POSITIVE
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -47,6 +48,7 @@ import com.google.android.gms.games.PlayGames
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.InAppReview
 import de.lemke.commonutils.ui.utils.collectState
+import de.lemke.commonutils.ui.utils.popOverOrStartActivity
 import de.lemke.commonutils.ui.utils.share
 import de.lemke.commonutils.ui.utils.shareText
 import de.lemke.commonutils.ui.utils.showOnce
@@ -77,6 +79,8 @@ import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import de.lemke.sudoku.ui.game.hintResultOf
 import de.lemke.sudoku.ui.game.hintTextOf
 import de.lemke.sudoku.ui.game.renderOn
+import de.lemke.sudoku.ui.learn.StrategyActivity
+import de.lemke.sudoku.ui.learn.StrategyPage
 import de.lemke.sudoku.ui.utils.PlayGamesSyncer
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.dialog.ProgressDialog
@@ -193,6 +197,11 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         completionDialog?.dismiss()
         gameOverDialog?.dismiss()
         super.onDestroy()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (viewModel.onStrategyClosed()) resumeGame()
     }
 
     override fun onPause() {
@@ -519,9 +528,15 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         binding.hintPanel.bind(
             hintTextOf(hint, board, namesPlaces),
             viewModel.hintButtonsOf(hint),
+            onAbout = strategyPageOf(hint)?.let { page -> { openStrategy(page) } },
             takesFocus = binding.gameButtons.hasFocus(),
         )
         binding.gameButtons.isInvisible = true
+    }
+
+    private fun openStrategy(page: StrategyPage) {
+        viewModel.onStrategyOpened()
+        popOverOrStartActivity(Intent(this, StrategyActivity::class.java).putExtra(StrategyActivity.KEY_PAGE, page))
     }
 
     private fun closeHint(

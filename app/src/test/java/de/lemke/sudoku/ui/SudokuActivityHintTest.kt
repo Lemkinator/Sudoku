@@ -26,6 +26,7 @@ import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
@@ -49,8 +50,11 @@ import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.board.KITE_16
 import de.lemke.sudoku.ui.board.POINTING
+import de.lemke.sudoku.ui.board.SEVERAL_SOLUTIONS
 import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
 import de.lemke.sudoku.ui.game.StackedIconButton
+import de.lemke.sudoku.ui.learn.StrategyActivity
+import de.lemke.sudoku.ui.learn.StrategyPage
 import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -494,6 +498,72 @@ class SudokuActivityHintTest {
             activity.isPanelOpen().shouldBeTrue()
             activity.binding.hintPanel.alpha shouldBe 1f
             activity.hintText() shouldBe "Look at the marked block. No number yet, but some notes can go."
+        }
+
+    private fun SudokuActivity.aboutLink(): View = findViewById(R.id.hint_about)
+
+    @Test
+    fun `the reason links to the page of its strategy`() =
+        launch { activity ->
+            activity.openHint()
+            activity.aboutLink().isVisible.shouldBeFalse()
+
+            activity.tapPanel("Why?")
+            activity.aboutLink().isVisible.shouldBeTrue()
+            repeat(2) { activity.aboutLink().performClick() }
+
+            val started = shadowOf(activity).nextStartedActivity
+            started.component?.className shouldBe StrategyActivity::class.java.name
+            started.getSerializableExtra("page", StrategyPage::class.java) shouldBe StrategyPage.POINTING
+            shadowOf(activity).nextStartedActivity.shouldBeNull()
+        }
+
+    @Test
+    fun `a strategy without a page has no link`() =
+        launch(SEVERAL_SOLUTIONS) { activity ->
+            activity.openHint()
+            activity.tapPanel("Why?")
+
+            activity.title() shouldBe "Finned Fish"
+            activity.aboutLink().isVisible.shouldBeFalse()
+        }
+
+    @Test
+    fun `the way back from a strategy leads to the open hint`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { activity ->
+                activity.openHint()
+                activity.tapPanel("Why?")
+                activity.aboutLink().performClick()
+            }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            scenario.onActivity { activity ->
+                activity.isPanelOpen().shouldBeTrue()
+                activity.binding.hintPanel.alpha shouldBe 1f
+                activity.labels() shouldBe listOf("Close", "Back", "Do it")
+                activity.onBackPressedDispatcher
+                    .hasEnabledCallbacks()
+                    .shouldBeTrue()
+                activity.sudoku.info.hintsUsed shouldBe 1
+            }
+        }
+
+    @Test
+    fun `a game left without a strategy stays paused`() =
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.openHint() }
+            scenario.moveToState(Lifecycle.State.CREATED)
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            idleMainLooper()
+
+            scenario.onActivity {
+                it.onBackPressedDispatcher
+                    .hasEnabledCallbacks()
+                    .shouldBeFalse()
+            }
         }
 
     private fun panelFitsWith(vararg labels: String) =

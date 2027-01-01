@@ -141,6 +141,7 @@
     <string name="hint_do">Do it</string>
     <string name="hint_next">Next step</string>
     <string name="hint_fill_in">Fill in</string>
+    <string name="hint_about">About this strategy</string>
     <string name="hint_delete_number">Delete number</string>
     <string name="hint_wrong_number">One number is wrong. Delete it first.</string>
     <string name="hint_unexplained">I cannot explain this one. Shall I fill in a cell?</string>

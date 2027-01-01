@@ -22,6 +22,7 @@ import android.view.LayoutInflater
 import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
+import de.lemke.commonutils.ui.utils.onSingleLaunchClick
 import de.lemke.sudoku.databinding.HintPanelBinding
 import dev.oneuiproject.oneui.widget.RoundedLinearLayout
 
@@ -44,10 +45,14 @@ class HintPanelView(
         ViewCompat.setAccessibilityHeading(binding.hintTitle, true)
     }
 
-    /** Shows a stage. With [takesFocus] the keyboard goes on at the last button that is on, as it does from stage to stage. */
+    /**
+     * Shows a stage, with a link that runs [onAbout] if there is one. With [takesFocus] the keyboard goes on at the last button that is
+     * on, as it does from stage to stage.
+     */
     fun bind(
         text: HintText,
         buttons: List<HintButton>,
+        onAbout: (() -> Unit)?,
         takesFocus: Boolean,
     ) {
         val movesFocus = takesFocus || hasFocus()
@@ -57,6 +62,8 @@ class HintPanelView(
         binding.hintEnglishTitle.isVisible = text.englishTitle != null
         binding.hintEnglishTitle.text = text.englishTitle
         if (binding.hintText.text.toString() != text.text) binding.hintText.text = text.text
+        binding.hintAbout.isVisible = onAbout != null
+        if (onAbout != null) binding.hintAbout.onSingleLaunchClick { onAbout() }
         binding.hintScroll.scrollTo(0, 0)
         buttonViews.forEachIndexed { index, view -> view.bind(buttons.getOrNull(index)) }
         if (movesFocus) buttonViews.last { it.isVisible && it.isEnabled }.requestFocus()

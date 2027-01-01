@@ -172,6 +172,7 @@ listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a
 reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
 No code moves the TalkBack focus: the panel has a pane title, its text is a live region, and after it closes the hint button tells the changed
 cell as its state until the board changes. The keyboard focus stays on the last button of the panel and returns to the hint button.
+A strategy with a `StrategyPage` has a link to it. Leaving for that page pauses the game, and the way back goes on with the open hint at once.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.

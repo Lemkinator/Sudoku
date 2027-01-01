@@ -132,6 +132,7 @@
     <string name="hint_do">Hazlo</string>
     <string name="hint_next">Siguiente paso</string>
     <string name="hint_fill_in">Rellenar</string>
+    <string name="hint_about">Sobre esta estrategia</string>
     <string name="hint_delete_number">Eliminar número</string>
     <string name="hint_wrong_number">Hay un número incorrecto. Elimínalo primero.</string>
     <string name="hint_unexplained">Esto no lo puedo explicar. ¿Relleno una casilla?</string>

@@ -407,6 +407,22 @@ class SudokuViewModelHintTest {
     }
 
     @Test
+    fun `the way back from a strategy goes on with the game once`() {
+        val viewModel = running(example4)
+        val why = viewModel.openWhy()
+        viewModel.onStrategyOpened()
+        viewModel.onPaused()
+
+        viewModel.onStrategyClosed() shouldBe true
+        viewModel.playing.running shouldBe true
+        viewModel.hint.value shouldBe why
+
+        viewModel.onPaused()
+        viewModel.onStrategyClosed() shouldBe false
+        viewModel.playing.running shouldBe false
+    }
+
+    @Test
     fun `the next game starts without the hint of the won one`() {
         val sudoku = miniSudoku()
         val viewModel = running(sudoku.copy(board = sudoku.board.solvedExcept(15)))

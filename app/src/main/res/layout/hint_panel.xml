@@ -49,6 +49,11 @@
                 android:accessibilityLiveRegion="polite"
                 tools:text="@string/hint_look_block" />
 
+            <TextView
+                android:id="@+id/hint_about"
+                style="@style/HintPanel.Link"
+                android:text="@string/hint_about" />
+
         </LinearLayout>
 
     </androidx.core.widget.NestedScrollView>
