@@ -119,6 +119,10 @@ class SudokuActivityHintScreenshotTest {
     fun hint_why() = capture("hint_why.png") { explain() }
 
     @Test
+    @Config(qualifiers = "w360dp-h640dp-port-hdpi")
+    fun hint_why_small() = capture("hint_why_small.png") { explain() }
+
+    @Test
     fun hint_done() =
         capture("hint_done.png") {
             goToNext()
