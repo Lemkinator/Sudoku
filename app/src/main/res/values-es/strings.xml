@@ -180,15 +180,6 @@
     <string name="hint_why_rectangle">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una nota con círculo vacío es correcta. Cada nota tachada lo impide, así que desaparece.</string>
     <string name="hint_why_rectangle_set">Si las cuatro casillas con círculos rellenos solo tuvieran %1$s, el sudoku tendría dos soluciones. Pero solo tiene una, así que una de ellas recibe un número con círculo vacío. Junto con las demás casillas con círculos vacíos gasta todos esos números, así que los tachados desaparecen.</string>
     <string name="hint_why_bug">Todas las demás casillas libres tienen exactamente dos notas. Sin el %1$s marcado, el sudoku tendría dos soluciones. Pero solo tiene una, así que el %1$s se queda.</string>
-    <string name="strategy_full_house">Última casilla libre</string>
-    <string name="strategy_hidden_single">Único oculto</string>
-    <string name="strategy_naked_single">Único desnudo</string>
-    <string name="strategy_pointing">Par apuntador</string>
-    <string name="strategy_claiming">Reducción línea/bloque</string>
-    <string name="strategy_naked_pair">Par desnudo</string>
-    <string name="strategy_hidden_pair">Par oculto</string>
-    <string name="strategy_naked_triple">Trío desnudo</string>
-    <string name="strategy_hidden_triple">Trío oculto</string>
     <string name="strategy_x_wing">X-Wing</string>
     <string name="strategy_skyscraper">Rascacielos</string>
     <string name="strategy_kite">Cometa de dos cuerdas</string>

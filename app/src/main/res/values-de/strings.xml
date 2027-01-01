@@ -179,15 +179,6 @@
     <string name="hint_why_rectangle">Stehen in den vier gefüllten Feldern nur %1$s, hat das Sudoku zwei Lösungen. Es hat aber nur eine, also stimmt eine umrandete Notiz. Jede durchgestrichene verhindert das, also fällt sie weg.</string>
     <string name="hint_why_rectangle_set">Stehen in den vier gefüllten Feldern nur %1$s, hat das Sudoku zwei Lösungen. Es hat aber nur eine, also bekommt eines davon eine umrandete Zahl. Mit den anderen umrandeten Feldern verbraucht es alle umrandeten Zahlen, also fallen die durchgestrichenen weg.</string>
     <string name="hint_why_bug">Alle anderen freien Felder haben genau zwei Notizen. Ohne die markierte %1$s hat das Sudoku zwei Lösungen. Es hat aber nur eine, also bleibt die %1$s.</string>
-    <string name="strategy_full_house">Letztes freies Feld</string>
-    <string name="strategy_hidden_single">Versteckter Einer</string>
-    <string name="strategy_naked_single">Nackter Einer</string>
-    <string name="strategy_pointing">Zeigendes Paar</string>
-    <string name="strategy_claiming">Block/Linie-Reduktion</string>
-    <string name="strategy_naked_pair">Nacktes Paar</string>
-    <string name="strategy_hidden_pair">Verstecktes Paar</string>
-    <string name="strategy_naked_triple">Nacktes Tripel</string>
-    <string name="strategy_hidden_triple">Verstecktes Tripel</string>
     <string name="strategy_x_wing">X-Wing</string>
     <string name="strategy_skyscraper">Wolkenkratzer</string>
     <string name="strategy_kite">Drachen</string>
