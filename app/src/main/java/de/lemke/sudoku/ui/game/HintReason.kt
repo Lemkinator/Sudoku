@@ -179,7 +179,7 @@ internal fun HintStep.reasonOn(board: Board): HintReason {
         Technique.SIMPLE_COLORING -> HintReason(coloringText(), changed)
         Technique.REMOTE_PAIRS -> HintReason(R.string.hint_why_remote_pairs, digitsOfGroup(0))
         Technique.EMPTY_RECTANGLE -> HintReason(R.string.hint_why_empty_rectangle, changed)
-        Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE -> HintReason(R.string.hint_why_rectangle, digitsOfGroup(0))
+        Technique.UNIQUE_RECTANGLES_2_TO_6, Technique.HIDDEN_RECTANGLE -> HintReason(rectangleText(), digitsOfGroup(0))
         Technique.BUG_PLUS_ONE -> HintReason(R.string.hint_why_bug, digitsOfGroup(0))
         Technique.JELLYFISH -> HintReason(R.string.hint_why_jellyfish, changed)
         Technique.FINNED_FISH -> HintReason(R.string.hint_why_finned_fish, changed)
@@ -198,6 +198,12 @@ private fun HintStep.hiddenSingleText(board: Board): Int {
 private fun HintStep.nakedSingleText(board: Board): Int {
     val otherDigits = board.size.value - 1
     return if (pattern.blockers.size == otherDigits) R.string.hint_why_naked_single else R.string.hint_why_naked_single_notes
+}
+
+/** Cells outside the rectangle form a set with the numbers that its corners hold besides the pair. */
+private fun HintStep.rectangleText(): Int {
+    val (corners, outlined) = pattern.groups.map { group -> group.map { it.cell }.toSet() }
+    return if (corners.containsAll(outlined)) R.string.hint_why_rectangle else R.string.hint_why_rectangle_set
 }
 
 /** A color that meets itself falls as a whole. */
