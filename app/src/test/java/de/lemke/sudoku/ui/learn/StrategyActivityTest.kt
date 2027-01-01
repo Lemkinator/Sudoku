@@ -318,7 +318,7 @@ class StrategyActivityTest {
 
     @Test
     fun `the last page has no link`() =
-        onPage(StrategyPage.HIDDEN_TRIPLE) { activity ->
+        onPage(StrategyPage.entries.last()) { activity ->
             activity.binding.explanation.nextPageCard.isVisible
                 .shouldBeFalse()
         }

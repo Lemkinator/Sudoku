@@ -26,6 +26,7 @@ enum class StrategyGroup(
 ) {
     START(R.string.strategies_start),
     NOTES(R.string.strategies_notes),
+    PATTERNS(R.string.strategies_patterns),
 }
 
 class StrategyTexts(
@@ -274,6 +275,188 @@ enum class StrategyPage(
                         Scene(SceneStage.REASON, R.string.strategy_hidden_triple_reason),
                         Scene(SceneStage.RESULT, R.string.strategy_hidden_triple_result),
                         Scene(SceneStage.DONE, R.string.strategy_hidden_triple_done),
+                    ),
+            ),
+    ),
+    X_WING(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_x_wing,
+                english = R.string.strategy_x_wing_english,
+                summary = R.string.strategy_x_wing_summary,
+                lookFor = R.string.strategy_x_wing_look,
+                tip = R.string.strategy_x_wing_tip,
+            ),
+        example =
+            Example(
+                puzzle = "..38...2.982.45.....6.3....8..1....773...69....4.....84..96.1........7493..4.....",
+                position = "5738..42698264537114673289586.1.423773.2869.42.4.....842.96.1.36...2.7493..4....2",
+                solution = "573891426982645371146732895869154237731286954254379618425967183618523749397418562",
+                technique = Technique.X_WING,
+                result = "r4c3:5 r6c8:5 r8c3:5 r9c3:5 r9c8:5",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_x_wing_area),
+                        Scene(SceneStage.REASON, R.string.strategy_x_wing_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_x_wing_result),
+                        Scene(SceneStage.DONE, R.string.strategy_x_wing_done),
+                    ),
+            ),
+    ),
+    SKYSCRAPER(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_skyscraper,
+                english = R.string.strategy_skyscraper_english,
+                summary = R.string.strategy_skyscraper_summary,
+                lookFor = R.string.strategy_skyscraper_look,
+                tip = R.string.strategy_skyscraper_tip,
+            ),
+        example =
+            Example(
+                puzzle = "..4.....226....93.3..8...4....2...89...4.....9.13...7.5..713........6......5.8..6",
+                position = "1946378522681549373..89264164.271.897.248916.98136527452671349881.946.2.4.9528.16",
+                solution = "194637852268154937375892641643271589752489163981365274526713498817946325439528716",
+                technique = Technique.SKYSCRAPER,
+                result = "r5c2:3 r8c3:3",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_skyscraper_area),
+                        Scene(SceneStage.REASON, R.string.strategy_skyscraper_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_skyscraper_result),
+                        Scene(SceneStage.DONE, R.string.strategy_skyscraper_done),
+                    ),
+            ),
+    ),
+    TWO_STRING_KITE(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_kite,
+                english = R.string.strategy_kite_english,
+                summary = R.string.strategy_kite_summary,
+                lookFor = R.string.strategy_kite_look,
+                tip = R.string.strategy_kite_tip,
+            ),
+        example =
+            Example(
+                puzzle = "5...76....3...1...1.....3...........4...25...6.9.17.5.....8...23.1..9..4.4.5..97.",
+                position = "59.376..8.38..1...16...83......93...4.3.25...6894172539..184632321769584846532971",
+                solution = "594376128238941765167258349752893416413625897689417253975184632321769584846532971",
+                technique = Technique.TWO_STRING_KITE,
+                result = "r4c9:7",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_kite_area),
+                        Scene(SceneStage.REASON, R.string.strategy_kite_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_kite_result),
+                        Scene(SceneStage.DONE, R.string.strategy_kite_done),
+                    ),
+            ),
+    ),
+    SWORDFISH(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_swordfish,
+                english = R.string.strategy_swordfish_english,
+                summary = R.string.strategy_swordfish_summary,
+                lookFor = R.string.strategy_swordfish_look,
+                tip = R.string.strategy_swordfish_tip,
+            ),
+        example =
+            Example(
+                puzzle = "1..6.....34....1....94..6.79.8....25...79.....2.3........9.857..1..43..6......3..",
+                position = "17.6.9...3468.71...894.16.7938164725.5.792....2.385....6391857..1..43..6.9..763..",
+                solution = "175639248346827159289451637938164725651792483724385961463918572517243896892576314",
+                technique = Technique.SWORDFISH,
+                result = "r1c5:2 r1c9:2 r8c1:2 r9c1:2 r9c9:2",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_swordfish_area),
+                        Scene(SceneStage.REASON, R.string.strategy_swordfish_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_swordfish_result),
+                        Scene(SceneStage.DONE, R.string.strategy_swordfish_done),
+                    ),
+            ),
+    ),
+    XY_WING(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_xy_wing,
+                english = R.string.strategy_xy_wing_english,
+                summary = R.string.strategy_xy_wing_summary,
+                lookFor = R.string.strategy_xy_wing_look,
+                tip = R.string.strategy_xy_wing_tip,
+            ),
+        example =
+            Example(
+                puzzle = "...1.....3.....27.....238.9.82....6.56.8...1.4.75....8..4.69...7....1.9..31.5....",
+                position = "279148...3486952716157238491829347655638729144975163288.4.691.77.6.81.9.931.57.8.",
+                solution = "279148536348695271615723849182934765563872914497516328824369157756281493931457682",
+                technique = Technique.XY_WING,
+                result = "r8c2:2",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_xy_wing_area),
+                        Scene(SceneStage.REASON, R.string.strategy_xy_wing_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_xy_wing_result),
+                        Scene(SceneStage.DONE, R.string.strategy_xy_wing_done),
+                    ),
+            ),
+    ),
+    XYZ_WING(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_xyz_wing,
+                english = R.string.strategy_xyz_wing_english,
+                summary = R.string.strategy_xyz_wing_summary,
+                lookFor = R.string.strategy_xyz_wing_look,
+                tip = R.string.strategy_xyz_wing_tip,
+            ),
+        example =
+            Example(
+                puzzle = ".4.7....5.9.52.7.8....8.941.........5.92.....7...9..3.1......866....325....8.....",
+                position = "8467193253915247682753869414..6...975.92...147.849..321..9..4866871432599.486.173",
+                solution = "846719325391524768275386941412635897539278614768491532123957486687143259954862173",
+                technique = Technique.XYZ_WING,
+                result = "r4c5:5",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_xyz_wing_area),
+                        Scene(SceneStage.REASON, R.string.strategy_xyz_wing_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_xyz_wing_result),
+                        Scene(SceneStage.DONE, R.string.strategy_xyz_wing_done),
+                    ),
+            ),
+    ),
+    W_WING(
+        group = StrategyGroup.PATTERNS,
+        texts =
+            StrategyTexts(
+                title = R.string.strategy_w_wing,
+                english = R.string.strategy_w_wing_english,
+                summary = R.string.strategy_w_wing_summary,
+                lookFor = R.string.strategy_w_wing_look,
+                tip = R.string.strategy_w_wing_tip,
+            ),
+        example =
+            Example(
+                puzzle = "8....62.....541.....4......97.........54..18...2..9......2....769......54.1....6.",
+                position = "819..6254236541798754...63197861..423654..189142..9.765832649176971..425421...863",
+                solution = "819376254236541798754982631978613542365427189142859376583264917697138425421795863",
+                technique = Technique.W_WING,
+                result = "r6c5:8",
+                scenes =
+                    listOf(
+                        Scene(SceneStage.AREA, R.string.strategy_w_wing_area),
+                        Scene(SceneStage.REASON, R.string.strategy_w_wing_reason),
+                        Scene(SceneStage.RESULT, R.string.strategy_w_wing_result),
+                        Scene(SceneStage.DONE, R.string.strategy_w_wing_done),
                     ),
             ),
     ),

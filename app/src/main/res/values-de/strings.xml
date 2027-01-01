@@ -306,6 +306,7 @@
     <string name="see_strategies">Strategien ansehen</string>
     <string name="strategies_start">Zum Einstieg</string>
     <string name="strategies_notes">Mit Notizen</string>
+    <string name="strategies_patterns">Knifflige Muster</string>
     <string name="strategy_look_for">Danach suchst du</string>
     <string name="strategy_tip">Tipp</string>
     <string name="strategy_back">Zurück</string>
@@ -391,6 +392,69 @@
     <string name="strategy_hidden_triple_result">Drei Zahlen füllen drei Felder. Also fällt jede andere Notiz in diesen Feldern weg.</string>
     <string name="strategy_hidden_triple_done">Fertig. Drei Notizen weniger, und die achte Spalte hat jetzt nur noch einen Platz für die 1.</string>
     <string name="strategy_hidden_triple_tip">Dieses Muster ist selten. Such erst danach, wenn die leichteren Strategien nichts finden.</string>
+
+    <string name="strategy_x_wing">X-Wing</string>
+    <string name="strategy_x_wing_summary">Zwei Zeilen, zwei Spalten, ein Rechteck.</string>
+    <string name="strategy_x_wing_look">Eine Zahl, die in zwei Zeilen nur je zwei Plätze hat, und zwar in denselben zwei Spalten. Umgekehrt geht es auch: erst Spalten, dann Zeilen.</string>
+    <string name="strategy_x_wing_area">In dieser Zeile passt die 5 nur in zwei Felder.</string>
+    <string name="strategy_x_wing_reason">Auch eine andere Zeile hat nur zwei Plätze für die 5, und zwar in denselben zwei Spalten. Die vier Felder mit dem gefüllten Punkt bilden ein Rechteck.</string>
+    <string name="strategy_x_wing_result">Steht die 5 in der einen Zeile links, steht sie in der anderen rechts. So bekommt jede der zwei Spalten ihre 5 aus diesen Zeilen. Alle anderen Felder der beiden Spalten verlieren die 5.</string>
+    <string name="strategy_x_wing_done">Fertig. Fünf Notizen weniger, und die vierte Zeile hat jetzt nur noch einen Platz für die 5.</string>
+    <string name="strategy_x_wing_tip">Die Zahl landet immer in zwei gegenüberliegenden Ecken. Verbinde die Ecken über Kreuz, und du siehst das X.</string>
+
+    <string name="strategy_skyscraper">Wolkenkratzer</string>
+    <string name="strategy_skyscraper_summary">Zwei verschieden hohe Türme auf demselben Boden.</string>
+    <string name="strategy_skyscraper_look">Zwei Zeilen mit nur je zwei Plätzen für eine Zahl. Ein Platz aus jeder Zeile liegt in derselben Spalte, die anderen beiden liegen versetzt. Mit zwei Spalten geht es auch.</string>
+    <string name="strategy_skyscraper_area">In dieser Zeile passt die 3 nur in zwei Felder.</string>
+    <string name="strategy_skyscraper_reason">Auch eine andere Zeile hat nur zwei Plätze für die 3. Die beiden umrandeten Dreien liegen in derselben Spalte, also stimmt höchstens eine davon.</string>
+    <string name="strategy_skyscraper_result">Also stimmt mindestens eine der gefüllten Dreien. Die Felder mit der durchgestrichenen 3 sehen beide und verlieren deshalb die 3.</string>
+    <string name="strategy_skyscraper_done">Fertig. Zwei Felder haben jetzt nur noch je eine Notiz.</string>
+    <string name="strategy_skyscraper_tip">Leg den Kopf schief: Die zwei Zeilen sind die Türme, die gemeinsame Spalte ist der Boden, und die gefüllten Enden sind die Dächer.</string>
+
+    <string name="strategy_kite">Drachen</string>
+    <string name="strategy_kite_summary">Eine Zeile und eine Spalte, in einem Block verknotet.</string>
+    <string name="strategy_kite_look">Eine Zeile und eine Spalte mit nur je zwei Plätzen für eine Zahl. Ein Platz der Zeile und einer der Spalte liegen im selben Block.</string>
+    <string name="strategy_kite_area">In dieser Zeile passt die 7 nur in zwei Felder.</string>
+    <string name="strategy_kite_reason">Auch eine Spalte hat nur zwei Plätze für die 7. Die beiden umrandeten Siebenen liegen im selben Block, also stimmt höchstens eine davon.</string>
+    <string name="strategy_kite_result">Also stimmt mindestens eine der gefüllten Siebenen. Das Feld mit der durchgestrichenen 7 sieht beide und verliert deshalb die 7.</string>
+    <string name="strategy_kite_done">Fertig. In diesem Feld steht jetzt nur noch die 6.</string>
+    <string name="strategy_kite_tip">Die Zeile und die Spalte sind die zwei Schnüre, der Block ist der Knoten. Schau dorthin, wo sich die Linien der beiden losen Enden kreuzen.</string>
+
+    <string name="strategy_swordfish">Schwertfisch</string>
+    <string name="strategy_swordfish_summary">Ein X-Wing mit drei Zeilen und drei Spalten.</string>
+    <string name="strategy_swordfish_look">Eine Zahl, die in drei Zeilen nur je zwei oder drei Plätze hat, alle in denselben drei Spalten. Umgekehrt geht es auch: erst Spalten, dann Zeilen.</string>
+    <string name="strategy_swordfish_area">In dieser Zeile passt die 2 nur in zwei Felder.</string>
+    <string name="strategy_swordfish_reason">Auch zwei andere Zeilen haben nur je zwei Plätze für die 2. Alle sechs Plätze liegen in nur drei Spalten.</string>
+    <string name="strategy_swordfish_result">Drei Zeilen brauchen drei Zweien, und jede kommt in eine andere dieser Spalten. So bekommen alle drei Spalten ihre 2 aus diesen Zeilen. Die anderen Felder der Spalten verlieren die 2.</string>
+    <string name="strategy_swordfish_done">Fertig. Fünf Notizen weniger auf einen Schlag. Der Fisch ist satt.</string>
+    <string name="strategy_swordfish_tip">Nicht jede Zeile braucht alle drei Spalten. Hier nutzt jede Zeile nur zwei davon.</string>
+
+    <string name="strategy_xy_wing">XY-Wing</string>
+    <string name="strategy_xy_wing_summary">Ein Feld entscheidet, welches von zwei anderen die Zahl bekommt.</string>
+    <string name="strategy_xy_wing_look">Drei Felder mit je zwei Notizen. Das mittlere sieht die beiden anderen, und je zwei der Felder haben eine andere Zahl gemeinsam.</string>
+    <string name="strategy_xy_wing_area">In dieser Zeile hat ein Feld nur die Notizen 3 und 5. Dort fangen wir an.</string>
+    <string name="strategy_xy_wing_reason">Was, wenn dieses Feld die 3 bekommt? Dann bekommt das Feld mit der umrandeten 2 und 3 die 2. Und wenn es die 5 bekommt? Dann bekommt das Feld mit der umrandeten 2 und 5 die 2.</string>
+    <string name="strategy_xy_wing_result">Eines der beiden äußeren Felder bekommt also immer die 2. Das Feld mit der durchgestrichenen 2 sieht beide und verliert deshalb die 2.</string>
+    <string name="strategy_xy_wing_done">Fertig. In diesem Feld steht jetzt nur noch die 5, also bekommt das Feld darüber die 2.</string>
+    <string name="strategy_xy_wing_tip">Die drei Felder müssen nicht auf einer Linie liegen. Es reicht, wenn das mittlere die beiden anderen sieht.</string>
+
+    <string name="strategy_xyz_wing">XYZ-Wing</string>
+    <string name="strategy_xyz_wing_summary">Ein XY-Wing, bei dem auch das mittlere Feld die Zahl bekommen kann.</string>
+    <string name="strategy_xyz_wing_look">Ein Feld mit drei Notizen, das zwei Felder mit je zwei dieser Notizen sieht. Eine Zahl haben alle drei Felder gemeinsam.</string>
+    <string name="strategy_xyz_wing_area">In dieser Zeile hat ein Feld die Notizen 1, 5 und 8. Dort fangen wir an.</string>
+    <string name="strategy_xyz_wing_reason">Bekommt dieses Feld die 1, bekommt das Feld mit der umrandeten 1 und 5 die 5. Bekommt es die 8, bekommt das Feld mit der umrandeten 5 und 8 die 5. Oder es nimmt die 5 einfach selbst.</string>
+    <string name="strategy_xyz_wing_result">Eines dieser drei Felder bekommt also immer die 5. Das Feld mit der durchgestrichenen 5 sieht alle drei und verliert deshalb die 5.</string>
+    <string name="strategy_xyz_wing_done">Fertig. In diesem Feld steht jetzt nur noch die 3.</string>
+    <string name="strategy_xyz_wing_tip">Zwei der drei Felder zu sehen, reicht nicht. Such deshalb nur im Block des mittleren Feldes.</string>
+
+    <string name="strategy_w_wing">W-Wing</string>
+    <string name="strategy_w_wing_summary">Zwei ferne Zwillinge und eine Linie, die sie verbindet.</string>
+    <string name="strategy_w_wing_look">Zwei Felder mit denselben zwei Notizen, die sich nicht sehen. Dazu eine Zeile, eine Spalte oder ein Block, wo eine dieser Zahlen nur zwei Plätze hat. Jeder Platz sieht einen der Zwillinge.</string>
+    <string name="strategy_w_wing_area">In dieser Zeile passt die 3 nur in zwei Felder. Eines davon bekommt sie.</string>
+    <string name="strategy_w_wing_reason">Jede umrandete 3 sieht einen der beiden gefüllten Zwillinge. Eine dieser Dreien stimmt, und ihr Zwilling muss dann die 8 bekommen.</string>
+    <string name="strategy_w_wing_result">Mindestens einer der Zwillinge bekommt also die 8. Das Feld mit der durchgestrichenen 8 sieht beide und verliert deshalb die 8.</string>
+    <string name="strategy_w_wing_done">Fertig. Die sechste Zeile hat jetzt nur noch einen Platz für die 8.</string>
+    <string name="strategy_w_wing_tip">Fang mit den Zwillingen an. Prüf dann ihre beiden Zahlen: Jede von ihnen kann die Verbindung sein.</string>
 
     <!--Others-->
     <string name="new_game">Neues Spiel</string>

@@ -313,6 +313,7 @@
     <string name="see_strategies">Ver estrategias</string>
     <string name="strategies_start">Para empezar</string>
     <string name="strategies_notes">Con notas</string>
+    <string name="strategies_patterns">Patrones con truco</string>
     <string name="strategy_look_for">Qué buscar</string>
     <string name="strategy_tip">Consejo</string>
     <string name="strategy_back">Atrás</string>
@@ -398,6 +399,69 @@
     <string name="strategy_hidden_triple_result">Tres números llenan tres casillas. Así que las demás notas de estas casillas se eliminan.</string>
     <string name="strategy_hidden_triple_done">Listo. Tres notas menos, y en la octava columna ya solo queda un sitio para el 1.</string>
     <string name="strategy_hidden_triple_tip">Este es poco frecuente. Búscalo solo cuando las estrategias más fáciles no encuentren nada.</string>
+
+    <string name="strategy_x_wing">X-Wing</string>
+    <string name="strategy_x_wing_summary">Dos filas, dos columnas, un rectángulo.</string>
+    <string name="strategy_x_wing_look">Un número que solo tiene dos sitios en cada una de dos filas, y están en las mismas dos columnas. También funciona al revés, con columnas y filas cambiadas.</string>
+    <string name="strategy_x_wing_area">En esta fila, el 5 solo cabe en dos casillas.</string>
+    <string name="strategy_x_wing_reason">Otra fila también tiene solo dos sitios para el 5, en las mismas dos columnas. Las cuatro casillas con el círculo relleno forman un rectángulo.</string>
+    <string name="strategy_x_wing_result">Si en una fila el 5 va a la izquierda, en la otra va a la derecha. Así, cada una de las dos columnas recibe su 5 de estas filas. Las demás casillas de las dos columnas pierden el 5.</string>
+    <string name="strategy_x_wing_done">Listo. Cinco notas menos, y en la cuarta fila ya solo queda un sitio para el 5.</string>
+    <string name="strategy_x_wing_tip">El número siempre acaba en dos esquinas opuestas. Une las esquinas en diagonal y verás la X.</string>
+
+    <string name="strategy_skyscraper">Rascacielos</string>
+    <string name="strategy_skyscraper_summary">Dos torres de distinta altura sobre el mismo suelo.</string>
+    <string name="strategy_skyscraper_look">Dos filas con solo dos sitios cada una para un número. Un sitio de cada fila está en la misma columna, los otros dos no están alineados. También funciona con dos columnas.</string>
+    <string name="strategy_skyscraper_area">En esta fila, el 3 solo cabe en dos casillas.</string>
+    <string name="strategy_skyscraper_reason">Otra fila también tiene solo dos sitios para el 3. Los dos treses con círculo vacío están en la misma columna, así que como mucho uno es correcto.</string>
+    <string name="strategy_skyscraper_result">Entonces al menos uno de los treses con círculo relleno es correcto. Las casillas con el 3 tachado ven los dos y por eso pierden el 3.</string>
+    <string name="strategy_skyscraper_done">Listo. A dos casillas ya solo les queda una nota.</string>
+    <string name="strategy_skyscraper_tip">Inclina la cabeza: las dos filas son las torres, la columna común es el suelo y los extremos con círculo relleno son los tejados.</string>
+
+    <string name="strategy_kite">Cometa de dos cuerdas</string>
+    <string name="strategy_kite_summary">Una fila y una columna, atadas en un bloque.</string>
+    <string name="strategy_kite_look">Una fila y una columna con solo dos sitios cada una para un número. Un sitio de la fila y otro de la columna están en el mismo bloque.</string>
+    <string name="strategy_kite_area">En esta fila, el 7 solo cabe en dos casillas.</string>
+    <string name="strategy_kite_reason">Una columna también tiene solo dos sitios para el 7. Los dos sietes con círculo vacío están en el mismo bloque, así que como mucho uno es correcto.</string>
+    <string name="strategy_kite_result">Entonces al menos uno de los sietes con círculo relleno es correcto. La casilla con el 7 tachado ve los dos y por eso pierde el 7.</string>
+    <string name="strategy_kite_done">Listo. En esa casilla ya solo queda el 6.</string>
+    <string name="strategy_kite_tip">La fila y la columna son las dos cuerdas y el bloque es el nudo. Mira dónde se cruzan las líneas de los dos cabos sueltos.</string>
+
+    <string name="strategy_swordfish">Pez espada</string>
+    <string name="strategy_swordfish_summary">Un X-Wing con tres filas y tres columnas.</string>
+    <string name="strategy_swordfish_look">Un número que solo tiene dos o tres sitios en cada una de tres filas, todos en las mismas tres columnas. También funciona al revés, con columnas y filas cambiadas.</string>
+    <string name="strategy_swordfish_area">En esta fila, el 2 solo cabe en dos casillas.</string>
+    <string name="strategy_swordfish_reason">Otras dos filas también tienen solo dos sitios cada una para el 2. Los seis sitios están en solo tres columnas.</string>
+    <string name="strategy_swordfish_result">Tres filas necesitan tres doses, y cada uno va en una columna distinta. Así, las tres columnas reciben su 2 de estas filas. Las demás casillas de las columnas pierden el 2.</string>
+    <string name="strategy_swordfish_done">Listo. Cinco notas menos de una vez. El pez ha comido bien.</string>
+    <string name="strategy_swordfish_tip">No todas las filas necesitan las tres columnas. Aquí, cada fila usa solo dos.</string>
+
+    <string name="strategy_xy_wing">XY-Wing</string>
+    <string name="strategy_xy_wing_summary">Una casilla decide cuál de otras dos recibe el número.</string>
+    <string name="strategy_xy_wing_look">Tres casillas con dos notas cada una. La del centro ve las otras dos, y cada pareja de casillas comparte un número distinto.</string>
+    <string name="strategy_xy_wing_area">En esta fila, una casilla tiene solo las notas 3 y 5. Empezamos por ahí.</string>
+    <string name="strategy_xy_wing_reason">¿Y si esta casilla recibe el 3? Entonces la casilla con el 2 y el 3 en círculo vacío recibe el 2. ¿Y si recibe el 5? Entonces la casilla con el 2 y el 5 en círculo vacío recibe el 2.</string>
+    <string name="strategy_xy_wing_result">Así que una de las dos casillas exteriores siempre recibe el 2. La casilla con el 2 tachado ve las dos y por eso pierde el 2.</string>
+    <string name="strategy_xy_wing_done">Listo. En esa casilla ya solo queda el 5, así que la de arriba recibe el 2.</string>
+    <string name="strategy_xy_wing_tip">Las tres casillas no tienen que estar en línea. Basta con que la del centro vea las otras dos.</string>
+
+    <string name="strategy_xyz_wing">XYZ-Wing</string>
+    <string name="strategy_xyz_wing_summary">Un XY-Wing en el que la casilla del centro también puede recibir el número.</string>
+    <string name="strategy_xyz_wing_look">Una casilla con tres notas que ve dos casillas con dos de esas notas cada una. Las tres casillas comparten un número.</string>
+    <string name="strategy_xyz_wing_area">En esta fila, una casilla tiene las notas 1, 5 y 8. Empezamos por ahí.</string>
+    <string name="strategy_xyz_wing_reason">Si esta casilla recibe el 1, la casilla con el 1 y el 5 en círculo vacío recibe el 5. Si recibe el 8, la casilla con el 5 y el 8 en círculo vacío recibe el 5. O simplemente se queda ella con el 5.</string>
+    <string name="strategy_xyz_wing_result">Así que una de estas tres casillas siempre recibe el 5. La casilla con el 5 tachado ve las tres y por eso pierde el 5.</string>
+    <string name="strategy_xyz_wing_done">Listo. En esa casilla ya solo queda el 3.</string>
+    <string name="strategy_xyz_wing_tip">No basta con ver dos de las tres casillas. Por eso, busca solo en el bloque de la casilla del centro.</string>
+
+    <string name="strategy_w_wing">W-Wing</string>
+    <string name="strategy_w_wing_summary">Dos gemelas lejanas y una línea que las une.</string>
+    <string name="strategy_w_wing_look">Dos casillas con las mismas dos notas que no se ven entre sí. Además, una fila, una columna o un bloque donde uno de esos números solo tiene dos sitios. Cada sitio ve a una de las gemelas.</string>
+    <string name="strategy_w_wing_area">En esta fila, el 3 solo cabe en dos casillas. Una de ellas lo recibe.</string>
+    <string name="strategy_w_wing_reason">Cada 3 con círculo vacío ve a una de las dos gemelas con círculos rellenos. Uno de esos treses es correcto, y su gemela tiene que recibir entonces el 8.</string>
+    <string name="strategy_w_wing_result">Así que al menos una de las gemelas recibe el 8. La casilla con el 8 tachado ve las dos y por eso pierde el 8.</string>
+    <string name="strategy_w_wing_done">Listo. En la sexta fila ya solo queda un sitio para el 8.</string>
+    <string name="strategy_w_wing_tip">Empieza por las gemelas. Luego revisa sus dos números: cualquiera de ellos puede ser la conexión.</string>
 
     <!--Others-->
     <string name="new_game">Nuevo juego</string>
