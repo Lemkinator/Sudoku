@@ -100,8 +100,7 @@ class GameLayout @JvmOverloads constructor(
         board: Box,
     ) {
         if (controlsAtEnd) {
-            val most = max(controls.measuredWidth, width - board.right.toInt() - panelGap)
-            val extent = panelWidth.coerceIn(controls.measuredWidth, most)
+            val extent = min(max(panelWidth, controls.measuredWidth), width - board.right.toInt() - panelGap)
             panel.measure(makeMeasureSpec(extent, EXACTLY), makeMeasureSpec(height, EXACTLY))
         } else {
             val most = max(controls.measuredHeight, height - board.bottom.toInt() - panelGap)

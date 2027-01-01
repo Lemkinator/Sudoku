@@ -269,7 +269,7 @@ class GameLayoutTest {
 
     @Test
     @Config(qualifiers = "+mdpi")
-    fun `a panel at the end stops at the board and never gets narrower than the controls`() {
+    fun `a panel at the end keeps the margin to the board, even if it gets narrower than the controls`() {
         val narrow = atEnd()
         narrow.with(LayoutParams(100, LayoutParams.MATCH_PARENT))
         val narrowPanel = narrow.withPanel()
@@ -281,7 +281,7 @@ class GameLayoutTest {
         layout(tight, 1000, 600)
 
         narrowPanel.bounds() shouldBe listOf(760, 0, 1000, 600)
-        tightPanel.bounds() shouldBe listOf(600, 0, 1000, 600)
+        tightPanel.bounds() shouldBe listOf(610, 0, 1000, 600)
     }
 
     @Test
