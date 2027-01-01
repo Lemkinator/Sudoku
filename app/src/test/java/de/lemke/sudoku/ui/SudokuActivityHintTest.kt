@@ -21,9 +21,11 @@ import android.graphics.Rect
 import android.os.Looper
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.Lifecycle
@@ -45,14 +47,15 @@ import de.lemke.sudoku.domain.model.BoardMove
 import de.lemke.sudoku.domain.model.GameMode
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuSize
+import de.lemke.sudoku.engine.Technique
 import de.lemke.sudoku.miniSudoku
 import de.lemke.sudoku.testSudoku
 import de.lemke.sudoku.ui.SudokuActivity.Companion.KEY_SUDOKU_ID
 import de.lemke.sudoku.ui.board.KITE_16
 import de.lemke.sudoku.ui.board.POINTING
-import de.lemke.sudoku.ui.board.RECTANGLE_TYPE_2
 import de.lemke.sudoku.ui.board.SEVERAL_SOLUTIONS
 import de.lemke.sudoku.ui.board.TWO_SOLUTIONS
+import de.lemke.sudoku.ui.game.HintText
 import de.lemke.sudoku.ui.game.StackedIconButton
 import de.lemke.sudoku.ui.learn.StrategyActivity
 import de.lemke.sudoku.ui.learn.StrategyPage
@@ -98,7 +101,6 @@ class SudokuActivityHintTest {
     lateinit var saveSudoku: SaveSudokuUseCase
 
     private val example4 = testSudoku(size = POINTING.board.size).copy(board = POINTING.board)
-    private val longestName = testSudoku(size = RECTANGLE_TYPE_2.board.size).copy(board = RECTANGLE_TYPE_2.noted())
 
     /** Holds the search for a step until the test lets it go on. */
     private val search = PausableDispatcher(Dispatchers.Main, WhileResumed.RunInPlace)
@@ -586,33 +588,29 @@ class SudokuActivityHintTest {
             }
         }
 
-    private fun panelFitsWith(
-        vararg labels: String,
-        sudoku: Sudoku = example4,
-        then: (SudokuActivity) -> Unit = {},
-    ) = launch(sudoku) { activity ->
-        RuntimeEnvironment.getFontScale() shouldBe 2f
-        val panel = activity.binding.hintPanel
-        activity.openHint()
-        labels.forEach { label ->
-            activity.tapPanel(label)
-            activity.hintButtons.filter { it.isVisible }.forEach { button ->
-                withClue("${button.text} after $label") {
-                    val bounds = Rect(0, 0, button.width, button.height)
-                    panel.offsetDescendantRectToMyCoords(button, bounds)
-                    Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
-                    button.height shouldBeGreaterThanOrEqual
-                        button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
-                    (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
+    private fun panelFitsWith(vararg labels: String) =
+        launch { activity ->
+            RuntimeEnvironment.getFontScale() shouldBe 2f
+            val panel = activity.binding.hintPanel
+            activity.openHint()
+            labels.forEach { label ->
+                activity.tapPanel(label)
+                activity.hintButtons.filter { it.isVisible }.forEach { button ->
+                    withClue("${button.text} after $label") {
+                        val bounds = Rect(0, 0, button.width, button.height)
+                        panel.offsetDescendantRectToMyCoords(button, bounds)
+                        Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
+                        button.height shouldBeGreaterThanOrEqual
+                            button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
+                        (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
+                    }
+                }
+                withClue("text after $label") {
+                    val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
+                    activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
                 }
             }
-            withClue("text after $label") {
-                val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
-                activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
-            }
         }
-        then(activity)
-    }
 
     @Test
     @Config(qualifiers = "w320dp-h640dp")
@@ -628,17 +626,57 @@ class SudokuActivityHintTest {
         panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
     }
 
-    @Test
-    @Config(qualifiers = "w320dp-h640dp")
-    fun `the largest font shows the reason below the longest name`() {
+    private fun everyNameLeavesRoomFor(why: String) {
         RuntimeEnvironment.setFontScale(2f)
-        panelFitsWith("Why?", sudoku = longestName) { activity ->
-            activity.title() shouldBe "Unique Rectangle, Types 2–6"
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel(why)
+            val panel = activity.binding.hintPanel
+            val height = panel.height
             val reason = activity.findViewById<TextView>(R.id.hint_text)
-            reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
-                activity.findViewById<View>(R.id.hint_scroll).height
+            val buttons = activity.viewModel.hintButtonsOf(checkNotNull(activity.viewModel.hint.value))
+            val pages = Technique.entries.map(StrategyPage::of).distinct()
+            pages.size shouldBe 28
+
+            pages.forEach { page ->
+                val name = activity.getString(page.texts.title)
+                panel.bind(HintText(name, page.englishTitle(activity), reason.text.toString()), buttons, onAbout = {}, takesFocus = false)
+                idleMainLooper()
+                withClue(name) {
+                    activity.title() shouldBe name
+                    reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
+                        activity.findViewById<View>(R.id.hint_scroll).height
+                    panel.height shouldBe height
+                }
+            }
         }
     }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font shows the reason below every English name`() = everyNameLeavesRoomFor("Why?")
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp")
+    fun `the largest font shows the reason below every German name`() = everyNameLeavesRoomFor("Warum?")
+
+    @Test
+    @Config(qualifiers = "es-w320dp-h640dp")
+    fun `the largest font shows the reason below every Spanish name`() = everyNameLeavesRoomFor("¿Por qué?")
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `the English name comes after the reason and before the link`() =
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel("Warum?")
+            val english = activity.findViewById<TextView>(R.id.hint_english_title)
+
+            english.text.toString() shouldBe "Pointing"
+            english.isVisible.shouldBeTrue()
+            (english.parent as ViewGroup).children.map { it.id }.toList() shouldBe
+                listOf(R.id.hint_title, R.id.hint_text, R.id.hint_english_title, R.id.hint_about)
+        }
 
     @Test
     fun `opening a hint resets the zoom and a new stage keeps it`() =

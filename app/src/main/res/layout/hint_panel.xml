@@ -38,16 +38,16 @@
                 tools:text="@string/strategy_pointing" />
 
             <TextView
-                android:id="@+id/hint_english_title"
-                style="@style/HintPanel.EnglishTitle"
-                android:visibility="gone"
-                tools:text="Pointing" />
-
-            <TextView
                 android:id="@+id/hint_text"
                 style="@style/HintPanel.Text"
                 android:accessibilityLiveRegion="polite"
                 tools:text="@string/hint_look_block" />
+
+            <TextView
+                android:id="@+id/hint_english_title"
+                style="@style/HintPanel.EnglishTitle"
+                android:visibility="gone"
+                tools:text="Pointing" />
 
             <TextView
                 android:id="@+id/hint_about"

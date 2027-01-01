@@ -94,16 +94,6 @@ internal val POINTING =
         position = "245.1.63.897653214361.2495.6.2471.9.7.8...14.419....7.586147329173296485924385761",
     )
 
-/** The strategy with the longest name. */
-internal val RECTANGLE_TYPE_2 =
-    HintBoard(
-        size = SudokuSize.NINE,
-        technique = Technique.UNIQUE_RECTANGLES_2_TO_6,
-        changes = notesOf(9, 5, 18),
-        givens = "4..1.......26.8..4..1....2.2.9....73....7.5....84.3.1..93.1....6...8.2..5...9.4..",
-        position = "4.51......726.81.4..1.4..2.249..1.73136.7.54.7584.391.893214...614.8.239527396481",
-    )
-
 internal val COLORING =
     HintBoard(
         size = SudokuSize.NINE,

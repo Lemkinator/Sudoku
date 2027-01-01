@@ -41,12 +41,13 @@
     </style>
 
     <style name="HintPanel.EnglishTitle">
+        <item name="android:paddingTop">4dp</item>
         <item name="android:textColor">@color/commonutils_secondary_text_icon_color</item>
         <item name="android:textSize">13sp</item>
     </style>
 
     <style name="HintPanel.Text">
-        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingTop">4dp</item>
         <item name="android:textSize">16sp</item>
     </style>
 
