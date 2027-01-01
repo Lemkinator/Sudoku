@@ -408,7 +408,7 @@
     <string name="strategy_skyscraper_look">Zwei Zeilen mit nur je zwei Plätzen für eine Zahl. Ein Platz aus jeder Zeile liegt in derselben Spalte, die anderen beiden liegen versetzt. Mit zwei Spalten geht es auch.</string>
     <string name="strategy_skyscraper_area">In dieser Zeile passt die 3 nur in zwei Felder.</string>
     <string name="strategy_skyscraper_reason">Auch eine andere Zeile hat nur zwei Plätze für die 3. Die beiden umrandeten Dreien liegen in derselben Spalte, also stimmt höchstens eine davon.</string>
-    <string name="strategy_skyscraper_result">Also stimmt mindestens eine der gefüllten Dreien. Die Felder mit der durchgestrichenen 3 sehen beide und verlieren deshalb die 3.</string>
+    <string name="strategy_skyscraper_result">Ist eine umrandete 3 falsch, stimmt die gefüllte in ihrer Zeile. Also stimmt mindestens eine gefüllte 3. Die Felder mit der durchgestrichenen 3 sehen beide und verlieren deshalb die 3.</string>
     <string name="strategy_skyscraper_done">Fertig. Zwei Felder haben jetzt nur noch je eine Notiz.</string>
     <string name="strategy_skyscraper_tip">Leg den Kopf schief: Die zwei Zeilen sind die Türme, die gemeinsame Spalte ist der Boden, und die gefüllten Enden sind die Dächer.</string>
 
@@ -417,7 +417,7 @@
     <string name="strategy_kite_look">Eine Zeile und eine Spalte mit nur je zwei Plätzen für eine Zahl. Ein Platz der Zeile und einer der Spalte liegen im selben Block.</string>
     <string name="strategy_kite_area">In dieser Zeile passt die 7 nur in zwei Felder.</string>
     <string name="strategy_kite_reason">Auch eine Spalte hat nur zwei Plätze für die 7. Die beiden umrandeten Siebenen liegen im selben Block, also stimmt höchstens eine davon.</string>
-    <string name="strategy_kite_result">Also stimmt mindestens eine der gefüllten Siebenen. Das Feld mit der durchgestrichenen 7 sieht beide und verliert deshalb die 7.</string>
+    <string name="strategy_kite_result">Ist eine umrandete 7 falsch, stimmt die gefüllte in ihrer Zeile oder Spalte. Also stimmt mindestens eine gefüllte 7. Das Feld mit der durchgestrichenen 7 sieht beide und verliert deshalb die 7.</string>
     <string name="strategy_kite_done">Fertig. In diesem Feld steht jetzt nur noch die 6.</string>
     <string name="strategy_kite_tip">Die Zeile und die Spalte sind die zwei Schnüre, der Block ist der Knoten. Schau dorthin, wo sich die Linien der beiden losen Enden kreuzen.</string>
 
@@ -435,7 +435,7 @@
     <string name="strategy_xy_wing_look">Drei Felder mit je zwei Notizen. Das mittlere sieht die beiden anderen, und je zwei der Felder haben eine andere Zahl gemeinsam.</string>
     <string name="strategy_xy_wing_area">In dieser Zeile hat ein Feld nur die Notizen 3 und 5. Dort fangen wir an.</string>
     <string name="strategy_xy_wing_reason">Was, wenn dieses Feld die 3 bekommt? Dann bekommt das Feld mit der umrandeten 2 und 3 die 2. Und wenn es die 5 bekommt? Dann bekommt das Feld mit der umrandeten 2 und 5 die 2.</string>
-    <string name="strategy_xy_wing_result">Eines der beiden äußeren Felder bekommt also immer die 2. Das Feld mit der durchgestrichenen 2 sieht beide und verliert deshalb die 2.</string>
+    <string name="strategy_xy_wing_result">Mindestens eines der beiden äußeren Felder bekommt also immer die 2. Das Feld mit der durchgestrichenen 2 sieht beide und verliert deshalb die 2.</string>
     <string name="strategy_xy_wing_done">Fertig. In diesem Feld steht jetzt nur noch die 5, also bekommt das Feld darüber die 2.</string>
     <string name="strategy_xy_wing_tip">Die drei Felder müssen nicht auf einer Linie liegen. Es reicht, wenn das mittlere die beiden anderen sieht.</string>
 
@@ -443,29 +443,29 @@
     <string name="strategy_xyz_wing_summary">Ein XY-Wing, bei dem auch das mittlere Feld die Zahl bekommen kann.</string>
     <string name="strategy_xyz_wing_look">Ein Feld mit drei Notizen, das zwei Felder mit je zwei dieser Notizen sieht. Eine Zahl haben alle drei Felder gemeinsam.</string>
     <string name="strategy_xyz_wing_area">In dieser Zeile hat ein Feld die Notizen 1, 5 und 8. Dort fangen wir an.</string>
-    <string name="strategy_xyz_wing_reason">Bekommt dieses Feld die 1, bekommt das Feld mit der umrandeten 1 und 5 die 5. Bekommt es die 8, bekommt das Feld mit der umrandeten 5 und 8 die 5. Oder es nimmt die 5 einfach selbst.</string>
-    <string name="strategy_xyz_wing_result">Eines dieser drei Felder bekommt also immer die 5. Das Feld mit der durchgestrichenen 5 sieht alle drei und verliert deshalb die 5.</string>
+    <string name="strategy_xyz_wing_reason">Bekommt dieses Feld die 1, dann bekommt das Feld mit der umrandeten 1 und 5 die 5. Bekommt es die 8, dann bekommt das Feld mit der umrandeten 5 und 8 die 5. Oder es nimmt die 5 einfach selbst.</string>
+    <string name="strategy_xyz_wing_result">Mindestens eines dieser drei Felder bekommt also immer die 5. Das Feld mit der durchgestrichenen 5 sieht alle drei und verliert deshalb die 5.</string>
     <string name="strategy_xyz_wing_done">Fertig. In diesem Feld steht jetzt nur noch die 3.</string>
     <string name="strategy_xyz_wing_tip">Zwei der drei Felder zu sehen, reicht nicht. Such deshalb nur im Block des mittleren Feldes.</string>
 
     <string name="strategy_w_wing">W-Wing</string>
     <string name="strategy_w_wing_summary">Zwei ferne Zwillinge und eine Linie, die sie verbindet.</string>
-    <string name="strategy_w_wing_look">Zwei Felder mit denselben zwei Notizen, die sich nicht sehen. Dazu eine Zeile, eine Spalte oder ein Block, wo eine dieser Zahlen nur zwei Plätze hat. Jeder Platz sieht einen der Zwillinge.</string>
+    <string name="strategy_w_wing_look">Zwei Felder mit denselben zwei Notizen, die sich nicht sehen. Dazu eine Zeile, eine Spalte oder ein Block, wo eine dieser Zahlen nur zwei Plätze hat. Jeder der beiden Plätze sieht einen anderen Zwilling.</string>
     <string name="strategy_w_wing_area">In dieser Zeile passt die 3 nur in zwei Felder. Eines davon bekommt sie.</string>
-    <string name="strategy_w_wing_reason">Jede umrandete 3 sieht einen der beiden gefüllten Zwillinge. Eine dieser Dreien stimmt, und ihr Zwilling muss dann die 8 bekommen.</string>
+    <string name="strategy_w_wing_reason">Jede umrandete 3 sieht einen der beiden gefüllten Zwillinge. Eine dieser Dreien stimmt, und ihr Zwilling kann dann keine 3 sein und bekommt die 8.</string>
     <string name="strategy_w_wing_result">Mindestens einer der Zwillinge bekommt also die 8. Das Feld mit der durchgestrichenen 8 sieht beide und verliert deshalb die 8.</string>
     <string name="strategy_w_wing_done">Fertig. Die sechste Zeile hat jetzt nur noch einen Platz für die 8.</string>
     <string name="strategy_w_wing_tip">Fang mit den Zwillingen an. Prüf dann ihre beiden Zahlen: Jede von ihnen kann die Verbindung sein.</string>
 
     <string name="strategy_links">Starke und schwache Verbindungen</string>
     <string name="strategy_links_summary">Nicht hier? Dann dort.</string>
-    <string name="strategy_links_look">Eine Zahl mit nur zwei Plätzen in einer Zeile, einer Spalte oder einem Block. Oder ein Feld mit nur zwei Notizen.</string>
+    <string name="strategy_links_look">Eine starke Verbindung: eine Zahl mit nur zwei Plätzen in einer Zeile, einer Spalte oder einem Block. Oder ein Feld mit nur zwei Notizen.</string>
     <string name="strategy_links_strong">In dieser Spalte passt die 7 nur in zwei Felder. Nicht hier? Dann dort. Das ist eine starke Verbindung.</string>
     <string name="strategy_links_weak">Diese Zeile hat drei Plätze für die 7. Stimmt einer, sind die anderen falsch. Ist aber einer falsch, weißt du noch nicht, welcher stimmt. Das ist eine schwache Verbindung.</string>
     <string name="strategy_links_cell">Auch zwei Notizen allein in einem Feld sind eine starke Verbindung. Nicht die 5? Dann die 7.</string>
-    <string name="strategy_links_chain">Starke Verbindungen können eine Kette bilden. Hier wechseln sich gefüllte und umrandete Siebenen ab. Ist eine falsch, stimmt die nächste, und die übernächste ist wieder falsch.</string>
+    <string name="strategy_links_chain">Starke Verbindungen können eine Kette bilden. Angenommen, die gefüllte 7 im Block ist falsch. Dann stimmt dort die umrandete, die gefüllte 7 in der letzten Zeile ist falsch, und die umrandete in dieser Zeile stimmt.</string>
     <string name="strategy_links_ends">Das sind die beiden Enden der Kette, eines gefüllt und eines umrandet. Also stimmt immer eines von beiden. Das ist das ganze Geheimnis der Ketten. Der Rest ist Suchen.</string>
-    <string name="strategy_links_tip">Stark: Ist sie nicht hier, ist sie dort. Schwach: Ist sie hier, ist sie nicht dort.</string>
+    <string name="strategy_links_tip">Stark: Ist die Zahl nicht hier, ist sie dort. Schwach: Ist sie hier, ist sie nicht dort.</string>
 
     <string name="strategy_remote_pairs">Entfernte Paare</string>
     <string name="strategy_remote_pairs_summary">Eine Kette aus Feldern mit denselben zwei Notizen.</string>
@@ -491,15 +491,15 @@
     <string name="strategy_empty_rectangle_area">In diesem Block passt die 6 nur in die mittlere Zeile und die rechte Spalte.</string>
     <string name="strategy_empty_rectangle_reason">Die erste Spalte hat nur zwei Plätze für die 6. Sie sind umrandet, und einer davon stimmt.</string>
     <string name="strategy_empty_rectangle_result">Stimmt der untere, ist die durchgestrichene 6 falsch, denn beide liegen in derselben Zeile.</string>
-    <string name="strategy_empty_rectangle_result_other">Stimmt der obere, hat seine Zeile ihre 6 schon. Dann braucht der Block seine 6 in der rechten Spalte. Dort liegt auch die durchgestrichene 6, also ist sie wieder falsch.</string>
+    <string name="strategy_empty_rectangle_result_other">Stimmt der obere, kann in der mittleren Zeile des Blocks keine 6 mehr stehen. Dann braucht der Block seine 6 in der rechten Spalte. Dort liegt auch die durchgestrichene 6, also ist sie wieder falsch.</string>
     <string name="strategy_empty_rectangle_done">Fertig. In beiden Fällen falsch, also verliert das Feld die 6. Nur die 9 bleibt übrig.</string>
     <string name="strategy_empty_rectangle_tip">Und wo ist das leere Rechteck? Es ist der Rest des Blocks, wo die Zahl keinen Platz hat.</string>
 
     <string name="strategy_xy_chain">XY-Kette</string>
     <string name="strategy_xy_chain_summary">Ein Feld stößt das nächste an, wie beim Domino.</string>
-    <string name="strategy_xy_chain_look">Eine Kette aus Feldern mit je zwei Notizen. Jedes Feld sieht das nächste und hat eine Zahl mit ihm gemeinsam. Auch das erste und das letzte Feld haben eine Zahl gemeinsam.</string>
+    <string name="strategy_xy_chain_look">Eine Kette aus Feldern mit je zwei Notizen. Jedes Feld sieht das nächste. Eine Notiz verbindet es mit dem Feld davor, die andere mit dem Feld danach. An beiden Enden bleibt dieselbe Zahl übrig.</string>
     <string name="strategy_xy_chain_area">In dieser Spalte hat ein Feld nur die Notizen 6 und 9. Dort beginnt unsere Kette.</string>
-    <string name="strategy_xy_chain_reason">Was, wenn dieses Feld nicht die 6 bekommt? Dann bekommt es die 9. Also bekommt das nächste Feld die 8, das übernächste die 1 und das letzte die 6.</string>
+    <string name="strategy_xy_chain_reason">Was, wenn das Feld mit 6 und 9 nicht die 6 bekommt? Dann bekommt es die 9. Also bekommt das Feld mit 8 und 9 die 8, das mit 1 und 8 die 1 und das umrandete mit 1 und 6 die 6.</string>
     <string name="strategy_xy_chain_result">Mindestens ein Ende der Kette bekommt also die 6. Die Felder mit der durchgestrichenen 6 sehen beide Enden und verlieren deshalb die 6.</string>
     <string name="strategy_xy_chain_done">Fertig. Drei Felder haben jetzt nur noch je eine Notiz.</string>
     <string name="strategy_xy_chain_tip">Die kürzeste kennst du schon: Ein XY-Wing ist eine Kette aus nur drei Feldern.</string>
