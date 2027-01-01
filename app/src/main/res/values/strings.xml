@@ -134,6 +134,7 @@
         <item quantity="other">Notes written in %1$d cells</item>
     </plurals>
     <string name="hint">Hint</string>
+    <string name="hint_searching">Searching. Tap again to cancel.</string>
     <string name="hint_close">Close</string>
     <string name="hint_back">Back</string>
     <string name="hint_done">Done</string>

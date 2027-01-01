@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui
 import android.annotation.SuppressLint
 import android.content.DialogInterface.BUTTON_POSITIVE
 import android.content.Intent
+import android.graphics.drawable.Animatable
 import android.os.Bundle
 import android.util.Log
 import android.view.KeyEvent
@@ -131,6 +132,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
     private val gameEnded get() = playing?.ended == true
     private var renderedMenuState: Pair<Boolean, Phase>? = null
     private var renderedHint: HintPanel? = null
+    private var renderedHintSearch = false
     private var boardWithWrittenNotes: Board? = null
     private var boardWithHintResult: Board? = null
     private val hintBackCallback =
@@ -166,10 +168,10 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivitySudokuBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        loadingDialog = ProgressDialog(this)
-        loadingDialog.setProgressStyle(CIRCLE)
         // With the floating toolbar, a bar that is not expandable still hides on a nested scroll, a drag or a mouse wheel.
         binding.sudokuToolbarLayout.appBarLayout.seslSetAllowStateToHide(false)
+        loadingDialog = ProgressDialog(this)
+        loadingDialog.setProgressStyle(CIRCLE)
         loadingDialog.setCancelable(false)
         binding.noteButton.setOnClickListener { viewModel.onNotesToggled() }
         binding.board.onCellClick = { viewModel.onTap(InputTap.Cell(it)) }
@@ -179,6 +181,7 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         collectState(viewModel.game, minActiveState = RESUMED) { onGame(it) }
         collectState(viewModel.input) { renderGame() }
         collectState(viewModel.hint) { renderGame() }
+        collectState(viewModel.hintSearching) { renderGame() }
         onBackPressedDispatcher.addCallback(this, hintBackCallback)
         collectState(viewModel.share, minActiveState = RESUMED) { if (it is SudokuShare.Result) onShareResult(it) }
         collectState(viewModel.completion) { invalidateOptionsMenu() }
@@ -504,9 +507,26 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         renderControls(input, board.completedDigits)
         binding.hintButton.isVisible = playing.sudoku.info.isHintAvailable
         refreshFillNotesButton(playing.sudoku.info, board)
-        hintBackCallback.isEnabled = hint != null && playing.running
+        hintBackCallback.isEnabled = (hint != null || viewModel.hintSearching.value) && playing.running
+        renderHintSearch(viewModel.hintSearching.value)
         if (hint != renderedHint) renderHint(hint, playing)
-        if (board != boardWithHintResult) clearHintResult()
+        if (board != boardWithHintResult && !renderedHintSearch) clearHintResult()
+    }
+
+    /** The label stays, because TalkBack reads each change of a live region. */
+    private fun renderHintSearch(searching: Boolean) {
+        if (searching == renderedHintSearch) return
+        renderedHintSearch = searching
+        val icon = if (searching) R.drawable.ic_hint_searching else oneuiR.drawable.ic_oui_tips_outline
+        binding.hintButton.setCompoundDrawablesWithIntrinsicBounds(0, icon, 0, 0)
+        boardWithHintResult = null
+        if (searching) {
+            (binding.hintButton.compoundDrawables[1] as Animatable).start()
+            ViewCompat.setAccessibilityLiveRegion(binding.hintButton, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE)
+            ViewCompat.setStateDescription(binding.hintButton, getString(R.string.hint_searching))
+        } else {
+            clearHintResult()
+        }
     }
 
     private fun renderHint(

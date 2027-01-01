@@ -171,10 +171,11 @@ the names of strategies that the engine does not know (`strategy_names_only_list
 puzzle can have several solutions, so the engine leaves out the techniques that assume a single one there. `SudokuViewModel.hint` (`HintPanel`, `ui/game/`) holds the
 stage of the open hint: it survives a rotation, not the process. While it is open, taps, keys and moves do nothing; the board keeps its
 listeners, so TalkBack still reads each cell. `hintsUsed` counts opened hints: a hint on the board that the last one left is the same hint.
+A search of more than 300 ms shows on the hint button (`hintSearching`); a second tap, Back or a move ends it.
 `HintPanelView` lies over the controls as the third child of `GameLayout` and never moves the board. `HintReason` and `HintText` hold one
 reason per `Technique`; a text calls the two groups of notes filled and outlined, as TalkBack does.
 No code moves the TalkBack focus: the panel has a pane title, its text is a live region, and after it closes the hint button tells the changed
-cell as its state until the board changes. The keyboard focus stays on the last button of the panel and returns to the hint button.
+cell as its state until the board changes. During a search that shows, the state says so. The keyboard focus stays on the last button of the panel and returns to the hint button.
 The reason takes its title from the `StrategyPage` of its technique and links to it. Leaving for that page pauses the game, and the way back goes on with the open hint at once.
 
 **Statistics:** `List<GameSummary>.statistics` (`domain/`) counts every game once into `Statistics`; a solved puzzle imported from a file

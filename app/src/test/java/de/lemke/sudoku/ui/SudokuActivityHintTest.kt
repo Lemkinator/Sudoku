@@ -18,13 +18,15 @@ package de.lemke.sudoku.ui
 
 import android.content.Intent
 import android.graphics.Rect
+import android.graphics.drawable.Animatable
+import android.graphics.drawable.Drawable
 import android.os.Looper
-import android.view.KeyEvent
-import android.view.View
 import android.os.SystemClock
 import android.view.InputDevice
-import android.view.ViewGroup
+import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -292,6 +294,72 @@ class SudokuActivityHintTest {
 
             activity.isPanelOpen().shouldBeFalse()
             activity.sudoku.info.hintsUsed shouldBe 0
+        }
+
+    private fun whileSearching(block: (SudokuActivity) -> Unit) =
+        launch { activity ->
+            search.pause()
+            activity.tapHint()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(299))
+            activity.shouldNotSearch()
+            activity.tapHint()
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1))
+            activity.hintState() shouldBe "Searching. Tap again to cancel."
+            activity.hintIcon().shouldBeInstanceOf<Animatable>()
+            block(activity)
+            search.resume()
+            idleMainLooper()
+        }
+
+    private fun SudokuActivity.hintState(): String? = ViewCompat.getStateDescription(binding.hintButton)?.toString()
+
+    private fun SudokuActivity.hintIcon(): Drawable = binding.hintButton.compoundDrawables[1]
+
+    private fun SudokuActivity.shouldNotSearch() {
+        hintState().shouldBeNull()
+        (hintIcon() is Animatable).shouldBeFalse()
+        ViewCompat.getAccessibilityLiveRegion(binding.hintButton) shouldBe ViewCompat.ACCESSIBILITY_LIVE_REGION_NONE
+    }
+
+    @Test
+    fun `a long search shows on the button until the hint opens`() =
+        whileSearching { activity ->
+            ViewCompat.getAccessibilityLiveRegion(activity.binding.hintButton) shouldBe ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+            activity.hintState() shouldBe "Searching. Tap again to cancel."
+            search.resume()
+            idleMainLooper()
+            activity.isPanelOpen().shouldBeTrue()
+            activity.shouldNotSearch()
+        }
+
+    private fun shouldCancelBy(cancel: SudokuActivity.() -> Unit) =
+        whileSearching { activity ->
+            activity.cancel()
+            idleMainLooper()
+            activity.shouldNotSearch()
+            search.resume()
+            idleMainLooper()
+
+            activity.isPanelOpen().shouldBeFalse()
+            activity.isFinishing.shouldBeFalse()
+            activity.sudoku.info.hintsUsed shouldBe 0
+            activity.openHint()
+            activity.isPanelOpen().shouldBeTrue()
+        }
+
+    @Test
+    fun `a second tap cancels a search that shows`() = shouldCancelBy { tapHint() }
+
+    @Test
+    fun `Back cancels a search that shows`() = shouldCancelBy { onBackPressedDispatcher.onBackPressed() }
+
+    @Test
+    fun `a move ends the sign of the search`() =
+        whileSearching { activity ->
+            activity.viewModel.onMove(BoardMove.ToggleNote(35, 3))
+            idleMainLooper()
+            activity.shouldNotSearch()
         }
 
     @Test
@@ -591,74 +659,6 @@ class SudokuActivityHintTest {
             }
         }
 
-    private fun panelFitsWith(vararg labels: String) =
-        launch { activity ->
-            RuntimeEnvironment.getFontScale() shouldBe 2f
-            val panel = activity.binding.hintPanel
-            activity.openHint()
-            labels.forEach { label ->
-                activity.tapPanel(label)
-                activity.hintButtons.filter { it.isVisible }.forEach { button ->
-                    withClue("${button.text} after $label") {
-                        val bounds = Rect(0, 0, button.width, button.height)
-                        panel.offsetDescendantRectToMyCoords(button, bounds)
-                        Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
-                        button.height shouldBeGreaterThanOrEqual
-                            button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
-                        (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
-                    }
-                }
-                withClue("text after $label") {
-                    val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
-                    activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
-                }
-            }
-        }
-
-    @Test
-    @Config(qualifiers = "w320dp-h640dp")
-    fun `the largest font keeps the buttons whole and room for the text`() {
-        RuntimeEnvironment.setFontScale(2f)
-        panelFitsWith("Why?", "Do it", "Next step", "Why?", "Do it")
-    }
-
-    @Test
-    @Config(qualifiers = "de-w320dp-h640dp")
-    fun `the largest font keeps the German buttons whole and room for the text`() {
-        RuntimeEnvironment.setFontScale(2f)
-        panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
-    }
-
-    private fun everyNameLeavesRoomFor(why: String) {
-        RuntimeEnvironment.setFontScale(2f)
-        launch { activity ->
-            activity.openHint()
-            activity.tapPanel(why)
-            val panel = activity.binding.hintPanel
-            val height = panel.height
-            val reason = activity.findViewById<TextView>(R.id.hint_text)
-            val buttons = activity.viewModel.hintButtonsOf(checkNotNull(activity.viewModel.hint.value))
-            val pages = Technique.entries.map(StrategyPage::of).distinct()
-            pages.size shouldBe 28
-
-            pages.forEach { page ->
-                val name = activity.getString(page.texts.title)
-                panel.bind(HintText(name, page.englishTitle(activity), reason.text.toString()), buttons, onAbout = {}, takesFocus = false)
-                idleMainLooper()
-                withClue(name) {
-                    activity.title() shouldBe name
-                    reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
-                        activity.findViewById<View>(R.id.hint_scroll).height
-                    panel.height shouldBe height
-                }
-            }
-        }
-    }
-
-    @Test
-    @Config(qualifiers = "w320dp-h640dp")
-    fun `the largest font shows the reason below every English name`() = everyNameLeavesRoomFor("Why?")
-
     private fun View.centerInWindow(): Pair<Float, Float> {
         val corner = IntArray(2).also(::getLocationInWindow)
         return corner[0] + width / 2f to corner[1] + height / 2f
@@ -744,6 +744,74 @@ class SudokuActivityHintTest {
     @Test
     @Config(qualifiers = "w640dp-h360dp-land-hdpi")
     fun `no swipe hides the header or moves the board in landscape`() = noSwipeMovesTheGame()
+
+    private fun panelFitsWith(vararg labels: String) =
+        launch { activity ->
+            RuntimeEnvironment.getFontScale() shouldBe 2f
+            val panel = activity.binding.hintPanel
+            activity.openHint()
+            labels.forEach { label ->
+                activity.tapPanel(label)
+                activity.hintButtons.filter { it.isVisible }.forEach { button ->
+                    withClue("${button.text} after $label") {
+                        val bounds = Rect(0, 0, button.width, button.height)
+                        panel.offsetDescendantRectToMyCoords(button, bounds)
+                        Rect(0, 0, panel.width, panel.height).contains(bounds).shouldBeTrue()
+                        button.height shouldBeGreaterThanOrEqual
+                            button.layout.height + button.compoundPaddingTop + button.compoundPaddingBottom
+                        (0 until button.layout.lineCount).sumOf(button.layout::getEllipsisCount) shouldBe 0
+                    }
+                }
+                withClue("text after $label") {
+                    val line = activity.findViewById<TextView>(R.id.hint_text).lineHeight
+                    activity.findViewById<View>(R.id.hint_scroll).height shouldBeGreaterThan line
+                }
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font keeps the buttons whole and room for the text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        panelFitsWith("Why?", "Do it", "Next step", "Why?", "Do it")
+    }
+
+    @Test
+    @Config(qualifiers = "de-w320dp-h640dp")
+    fun `the largest font keeps the German buttons whole and room for the text`() {
+        RuntimeEnvironment.setFontScale(2f)
+        panelFitsWith("Warum?", "Mach es", "Nächster Schritt", "Warum?", "Mach es")
+    }
+
+    private fun everyNameLeavesRoomFor(why: String) {
+        RuntimeEnvironment.setFontScale(2f)
+        launch { activity ->
+            activity.openHint()
+            activity.tapPanel(why)
+            val panel = activity.binding.hintPanel
+            val height = panel.height
+            val reason = activity.findViewById<TextView>(R.id.hint_text)
+            val buttons = activity.viewModel.hintButtonsOf(checkNotNull(activity.viewModel.hint.value))
+            val pages = Technique.entries.map(StrategyPage::of).distinct()
+            pages.size shouldBe 28
+
+            pages.forEach { page ->
+                val name = activity.getString(page.texts.title)
+                panel.bind(HintText(name, page.englishTitle(activity), reason.text.toString()), buttons, onAbout = {}, takesFocus = false)
+                idleMainLooper()
+                withClue(name) {
+                    activity.title() shouldBe name
+                    reason.top + reason.paddingTop + reason.layout.getLineBottom(0) shouldBeLessThanOrEqual
+                        activity.findViewById<View>(R.id.hint_scroll).height
+                    panel.height shouldBe height
+                }
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    fun `the largest font shows the reason below every English name`() = everyNameLeavesRoomFor("Why?")
 
     @Test
     @Config(qualifiers = "de-w320dp-h640dp")

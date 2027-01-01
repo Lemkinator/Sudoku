@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.app.Application
+import android.os.Looper
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.BoardMove
@@ -38,11 +39,13 @@ import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
+import java.time.Duration
 import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -162,6 +165,19 @@ class SudokuViewModelHintTest {
         viewModel.onNextHint(done)
 
         viewModel.hint.value shouldBe HintPanel.NotesDone(done.step, searching = true)
+    }
+
+    @Test
+    fun `a search shows only when it takes long`() {
+        val viewModel = running(example4)
+
+        viewModel.onHint()
+        viewModel.hintSearching.value shouldBe false
+        idleMainLooper()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+
+        viewModel.hint.value.shouldBeInstanceOf<HintPanel.Look>()
+        viewModel.hintSearching.value shouldBe false
     }
 
     @Test
