@@ -35,6 +35,10 @@ With `PRECOMMIT_GRADLE` set to the build-queue wrapper, exit 75 (wait limit ran 
 and the hook exits with that same code: 75 prints a retry message, 76 prints that the queue reported an error and that the
 `[build-queue]` line above names the cause. Any other failure exits 1 with a `./gradlew spotlessApply` reminder.
 
+## README
+
+If a change makes a statement in `README.md` wrong or adds a main feature, update the README in the same branch.
+
 ## Release Notes
 
 `release-notes/<versionName>/whatsnew-<language>` (`en-US`, `de-DE`, `es-ES`; UTF-8, up to 500 characters) is the Play "What's new"
