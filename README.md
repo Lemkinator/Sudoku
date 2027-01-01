@@ -39,7 +39,7 @@ Sudoku in One UI style, from 4×4 to 16×16.
 
 - **Play** on 4×4, 9×9 and 16×16 boards, from very easy to expert.
 - **Come back** for the daily Sudoku, or climb the levels.
-- **Get hints that explain**: where to look, which step is next, and why it is right.
+- **Get hints that explain**, in normal games: where to look, which step is next, and why it is right.
 - **Learn** the rules on a small board, and the strategies with examples.
 - **Look back** at your history and statistics.
 - **Compare** yourself with others through Play Games achievements and leaderboards.
@@ -66,8 +66,8 @@ English, German and Spanish, for phone and tablet.
 <br>
 
 1. It fills a board from a start number, the seed. The same seed gives the same puzzle on every phone, so the daily Sudoku and the levels are the same for everyone.
-2. It takes numbers away as long as the puzzle has exactly one solution.
-3. It solves the puzzle like a person, step by step. The hardest step and the effort of all steps together decide the difficulty.
+2. It takes numbers away until the number of givens for the difficulty is reached. A number only goes if the puzzle keeps exactly one solution.
+3. It solves the puzzle like a person, step by step. The hardest step and the effort of all steps together decide the difficulty. If it is not the wanted one, the engine tries further puzzles until one fits, up to a fixed number of tries.
 
 The same steps explain the hints.
 
