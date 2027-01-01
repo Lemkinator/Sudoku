@@ -19,17 +19,38 @@ package de.lemke.sudoku.ui.statistics
 import android.content.Context
 import android.util.AttributeSet
 import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityManager.TouchExplorationStateChangeListener
 import android.widget.LinearLayout
 
-/** The columns of the statistics page, which tell their width before they measure, so cards can move before the first layout. */
+/**
+ * The columns of the statistics page, which tell their width before they measure, so cards can move before the first layout. They tell it
+ * again when a screen reader starts or stops.
+ */
 class StatisticsColumns(
     context: Context,
     attrs: AttributeSet?,
 ) : LinearLayout(context, attrs) {
-    /** Called in the measure pass that brings a new width; it can move views between the columns. */
+    /** Called in the measure pass that brings a new width or follows a screen reader; it can move views between the columns. */
     var onNewWidth: (Int) -> Unit = {}
     private var arrangedWidth = 0
     private var arranging = false
+    private val accessibilityManager = context.getSystemService(AccessibilityManager::class.java)
+    private val touchExplorationListener = TouchExplorationStateChangeListener { arrangeAnew() }
+
+    /** TalkBack goes from the last visible row of one column to the next column and never reads the rows below the screen edge. */
+    val needsSingleColumn: Boolean get() = accessibilityManager.isTouchExplorationEnabled
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        accessibilityManager.addTouchExplorationStateChangeListener(touchExplorationListener)
+        arrangeAnew()
+    }
+
+    override fun onDetachedFromWindow() {
+        accessibilityManager.removeTouchExplorationStateChangeListener(touchExplorationListener)
+        super.onDetachedFromWindow()
+    }
 
     override fun onMeasure(
         widthMeasureSpec: Int,
@@ -51,5 +72,10 @@ class StatisticsColumns(
     // The running pass measures the moved views; a request from inside it gets lost or costs a second pass.
     override fun requestLayout() {
         if (!arranging) super.requestLayout()
+    }
+
+    private fun arrangeAnew() {
+        arrangedWidth = 0
+        requestLayout()
     }
 }

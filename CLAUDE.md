@@ -183,8 +183,8 @@ The reason takes its title from the `StrategyPage` of its technique and links to
 stays out of everything that rates the player. `ObserveStatisticsUseCase` recomputes on each change of a game or the error limit.
 `Statistics.cards` (`ui/statistics/`) turns the value and the switches (`StatisticsSelection`, in the saved state) into one
 `StatisticsCard` per card without texts; `StatisticsPage` keeps the cards in one or two fixed columns and renders only the cards
-whose values changed. It builds the cards that fill the page height at once and the rest one at a time, and `ui/statistics/chart/`
-holds the chart views.
+whose values changed. While TalkBack runs there is one column on every screen: with two it skips the rows below the screen edge.
+It builds the cards that fill the page height at once and the rest one at a time, and `ui/statistics/chart/` holds the chart views.
 
 **Sudoku modes:** `GameMode`: `Normal`, `Daily(date)`, `Level(number)`. A daily game keeps the day it was made for as `date`, stored in
 the `dailyDate` column, whatever zone the device is in later. Everyone gets the same new daily for a date and the same new level for a size

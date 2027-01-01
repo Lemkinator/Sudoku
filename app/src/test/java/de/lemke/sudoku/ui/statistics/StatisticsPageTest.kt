@@ -28,11 +28,13 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.accessibility.AccessibilityManager
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TextView
 import androidx.annotation.ColorRes
+import androidx.core.content.getSystemService
 import androidx.core.view.ViewCompat
 import androidx.core.view.allViews
 import androidx.core.view.children
@@ -762,6 +764,49 @@ class StatisticsPageTest {
         host.columns() shouldBe TABLET_COLUMNS
         host.secondColumnShown shouldBe true
         host.page.columnWidth shouldBe ColumnWidth.WIDE
+    }
+
+    private fun exploreByTouch(enabled: Boolean) {
+        val accessibility = RuntimeEnvironment.getApplication().getSystemService<AccessibilityManager>()
+        shadowOf(accessibility).setTouchExplorationEnabled(enabled)
+        idle()
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `shows every card in one column on a tablet while a screen reader explores by touch`() {
+        exploreByTouch(true)
+
+        val host = host()
+
+        host.columns() shouldBe ONE_COLUMN
+        host.secondColumnShown shouldBe false
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `deals the cards anew when a screen reader starts or stops`() {
+        val host = host()
+
+        exploreByTouch(true)
+        host.columns() shouldBe ONE_COLUMN
+
+        exploreByTouch(false)
+        host.columns() shouldBe TABLET_COLUMNS
+    }
+
+    @Test
+    @Config(qualifiers = "w960dp-h4000dp")
+    fun `deals the cards anew when the page comes back after a screen reader started`() {
+        val host = host()
+        val frame = host.root.parent as ViewGroup
+        frame.removeView(host.root)
+        exploreByTouch(true)
+
+        frame.addView(host.root)
+        idle()
+
+        host.columns() shouldBe ONE_COLUMN
     }
 
     @Test

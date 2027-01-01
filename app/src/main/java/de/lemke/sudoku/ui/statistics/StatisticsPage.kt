@@ -77,8 +77,8 @@ private class Place(
 )
 
 /**
- * The cards of the statistics page in one column, or in two if the page is wide enough. A chart grows when it first shows, unless it is in
- * [grownCharts], which takes each one as it first shows.
+ * The cards of the statistics page in one column, or in two if the page is wide enough and no screen reader runs. A chart grows when it
+ * first shows, unless it is in [grownCharts], which takes each one as it first shows.
  */
 internal class StatisticsPage(
     private val binding: StatisticsPageBinding,
@@ -181,7 +181,8 @@ internal class StatisticsPage(
     private fun arrange(): Boolean {
         val resources = page.resources
         val density = resources.displayMetrics.density
-        val count = if (columnsWidth + page.paddingLeft + page.paddingRight >= TWO_COLUMNS_FROM_DP * density) 2 else 1
+        val isWide = columnsWidth + page.paddingLeft + page.paddingRight >= TWO_COLUMNS_FROM_DP * density
+        val count = if (isWide && !binding.columns.needsSingleColumn) 2 else 1
         val column = columnsWidth / count - 2 * resources.getDimensionPixelSize(R.dimen.statistics_card_margin)
         val scaled = column / density / resources.configuration.fontScale
         val room =
