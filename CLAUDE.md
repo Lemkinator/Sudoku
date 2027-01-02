@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 ./gradlew assembleDebug          # Build debug APK
-./gradlew assembleRelease        # Build release APK (requires keystore)
+./gradlew assembleRelease        # Release APK, debug-signed; a real release needs -PreleaseSigning or RELEASE_STORE_FILE
 ./gradlew lint                   # Run Android Lint
 ./gradlew test                   # Run unit tests
 ./gradlew :engine:test :engine:koverVerify   # Engine tests and coverage floor
