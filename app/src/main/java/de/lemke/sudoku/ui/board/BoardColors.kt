@@ -61,10 +61,8 @@ class BoardColors(
 
     @ColorInt val error = context.getColor(R.color.board_error)
 
-    /** The text of a pale note, by the color it has otherwise. The two accents have less contrast to lose. */
+    /** The text of a pale note, by the color it has otherwise. The one on a spot has less contrast to lose. */
     @ColorInt val palePlayer = ColorUtils.setAlphaComponent(player, PALE_ALPHA)
-
-    @ColorInt val paleGiven = ColorUtils.setAlphaComponent(given, PALE_ACCENT_ALPHA)
 
     @ColorInt val paleOnSpot = ColorUtils.setAlphaComponent(board, PALE_ACCENT_ALPHA)
 

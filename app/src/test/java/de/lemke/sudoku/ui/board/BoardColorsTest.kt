@@ -172,7 +172,7 @@ class BoardColorsTest {
         listOf(board, tint, peer, sameDigit).forEach { contrast(hint, it) shouldBeGreaterThanOrEqual 4.5 }
         contrast(errorDigit, error) shouldBeGreaterThanOrEqual 4.5
         listOf(board, tint, peer).forEach { ground ->
-            listOf(ring, player, palePlayer, paleGiven).forEach { contrast(it, ground) shouldBeGreaterThanOrEqual 3.0 }
+            listOf(ring, player, palePlayer).forEach { contrast(it, ground) shouldBeGreaterThanOrEqual 3.0 }
         }
         // Dark, no color has 3.0 on both the red cell and the black board.
         contrast(player, error) shouldBeGreaterThanOrEqual 2.6

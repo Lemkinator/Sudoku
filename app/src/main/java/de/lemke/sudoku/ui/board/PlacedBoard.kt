@@ -35,6 +35,12 @@ internal class PlacedDigit(
     @param:ColorInt val color: Int,
 )
 
+/** The digit of the filled [cell]. */
+internal class PlacedValue(
+    val cell: Int,
+    val digit: PlacedDigit,
+)
+
 /** A note in its slot, as it looks without its [mark] and with it. */
 internal class PlacedNote(
     val note: Candidate,
@@ -48,15 +54,14 @@ internal class PlacedNote(
 
 /** Where the digits of a board stand and how they look. */
 internal class PlacedBoard(
-    private val geometry: BoardGeometry,
-    private val render: BoardRender,
+    val geometry: BoardGeometry,
+    val render: BoardRender,
     private val colors: BoardColors,
     private val outlines: GlyphOutlines,
 ) {
-    /** The digit of each filled cell. */
-    val values: List<PlacedDigit?> =
+    val values: List<PlacedValue> =
         render.board.cells.indices
-            .map(::valueOf)
+            .mapNotNull(::valueOf)
 
     /** The notes of all empty cells. */
     val notes: List<PlacedNote> =
@@ -64,27 +69,23 @@ internal class PlacedBoard(
             .filter { render.board[it].value == null }
             .flatMap(::notesOf)
 
-    private fun valueOf(index: Int): PlacedDigit? {
+    private fun valueOf(index: Int): PlacedValue? {
         val cell = render.board[index]
         val digit = cell.value?.toSudokuDigitChar() ?: return null
         val typeface = cell.origin.typeface
         val textSize = valueTextSize(geometry.cellBox(index).width)
-        return PlacedDigit(
-            digit = digit,
-            box = geometry.valueBox(index, outlines.of(digit, typeface).map { it.scaledBy(textSize) }),
-            textSize = textSize,
-            typeface = typeface,
-            color =
-                if (cell.error) {
-                    colors.errorDigit
-                } else {
-                    when (cell.origin) {
-                        CellOrigin.GIVEN -> colors.given
-                        CellOrigin.HINT -> colors.hint
-                        CellOrigin.PLAYER -> colors.player
-                    }
-                },
-        )
+        val color =
+            if (cell.error) {
+                colors.errorDigit
+            } else {
+                when (cell.origin) {
+                    CellOrigin.GIVEN -> colors.given
+                    CellOrigin.HINT -> colors.hint
+                    CellOrigin.PLAYER -> colors.player
+                }
+            }
+        val box = geometry.valueBox(index, outlines.of(digit, typeface).map { it.scaledBy(textSize) })
+        return PlacedValue(index, PlacedDigit(digit, box, textSize, typeface, color))
     }
 
     private fun notesOf(index: Int): List<PlacedNote> {
@@ -103,7 +104,7 @@ internal class PlacedBoard(
                 mark = mark,
                 plain =
                     if (emphasized) {
-                        PlacedDigit(char, slot, grid.textSize, Typeface.DEFAULT_BOLD, if (mark.pale) colors.paleGiven else colors.given)
+                        PlacedDigit(char, slot, grid.textSize, Typeface.DEFAULT_BOLD, colors.given)
                     } else {
                         PlacedDigit(char, slot, grid.textSize, Typeface.DEFAULT, plainColor)
                     },

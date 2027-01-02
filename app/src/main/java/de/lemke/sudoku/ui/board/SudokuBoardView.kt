@@ -48,7 +48,7 @@ import kotlin.math.min
 private const val HALF = 0.5f
 private const val NO_CELL = -1
 
-/** A slow breath needs no more pictures. Espresso waits for a task that is due sooner than 15 ms. */
+/** A slow breath needs no more pictures. */
 private const val BREATH_PICTURE_MILLIS = 25L
 
 class SudokuBoardView @JvmOverloads constructor(
@@ -82,13 +82,13 @@ class SudokuBoardView @JvmOverloads constructor(
     private var placed: PlacedBoard? = null
     private var markPainter: MarkPainter? = null
     private var restingCells: RestingCells? = null
-    private var markMotion: MarkMotion? = null
+    private var markMotion = MarkMotion.standing(BoardMarks())
     private var isShowing = false
     private var pictureUptime = 0L
     private val nextPicture =
         Runnable {
             val now = SystemClock.uptimeMillis()
-            markMotion?.advance(now - pictureUptime)
+            markMotion.advance(now - pictureUptime)
             moveMarks(now)
         }
 
@@ -204,10 +204,14 @@ class SudokuBoardView @JvmOverloads constructor(
             val previous = field
             if (value == previous) return
             field = value
-            if (previous == null || value == null || previous.board.size != value.board.size) rebuildGeometry()
-            if (previous?.marks != value?.marks) markMotion = value?.marks?.let(MarkMotion::standing)
-            val digitsChanged = previous?.board != value?.board || previous?.highlightedDigit != value?.highlightedDigit
-            if (digitsChanged || previous?.marks != value?.marks) placeCells()
+            val marks = value?.marks
+            if (marks != previous?.marks) markMotion = MarkMotion.standing(marks ?: BoardMarks())
+            if (previous == null || value == null || previous.board.size != value.board.size) {
+                rebuildGeometry()
+                placeCells()
+            } else if (!value.hasSameDigitsAs(previous)) {
+                placeCells()
+            }
             restingCells = null
             rebuildSelectionRing()
             moveMarks()
@@ -216,6 +220,7 @@ class SudokuBoardView @JvmOverloads constructor(
 
     /** Whether marks can enter and breathe. They stand still anyway while system animations are off or touch exploration is on. */
     var marksMove: Boolean = false
+        get() = field && ValueAnimator.areAnimatorsEnabled() && !accessibilityManager.isTouchExplorationEnabled
         set(value) {
             if (field == value) return
             field = value
@@ -309,14 +314,15 @@ class SudokuBoardView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         val render = render ?: return
-        val geometry = geometry ?: return
+        val placed = placed ?: return
+        val geometry = placed.geometry
         val metrics = geometry.metrics
         canvas.withClip(boardPath) {
             fillPaint.color = colors.board
             drawPath(boardPath, fillPaint)
             withTranslation(zoom.offsetX, zoom.offsetY) {
                 scale(zoom.scale, zoom.scale)
-                drawCells(this, geometry, render)
+                drawCells(this, placed, render)
             }
         }
         borderPaint.color = colors.line
@@ -374,12 +380,9 @@ class SudokuBoardView @JvmOverloads constructor(
         animator.start()
     }
 
-    private fun marksCanMove(): Boolean =
-        marksMove && ValueAnimator.areAnimatorsEnabled() && !accessibilityManager.isTouchExplorationEnabled
-
     private fun toggleMarkMotion() {
-        if (!marksCanMove()) return
-        markMotion?.togglePause()
+        if (!marksMove) return
+        markMotion.togglePause()
         moveMarks()
     }
 
@@ -387,8 +390,8 @@ class SudokuBoardView @JvmOverloads constructor(
         removeCallbacks(nextPicture)
         invalidate()
         pictureUptime = now
-        val motion = markMotion ?: return
-        if (!marksCanMove()) motion.settle()
+        val motion = markMotion
+        if (!marksMove) motion.settle()
         if (!isShowing || motion.isPaused) return
         if (motion.isEntering) postOnAnimation(nextPicture) else postOnAnimationDelayed(nextPicture, BREATH_PICTURE_MILLIS)
     }
@@ -437,8 +440,9 @@ class SudokuBoardView @JvmOverloads constructor(
     }
 
     private fun rebuildSelectionRing() {
-        val selected = render?.takeIf { it.marks == null }?.selected
-        selectionRing = geometry?.outlineOf(setOfNotNull(selected), innerBoardPath) ?: Path()
+        val selected = render?.selected
+        val geometry = geometry ?: return
+        selectionRing = geometry.outlineOf(setOfNotNull(selected), innerBoardPath)
     }
 
     private fun placeCells() {
@@ -451,34 +455,32 @@ class SudokuBoardView @JvmOverloads constructor(
         }
         val placed = PlacedBoard(geometry, render, colors, glyphOutlines)
         this.placed = placed
-        markPainter = render.marks?.let { MarkPainter(colors, digitPainter, geometry, render, it, placed, innerBoardPath) }
+        markPainter = render.marks?.let { MarkPainter(colors, digitPainter, placed, it, innerBoardPath) }
     }
 
     private fun recordCells(
-        geometry: BoardGeometry,
+        placed: PlacedBoard,
         render: BoardRender,
     ): RestingCells {
-        val side = geometry.metrics.side.toInt()
+        val side =
+            placed.geometry.metrics.side
+                .toInt()
         return RestingCells(
-            tones = Picture().apply { record(side, side) { drawTones(this, geometry, render) } },
-            digits = Picture().apply { record(side, side) { drawDigits(this, geometry, render) } },
+            tones = Picture().apply { record(side, side) { drawTones(this, placed.geometry, render) } },
+            digits = Picture().apply { record(side, side) { drawDigits(this, placed, render) } },
         ).also { restingCells = it }
     }
 
     private fun drawCells(
         canvas: Canvas,
-        geometry: BoardGeometry,
+        placed: PlacedBoard,
         render: BoardRender,
     ) {
-        val resting = if (isAnimating) null else restingCells ?: recordCells(geometry, render)
-        if (resting == null) drawTones(canvas, geometry, render) else canvas.drawPicture(resting.tones)
-        withMarks { painter, motion -> painter.drawBelowDigits(canvas, motion) }
-        if (resting == null) drawDigits(canvas, geometry, render) else canvas.drawPicture(resting.digits)
-        withMarks { painter, motion -> painter.drawAboveDigits(canvas, motion) }
-    }
-
-    private inline fun withMarks(draw: (MarkPainter, MarkMotion) -> Unit) {
-        draw(markPainter ?: return, markMotion ?: return)
+        val resting = if (isAnimating) null else restingCells ?: recordCells(placed, render)
+        if (resting == null) drawTones(canvas, placed.geometry, render) else canvas.drawPicture(resting.tones)
+        markPainter?.drawBelowDigits(canvas, markMotion)
+        if (resting == null) drawDigits(canvas, placed, render) else canvas.drawPicture(resting.digits)
+        markPainter?.drawAboveDigits(canvas, markMotion)
     }
 
     private fun drawTones(
@@ -492,16 +494,13 @@ class SudokuBoardView @JvmOverloads constructor(
     /** The lines and digits, without those that a mark covers. */
     private fun drawDigits(
         canvas: Canvas,
-        geometry: BoardGeometry,
+        placed: PlacedBoard,
         render: BoardRender,
     ) {
-        val placed = placed ?: return
-        drawLines(canvas, geometry)
-        placed.values.forEachIndexed { index, digit ->
-            if (digit != null && render.marks?.blockers?.contains(index) != true) drawValue(canvas, digit, index)
-        }
+        drawLines(canvas, placed.geometry)
+        placed.values.forEach { if (it.cell !in render.blockers) drawValue(canvas, it) }
         placed.notes.forEach { if (!it.isMarked) digitPainter.draw(canvas, it.plain) }
-        if (render.marks == null) render.selected?.let { drawSelectionRing(canvas, geometry, render, it) }
+        if (render.marks == null) render.selected?.let { drawSelectionRing(canvas, placed.geometry, render, it) }
     }
 
     private fun drawTone(
@@ -538,11 +537,11 @@ class SudokuBoardView @JvmOverloads constructor(
 
     private fun drawValue(
         canvas: Canvas,
-        digit: PlacedDigit,
-        index: Int,
+        value: PlacedValue,
     ) {
-        val peak = cellPeaks[index]
-        val style = animationStyleOf(index)
+        val digit = value.digit
+        val peak = cellPeaks[value.cell]
+        val style = animationStyleOf(value.cell)
         if (style == null || peak <= 0f) {
             digitPainter.draw(canvas, digit)
             return

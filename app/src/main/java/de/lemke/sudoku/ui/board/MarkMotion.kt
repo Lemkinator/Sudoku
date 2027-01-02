@@ -36,10 +36,10 @@ internal class MarkMotion private constructor(
         if (!isPaused) elapsedMillis += millis
     }
 
-    /** Pauses the marks or lets them go on. Marks that still enter are there at once. */
+    /** Pauses the marks or lets them go on. Marks that still enter are there at once. Without a mark nothing goes on. */
     fun togglePause() {
         if (isEntering) elapsedMillis = timeline.enterMillis
-        isPaused = !isPaused
+        isPaused = !isPaused || timeline.newest.isEmpty()
     }
 
     /** Ends all motion with every mark at rest. */

@@ -26,9 +26,17 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.getSystemService
+import androidx.core.graphics.blue
+import androidx.core.graphics.get
+import androidx.core.graphics.green
+import androidx.core.graphics.red
+import com.github.takahirom.roborazzi.captureRoboImage
+import de.lemke.sudoku.domain.model.Cell
 import de.lemke.sudoku.ui.finishAnimationsAtFirstFrame
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.ints.shouldBeInRange
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import java.time.Duration
 import org.junit.Before
@@ -47,6 +55,10 @@ private const val HALF_BREATH_MILLIS = 1000L
 
 /** The marks of [HIDDEN_SINGLE] enter in 400 ms for the area, 760 ms for the three reasons and 350 ms for the ring. */
 private const val ENTER_MILLIS = 1510L
+private const val RING_ENTER_MILLIS = 350L
+
+/** In the middle of the second disc of [POINTING], after 400 ms for the area and 180 ms for the first disc. */
+private const val SECOND_REASON_MILLIS = 680L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -133,6 +145,36 @@ class SudokuBoardViewMarksTest {
             pass(3000)
             moves().shouldBeTrue()
         }
+    }
+
+    @Test
+    fun board_marks_entering() {
+        view.render = POINTING.render(HintStage.WHY)
+        view.enterMarks(before = null)
+        pass(SECOND_REASON_MILLIS)
+        draw().captureRoboImage("src/test/screenshots/board_marks_entering.png")
+    }
+
+    @Test
+    fun board_marks_full_breath() {
+        view.enterMarks(before = null)
+        pass(ENTER_MILLIS + HALF_BREATH_MILLIS)
+        draw().captureRoboImage("src/test/screenshots/board_marks_full_breath.png")
+    }
+
+    @Test
+    fun `the halo of a wrong number has the color of its ring`() {
+        val board = HIDDEN_SINGLE.board
+        val wrong = board.with(11, Cell(board[11].solution, value = board[11].solution - 1))
+        view.render = BoardRender(wrong, marks = BoardMarks(target = 11))
+        val rest = draw()
+
+        view.enterMarks(before = null)
+        pass(RING_ENTER_MILLIS + HALF_BREATH_MILLIS)
+
+        val halo = draw()[195, 150]
+        halo.red shouldBeLessThan rest[195, 150].red - 50
+        listOf(halo.green, halo.blue).forEach { it shouldBeInRange halo.red - 5..halo.red + 5 }
     }
 
     @Test

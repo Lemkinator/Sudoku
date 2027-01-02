@@ -97,31 +97,73 @@ internal fun BoardGeometry.outlineOf(
     return union
 }
 
-private class PlacedNumber(
-    val cell: Int,
-    val plain: PlacedDigit,
-    val marked: PlacedDigit,
+private class MarkedNumber(
+    value: PlacedValue,
+    cellWidth: Float,
+    @ColorInt markedColor: Int,
+) {
+    val mark: Mark = Mark.Number(value.cell)
+    val plain = value.digit
+    val marked = PlacedDigit(plain.digit, plain.box, plain.textSize, plain.typeface, markedColor)
+    val radius = NUMBER_RADIUS * cellWidth
+}
+
+private class MarkedNote(val placed: PlacedNote) {
+    val spot = placed.mark.spot
+    val strike: Mark = Mark.RuledOut(placed.note)
+
+    /** What enters first: the spot, or the strike of a note without one. */
+    val first: Mark = if (spot == NoteSpot.NONE) strike else Mark.Note(placed.note, spot)
+}
+
+private class MarkedCell(
+    cell: Int,
+    val box: Box,
+    val outline: Path,
+    val width: Float,
+    @param:ColorInt val color: Int,
+) {
+    val mark: Mark = Mark.Ring(cell)
+}
+
+private class ArrivingCell(
+    val box: Box,
+    @param:ColorInt val color: Int,
 )
 
-/** Draws [BoardMarks] around the digits of a board: the halos go below the digits, the marks above them. */
+/** The part of the area that enters with [timeline], and the outline of the part that was there. */
+private class ArrivingArea(
+    val timeline: MarkTimeline,
+    val cells: List<ArrivingCell>,
+    val standingOutline: Path,
+)
+
+/** Draws [BoardMarks] around the digits of a [board]: the halos go below the digits, the marks above them. */
 internal class MarkPainter(
     private val colors: BoardColors,
     private val digits: DigitPainter,
-    private val geometry: BoardGeometry,
-    private val render: BoardRender,
+    private val board: PlacedBoard,
     private val marks: BoardMarks,
-    placed: PlacedBoard,
     private val inner: Path,
 ) {
-    private val numbers: List<PlacedNumber> =
-        marks.blockers.mapNotNull { cell ->
-            placed.values[cell]?.let { PlacedNumber(cell, it, PlacedDigit(it.digit, it.box, it.textSize, it.typeface, colors.board)) }
-        }
-    private val notes: List<PlacedNote> = placed.notes.filter { it.isMarked }
+    private val geometry = board.geometry
+    private val numbers: List<MarkedNumber> =
+        board.values
+            .filter { it.cell in marks.blockers }
+            .map { MarkedNumber(it, geometry.cellBox(it.cell).width, colors.board) }
+    private val notes: List<MarkedNote> = board.notes.filter { it.isMarked }.map(::MarkedNote)
     private val area: Path = geometry.outlineOf(marks.area, inner)
-    private val rings: Map<Int, Path> = marks.ringed.associateWith { geometry.outlineOf(setOf(it), inner) }
-    private var standingArea: Set<Int> = emptySet()
-    private var standingAreaOutline: Path = Path()
+    private val rings: List<MarkedCell> =
+        marks.ringed.map { cell ->
+            MarkedCell(
+                cell = cell,
+                box = geometry.cellBox(cell),
+                outline = geometry.outlineOf(setOf(cell), inner),
+                width = geometry.ringWidth(cell),
+                color = if (board.render.board[cell].error) colors.player else colors.ring,
+            )
+        }
+    private var arrivingArea: ArrivingArea? = null
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint =
@@ -134,15 +176,16 @@ internal class MarkPainter(
         canvas: Canvas,
         motion: MarkMotion,
     ) {
-        if (motion.progressOf(Mark.Area) < 1f) drawArrivingArea(canvas, motion)
+        val areaProgress = arrival.getInterpolation(motion.progressOf(Mark.Area))
+        if (areaProgress < 1f) drawArrivingCells(canvas, motion.timeline, missing = 1 - areaProgress)
         val areaBreath = motion.breathOf(Mark.Area)
         if (areaBreath > 0f) drawAreaLine(canvas, area, AREA_HALO_LINES * geometry.areaLineWidth, HALO_ALPHA * areaBreath)
         numbers.forEach { number ->
-            val breath = motion.breathOf(Mark.Number(number.cell))
+            val breath = motion.breathOf(number.mark)
             if (breath > 0f) drawDisc(canvas, number, 1 + NUMBER_HALO_GROWTH * breath, HALO_ALPHA * breath)
         }
-        notes.forEach { drawHalo(canvas, it, motion) }
-        rings.keys.forEach { drawRingHalo(canvas, it, motion.breathOf(Mark.Ring(it))) }
+        notes.forEach { drawHalo(canvas, it, motion.breathOf(it.first)) }
+        rings.forEach { drawRingHalo(canvas, it, motion.breathOf(it.mark)) }
     }
 
     fun drawAboveDigits(
@@ -150,36 +193,44 @@ internal class MarkPainter(
         motion: MarkMotion,
     ) {
         val areaProgress = arrival.getInterpolation(motion.progressOf(Mark.Area))
-        if (areaProgress < 1f) drawAreaLine(canvas, standingAreaOutline, geometry.areaLineWidth, 1 - areaProgress)
+        if (areaProgress < 1f) {
+            drawAreaLine(canvas, arrivingAreaOf(motion.timeline).standingOutline, geometry.areaLineWidth, 1 - areaProgress)
+        }
         drawAreaLine(canvas, area, geometry.areaLineWidth, areaProgress)
-        numbers.forEach { drawNumber(canvas, it, motion.progressOf(Mark.Number(it.cell))) }
+        numbers.forEach { drawNumber(canvas, it, motion.progressOf(it.mark)) }
         notes.forEach { note ->
-            when (note.mark.spot) {
-                NoteSpot.NONE -> drawRuledOut(canvas, note, motion)
+            when (note.spot) {
+                NoteSpot.NONE -> drawRuledOut(canvas, note, motion.progressOf(note.strike))
                 NoteSpot.FILLED, NoteSpot.OUTLINED -> drawReason(canvas, note, motion)
             }
         }
-        rings.forEach { (cell, outline) ->
-            strokePaint.setFadedColor(if (render.board[cell].error) colors.player else colors.ring, motion.progressOf(Mark.Ring(cell)))
-            strokePaint.strokeWidth = 2 * geometry.ringWidth(cell)
-            canvas.withClip(outline) { drawPath(outline, strokePaint) }
+        rings.forEach { ring ->
+            strokePaint.setFadedColor(ring.color, motion.progressOf(ring.mark))
+            strokePaint.strokeWidth = 2 * ring.width
+            canvas.withClip(ring.outline) { drawPath(ring.outline, strokePaint) }
         }
     }
 
+    private fun arrivingAreaOf(timeline: MarkTimeline): ArrivingArea {
+        val known = arrivingArea
+        if (known != null && known.timeline === timeline) return known
+        val render = board.render
+        val cells =
+            (marks.area - timeline.standingArea).filter { render.toneOf(it) == CellTone.PEER }.map { index ->
+                ArrivingCell(geometry.cellBox(index), if (render.boxToneOf(index) == CellTone.BOX_TINT) colors.tint else colors.board)
+            }
+        return ArrivingArea(timeline, cells, geometry.outlineOf(timeline.standingArea, inner)).also { arrivingArea = it }
+    }
+
     /** The cells of the area that are new, still partly in the color of their box. */
-    private fun drawArrivingArea(
+    private fun drawArrivingCells(
         canvas: Canvas,
-        motion: MarkMotion,
+        timeline: MarkTimeline,
+        missing: Float,
     ) {
-        if (standingArea != motion.timeline.standingArea) {
-            standingArea = motion.timeline.standingArea
-            standingAreaOutline = geometry.outlineOf(standingArea, inner)
-        }
-        val missing = 1 - arrival.getInterpolation(motion.progressOf(Mark.Area))
-        (marks.area - standingArea).filter { render.toneOf(it) == CellTone.PEER }.forEach { index ->
-            val box = geometry.cellBox(index)
-            fillPaint.setFadedColor(if (render.boxToneOf(index) == CellTone.BOX_TINT) colors.tint else colors.board, missing)
-            canvas.drawRect(box.left, box.top, box.right, box.bottom, fillPaint)
+        arrivingAreaOf(timeline).cells.forEach {
+            fillPaint.setFadedColor(it.color, missing)
+            canvas.drawRect(it.box.left, it.box.top, it.box.right, it.box.bottom, fillPaint)
         }
     }
 
@@ -196,7 +247,7 @@ internal class MarkPainter(
 
     private fun drawNumber(
         canvas: Canvas,
-        number: PlacedNumber,
+        number: MarkedNumber,
         progress: Float,
     ) {
         val fade = fadeAt(progress)
@@ -210,46 +261,47 @@ internal class MarkPainter(
 
     private fun drawDisc(
         canvas: Canvas,
-        number: PlacedNumber,
+        number: MarkedNumber,
         scale: Float,
         alpha: Float,
     ) {
         val box = number.plain.box
         fillPaint.setFadedColor(colors.ring, alpha)
-        canvas.drawCircle(box.centerX, box.centerY, scale * NUMBER_RADIUS * geometry.cellBox(number.cell).width, fillPaint)
+        canvas.drawCircle(box.centerX, box.centerY, scale * number.radius, fillPaint)
     }
 
     private fun drawReason(
         canvas: Canvas,
-        note: PlacedNote,
+        note: MarkedNote,
         motion: MarkMotion,
     ) {
-        val progress = motion.progressOf(Mark.Note(note.note, note.mark.spot))
+        val placed = note.placed
+        val progress = motion.progressOf(note.first)
         val fade = fadeAt(progress)
-        if (fade < 1f) digits.draw(canvas, note.plain, 1 - fade)
+        if (fade < 1f) digits.draw(canvas, placed.plain, 1 - fade)
         val scale = scaleAt(progress)
-        canvas.withScale(scale, scale, note.slot.centerX, note.slot.centerY) {
-            if (note.mark.spot == NoteSpot.FILLED) {
-                drawSpot(this, note.slot, colors.ring, fade)
+        canvas.withScale(scale, scale, placed.slot.centerX, placed.slot.centerY) {
+            if (note.spot == NoteSpot.FILLED) {
+                drawSpot(this, placed.slot, colors.ring, fade)
             } else {
-                drawOutlined(this, note.slot, fillColor = colors.board, scale = 1f, alpha = fade)
+                drawOutlined(this, placed.slot, fillColor = colors.board, scale = 1f, alpha = fade)
             }
-            digits.draw(this, note.marked, fade)
+            digits.draw(this, placed.marked, fade)
         }
-        if (note.mark.ruledOut) drawStrike(canvas, note, motion.progressOf(Mark.RuledOut(note.note)))
+        if (placed.mark.ruledOut) drawStrike(canvas, placed, motion.progressOf(note.strike))
     }
 
     private fun drawRuledOut(
         canvas: Canvas,
-        note: PlacedNote,
-        motion: MarkMotion,
+        note: MarkedNote,
+        progress: Float,
     ) {
-        val progress = motion.progressOf(Mark.RuledOut(note.note))
+        val placed = note.placed
         val fade = (progress / STRIKE_FADE_SHARE).coerceAtMost(1f)
-        drawSpot(canvas, note.slot, colors.error, RULED_OUT_ALPHA * fade)
-        if (fade < 1f) digits.draw(canvas, note.plain, 1 - fade)
-        digits.draw(canvas, note.marked, fade)
-        drawStrike(canvas, note, progress)
+        drawSpot(canvas, placed.slot, colors.error, RULED_OUT_ALPHA * fade)
+        if (fade < 1f) digits.draw(canvas, placed.plain, 1 - fade)
+        digits.draw(canvas, placed.marked, fade)
+        drawStrike(canvas, placed, progress)
     }
 
     private fun drawSpot(
@@ -270,21 +322,30 @@ internal class MarkPainter(
         scale: Float,
         alpha: Float,
     ) {
+        fillPaint.setFadedColor(fillColor, alpha)
+        drawSquare(canvas, slot, scale, fillPaint)
+        strokePaint.setFadedColor(colors.ring, alpha)
+        strokePaint.strokeWidth = OUTLINE_WIDTH * slot.width
+        drawSquare(canvas, slot, scale, strokePaint)
+    }
+
+    private fun drawSquare(
+        canvas: Canvas,
+        slot: Box,
+        scale: Float,
+        paint: Paint,
+    ) {
         val reach = scale * OUTLINE_REACH * slot.width
         val corner = scale * OUTLINE_CORNER * slot.width
-        listOf(fillPaint to fillColor, strokePaint to colors.ring).forEach { (paint, color) ->
-            paint.setFadedColor(color, alpha)
-            paint.strokeWidth = OUTLINE_WIDTH * slot.width
-            canvas.drawRoundRect(
-                slot.centerX - reach,
-                slot.centerY - reach,
-                slot.centerX + reach,
-                slot.centerY + reach,
-                corner,
-                corner,
-                paint,
-            )
-        }
+        canvas.drawRoundRect(
+            slot.centerX - reach,
+            slot.centerY - reach,
+            slot.centerX + reach,
+            slot.centerY + reach,
+            corner,
+            corner,
+            paint,
+        )
     }
 
     /** Runs from the top left to the bottom right, because the other way it hides the stem of a 7. */
@@ -306,29 +367,27 @@ internal class MarkPainter(
 
     private fun drawHalo(
         canvas: Canvas,
-        note: PlacedNote,
-        motion: MarkMotion,
+        note: MarkedNote,
+        breath: Float,
     ) {
-        val spot = note.mark.spot
-        val breath = motion.breathOf(if (spot == NoteSpot.NONE) Mark.RuledOut(note.note) else Mark.Note(note.note, spot))
         if (breath <= 0f) return
+        val slot = note.placed.slot
         val scale = 1 + NOTE_HALO_GROWTH * breath
-        when (spot) {
-            NoteSpot.NONE -> drawSpot(canvas, note.slot, colors.error, HALO_ALPHA * breath, scale)
-            NoteSpot.FILLED -> drawSpot(canvas, note.slot, colors.ring, HALO_ALPHA * breath, scale)
-            NoteSpot.OUTLINED -> drawOutlined(canvas, note.slot, fillColor = colors.ring, scale = scale, alpha = HALO_ALPHA * breath)
+        when (note.spot) {
+            NoteSpot.NONE -> drawSpot(canvas, slot, colors.error, HALO_ALPHA * breath, scale)
+            NoteSpot.FILLED -> drawSpot(canvas, slot, colors.ring, HALO_ALPHA * breath, scale)
+            NoteSpot.OUTLINED -> drawOutlined(canvas, slot, fillColor = colors.ring, scale = scale, alpha = HALO_ALPHA * breath)
         }
     }
 
     private fun drawRingHalo(
         canvas: Canvas,
-        cell: Int,
+        ring: MarkedCell,
         breath: Float,
     ) {
         if (breath <= 0f) return
-        val box = geometry.cellBox(cell)
-        strokePaint.setFadedColor(colors.ring, RING_HALO_ALPHA * breath)
-        strokePaint.strokeWidth = RING_HALO_LINES * geometry.ringWidth(cell) * breath
-        canvas.drawRect(box.left, box.top, box.right, box.bottom, strokePaint)
+        strokePaint.setFadedColor(ring.color, RING_HALO_ALPHA * breath)
+        strokePaint.strokeWidth = RING_HALO_LINES * ring.width * breath
+        canvas.drawRect(ring.box.left, ring.box.top, ring.box.right, ring.box.bottom, strokePaint)
     }
 }

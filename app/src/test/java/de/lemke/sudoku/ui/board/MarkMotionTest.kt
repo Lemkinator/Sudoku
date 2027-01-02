@@ -83,6 +83,14 @@ class MarkMotionTest : ShouldSpec(
             motion.breathOf(ring) shouldBe 1f
         }
 
+        should("have nothing to let go on without a mark") {
+            val motion = MarkMotion.standing(BoardMarks())
+
+            motion.togglePause()
+
+            motion.isPaused shouldBe true
+        }
+
         should("end at rest") {
             val motion = MarkMotion.entering(marks, before = null)
             motion.advance(ENTER_MILLIS + 1000)

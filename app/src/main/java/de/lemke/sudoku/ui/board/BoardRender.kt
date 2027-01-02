@@ -38,7 +38,7 @@ data class BoardRender(
     val marks: BoardMarks? = null,
 ) {
     /** The cells with a ring. The marks hide the selection of the player and its peers, because both look the same. */
-    val ringed: Set<Int> = marks?.ringed ?: setOfNotNull(selected)
+    val ringed: Set<Int> = if (marks == null) setOfNotNull(selected) else marks.ringed
 
     private val peers: Set<Int> =
         if (marks == null) {
@@ -46,6 +46,13 @@ data class BoardRender(
         } else {
             marks.area
         }
+
+    /** The filled cells whose digit belongs to a mark. */
+    val blockers: Set<Int> = if (marks == null) emptySet() else marks.blockers
+
+    /** Whether [other] shows the same digits, notes and marks, so that only the selection can differ. */
+    fun hasSameDigitsAs(other: BoardRender): Boolean =
+        board == other.board && highlightedDigit == other.highlightedDigit && marks == other.marks
 
     fun toneOf(index: Int): CellTone {
         val cell = board[index]
