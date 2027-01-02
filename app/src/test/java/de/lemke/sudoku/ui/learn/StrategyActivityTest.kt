@@ -32,6 +32,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.TestDispatchers
 import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.ui.NAVIGATION_BAR_HEIGHT
 import de.lemke.sudoku.ui.bottomInWindow
@@ -51,6 +52,8 @@ import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlinx.coroutines.test.StandardTestDispatcher
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -72,10 +75,16 @@ class StrategyActivityTest {
     @Inject
     lateinit var settings: UserSettings
 
+    @Inject
+    lateinit var testDispatchers: TestDispatchers
+
     @Before
     fun setup() {
         hiltRule.inject()
     }
+
+    @After
+    fun tearDown() = testDispatchers.reset()
 
     private fun launch(
         page: StrategyPage?,
@@ -175,6 +184,22 @@ class StrategyActivityTest {
         }
 
     @Test
+    fun `the text shows before the engine has found the step`() {
+        val engine = StandardTestDispatcher()
+        testDispatchers.default.redirectTo(engine)
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.label shouldBe "Look for"
+            activity.binding.board.render
+                .shouldBeNull()
+
+            engine.scheduler.advanceUntilIdle()
+            idleMainLooper()
+
+            activity.binding.board.render shouldBe StrategyPage.POINTING.example.render(1)
+        }
+    }
+
+    @Test
     fun `each step is announced once`() =
         launch(StrategyPage.POINTING) { scenario ->
             var changes = 0
@@ -257,9 +282,108 @@ class StrategyActivityTest {
     @Config(qualifiers = "w360dp-h640dp-port-hdpi")
     fun `a rotation keeps the step text in view`() = shouldShowTheStepAfter { RuntimeEnvironment.setQualifiers("w640dp-h360dp-land") }
 
+    /** Recreates the page in the same layout at [scrollTo] and returns the scroll positions before and after. */
+    private fun ActivityScenario<StrategyActivity>.recreateAt(scrollTo: StrategyActivity.() -> Int): Pair<Int, Int> {
+        var before = 0
+        var after = 0
+        onActivity { activity ->
+            activity.settle()
+            activity.binding.pageScroll.scrollTo(0, activity.scrollTo())
+            before = activity.binding.pageScroll.scrollY
+        }
+        RuntimeEnvironment.setQualifiers("+night")
+        recreate()
+        onActivity { activity ->
+            activity.settle()
+            after = activity.binding.pageScroll.scrollY
+        }
+        return before to after
+    }
+
+    private val StrategyActivity.pageEnd: Int
+        get() = with(binding.pageScroll) { getChildAt(0).height - height }
+
+    private fun ActivityScenario<StrategyActivity>.goOn(steps: Int) =
+        onActivity { activity ->
+            activity.settle()
+            repeat(steps) { activity.next() }
+            activity.settle()
+        }
+
     @Test
     @Config(qualifiers = "w360dp-h640dp-port-hdpi")
-    fun `a change to dark mode keeps the step text in view`() = shouldShowTheStepAfter { RuntimeEnvironment.setQualifiers("+night") }
+    fun `a change to dark mode keeps the scroll position`() =
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
+            scenario.goOn(steps = 3)
+
+            val (before, after) = scenario.recreateAt { pageEnd - 10 }
+
+            before shouldBeGreaterThan 0
+            after shouldBe before
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `a change to dark mode leaves the reader at the tip`() {
+        RuntimeEnvironment.setFontScale(2f)
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.goOn(steps = 4)
+
+            val (before, after) = scenario.recreateAt { pageEnd }
+
+            after shouldBe before
+            scenario.onActivity { activity ->
+                activity.topInPage(activity.binding.step.text) + activity.binding.step.text.height shouldBeLessThan after
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp-port-hdpi")
+    fun `a recreated page shows the text where neither it nor the tip was in view`() =
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.goOn(steps = 1)
+
+            val (before, after) = scenario.recreateAt { 0 }
+
+            before shouldBe 0
+            after shouldBeGreaterThan 0
+            scenario.onActivity { it.shouldShowStepText() }
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `a recreated page lets the reader go on and scroll`() {
+        RuntimeEnvironment.setFontScale(2f)
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.goOn(steps = 3)
+            scenario.recreateAt { 0 }
+            scenario.goOn(steps = 1)
+            scenario.onActivity { activity ->
+                activity.binding.pageScroll.scrollTo(0, activity.pageEnd)
+                val atTip = activity.binding.pageScroll.scrollY
+
+                activity.showNavigationBar()
+
+                activity.binding.pageScroll.scrollY shouldBe atTip
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-port-hdpi")
+    fun `a recreated page stays where the reader scrolls before its height settles`() =
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
+            scenario.goOn(steps = 3)
+            scenario.recreateAt { pageEnd }
+            scenario.onActivity { activity ->
+                activity.binding.pageScroll.scrollTo(0, 0)
+
+                activity.showNavigationBar()
+
+                activity.binding.pageScroll.scrollY shouldBe 0
+            }
+        }
 
     private fun StrategyActivity.shouldShowStepText() {
         val text = binding.step.text

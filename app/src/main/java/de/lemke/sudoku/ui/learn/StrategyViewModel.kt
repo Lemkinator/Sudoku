@@ -18,10 +18,17 @@ package de.lemke.sudoku.ui.learn
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.lemke.commonutils.di.DefaultDispatcher
+import de.lemke.commonutils.ui.utils.stateInViewModel
+import de.lemke.sudoku.ui.board.BoardRender
 import java.io.Serializable
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 private const val KEY_STATE = "state"
 
@@ -54,14 +61,31 @@ data class StrategyState(
     }
 }
 
+/** The board of a [step] and the [cells] that it is about. */
+data class StrategyBoard(
+    val step: StrategyState,
+    val render: BoardRender,
+    val cells: List<Int>,
+)
+
 @HiltViewModel
-class StrategyViewModel @Inject constructor(savedStateHandle: SavedStateHandle) : ViewModel() {
+class StrategyViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    @DefaultDispatcher dispatcher: CoroutineDispatcher,
+) : ViewModel() {
     val state: StateFlow<StrategyState>
         field =
         savedStateHandle.getMutableStateFlow(
             KEY_STATE,
             StrategyState(savedStateHandle[StrategyActivity.KEY_PAGE] ?: StrategyPage.entries.first()),
         )
+
+    /** The board of the [state], null until the engine has found the step of the first example. */
+    val board: StateFlow<StrategyBoard?> =
+        state
+            .map { StrategyBoard(it, it.page.example.render(it.sceneIndex), it.page.example.cellsOf(it.sceneIndex)) }
+            .flowOn(dispatcher)
+            .stateInViewModel(viewModelScope, null)
 
     /** False at the end of the last page. */
     fun onNext(): Boolean = goTo(state.value.forward())

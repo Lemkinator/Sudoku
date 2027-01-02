@@ -173,10 +173,11 @@ explains no technique: its `HandMarkedExample` names the marks of each scene by 
 A page walks through steps (`StrategyState`): the first tells what to look for and shows the marks of a later scene
 (`Example.searchSceneIndex`), each of the others tells one scene, and the last one adds the tip. The first step leads back to the strategy before, the last one on to the
 next. Both change the page in place, so Back always returns to the list. `StrategyBoardView` draws the pattern of a page (`Example.pattern`) for its row.
-`StrategiesViewModel` finds the patterns off the main thread, because each one runs the engine; until then the boards of the list are empty.
+`StrategiesViewModel` finds the patterns and `StrategyViewModel.board` the board of a step off the main thread, because both run the engine; until then
+the boards are empty.
 The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new step scrolls its text into view, with the board where both fit. A recreated page
-shows the text of its step again.
+keeps its distance to the text of its step until the reader scrolls or goes on. Only if neither the text nor the tip showed, it scrolls to the text.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
 The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
 the names of strategies that the engine does not know (`strategy_names_only_list`), without one.

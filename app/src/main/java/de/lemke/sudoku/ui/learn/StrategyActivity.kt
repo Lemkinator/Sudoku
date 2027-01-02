@@ -40,7 +40,6 @@ import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityStrategyBinding
 import de.lemke.sudoku.databinding.StrategyNavigationBinding
 import de.lemke.sudoku.ui.board.BoardDescriber
-import de.lemke.sudoku.ui.board.BoardMarks
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
@@ -56,6 +55,10 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     internal lateinit var binding: ActivityStrategyBinding
     private val viewModel: StrategyViewModel by viewModels()
     private var rendered: StrategyState? = null
+    private var renderedBoard: StrategyBoard? = null
+    private var distanceToText = 0
+    private var keptScrollY = 0
+    private val placeKeeper = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepPlace() }
 
     @Inject
     lateinit var userSettings: UserSettings
@@ -81,39 +84,53 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         binding.board.marksMove = userSettings.animationsEnabled
         binding.navigation.backButton.setOnClickListener { viewModel.onBack() }
         binding.navigation.nextButton.setOnClickListener { if (!viewModel.onNext()) finishAfterTransition() }
-        collectState(viewModel.state) { render(it, isRestored = rendered == null && savedInstanceState != null) }
+        if (savedInstanceState != null) {
+            distanceToText = savedInstanceState.getInt(KEY_DISTANCE_TO_TEXT)
+            binding.pageScroll.addOnLayoutChangeListener(placeKeeper)
+        }
+        collectState(viewModel.state) { render(it) }
+        collectState(viewModel.board) { board ->
+            if (board != null) renderBoard(board, isRestored = renderedBoard == null && savedInstanceState != null)
+        }
     }
 
-    private fun render(
-        state: StrategyState,
-        isRestored: Boolean,
-    ) {
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_DISTANCE_TO_TEXT, binding.pageScroll.scrollY - binding.pageScroll.boundsOf(binding.step.text).top)
+    }
+
+    private fun render(state: StrategyState) {
         val previous = rendered
         rendered = state
         val isNewPage = state.page != previous?.page
         if (isNewPage) renderPage(state.page)
-        val goesBack = !isNewPage && state.stepIndex < previous.stepIndex
-        renderBoard(state, marksBefore = if (isNewPage) null else binding.board.render?.marks, stands = isRestored || goesBack)
         val isNewText = renderStep(state)
-        when {
-            previous == null -> if (isRestored) keepStepShown()
-            isNewPage -> scrollToTop()
-            isNewText -> binding.pageScroll.post { showStep() }
+        if (previous != null) {
+            binding.pageScroll.removeOnLayoutChangeListener(placeKeeper)
+            if (isNewPage) {
+                scrollToTop()
+            } else if (isNewText) {
+                binding.pageScroll.post { showStep() }
+            }
         }
         renderNavigation(state)
     }
 
+    /** New marks enter. A step back and a recreated page stand still. */
     private fun renderBoard(
-        state: StrategyState,
-        marksBefore: BoardMarks?,
-        stands: Boolean,
+        board: StrategyBoard,
+        isRestored: Boolean,
     ) {
-        val example = state.page.example
-        val render = example.render(state.sceneIndex)
-        if (render == binding.board.render) return
-        binding.board.render = render
-        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(state.sceneIndex))
-        if (!stands) binding.board.enterMarks(marksBefore)
+        val previous = renderedBoard
+        renderedBoard = board
+        if (board.render == previous?.render) return
+        binding.board.render = board.render
+        binding.board.contentDescription = BoardDescriber(resources).describe(board.render, board.cells)
+        when {
+            isRestored -> Unit
+            previous == null || previous.step.page != board.step.page -> binding.board.enterMarks(before = null)
+            previous.step.stepIndex < board.step.stepIndex -> binding.board.enterMarks(before = previous.render.marks)
+        }
     }
 
     /** Returns whether the text is new. Setting it makes TalkBack read it, the same text included. */
@@ -189,20 +206,24 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     }
 
     /**
-     * The scroll view restores its position in pixels, which fits no other layout of the page. Its first layout also cuts the position,
-     * because the page gets its final height only with the insets.
+     * Brings a recreated page back to its place: as far from the text as before, and with the text or the tip in view. The page gets its
+     * final height only with the insets, after its first layout. So this runs at each layout until the reader scrolls or goes on.
      */
-    private fun keepStepShown() {
-        binding.pageScroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (bottom - top != oldBottom - oldTop) showText()
+    private fun keepPlace() {
+        val scroll = binding.pageScroll
+        if (scroll.scrollY != keptScrollY) {
+            scroll.removeOnLayoutChangeListener(placeKeeper)
+            return
         }
+        val text = scroll.boundsOf(binding.step.text)
+        scroll.scrollTo(0, text.top + distanceToText)
+        if (!scroll.shows(text) && !scroll.shows(scroll.boundsOf(binding.step.tip))) {
+            scroll.scrollTo(0, scrollToShow(text.top..text.bottom, scroll.scrollY, scroll.height))
+        }
+        keptScrollY = scroll.scrollY
     }
 
-    private fun showText() {
-        val scroll = binding.pageScroll
-        val text = scroll.boundsOf(binding.step.text)
-        scroll.scrollTo(0, scrollToShow(text.top..text.bottom, scroll.scrollY, scroll.height))
-    }
+    private fun View.shows(part: Rect): Boolean = part.top < scrollY + height && part.bottom > scrollY
 
     private fun scrollToTop() {
         binding.pageScroll.scrollTo(0, 0)
@@ -220,6 +241,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
 
     companion object {
         const val KEY_PAGE = "page"
+        private const val KEY_DISTANCE_TO_TEXT = "distanceToText"
     }
 }
 
