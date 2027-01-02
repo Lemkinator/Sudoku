@@ -188,18 +188,12 @@ class StepExample(
     override fun render(sceneIndex: Int): BoardRender = render(scenes[sceneIndex].stage)
 
     /** The marked cells, or the changed ones once the step is done. */
-    override fun cellsOf(sceneIndex: Int): List<Int> =
-        render(sceneIndex)
-            .marks
-            ?.markedCells
-            .orEmpty()
-            .sorted()
+    override fun cellsOf(sceneIndex: Int): List<Int> = marksAt(scenes[sceneIndex].stage).markedCells.sorted()
 
-    fun render(stage: SceneStage): BoardRender {
+    fun render(stage: SceneStage): BoardRender = BoardRender(if (stage == SceneStage.DONE) after else before, marks = marksAt(stage))
+
+    private fun marksAt(stage: SceneStage): BoardMarks {
         val marks = marksOf(step, stage.hintStage)
-        return BoardRender(
-            board = if (stage == SceneStage.DONE) after else before,
-            marks = if (stage.showsResult) marks else marks.copy(ruledOut = emptySet(), target = null),
-        )
+        return if (stage.showsResult) marks else marks.copy(ruledOut = emptySet(), target = null)
     }
 }

@@ -37,6 +37,7 @@ import de.lemke.sudoku.domain.model.CompletedRegions
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.ui.DailyReminderQuestion
 import de.lemke.sudoku.ui.DailyReminderViewModel
+import de.lemke.sudoku.ui.board.BoardMarks
 import de.lemke.sudoku.ui.board.CellAnimation
 import de.lemke.sudoku.ui.board.animationSteps
 import de.lemke.sudoku.ui.game.InputTap
@@ -117,9 +118,10 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         val end = lesson.end
         binding.board.render =
             boardRenderOf(lesson.board, lesson.input, highlightRegional = false, highlightNumber = true).copy(marks = lesson.marks)
-        if (!isRestored) moveMarks(lesson, previous)
+        val isReplied = previous?.replyCount != lesson.replyCount
+        if (!isRestored) moveMarks(lesson.marks, previous?.marks, isReplied)
         when {
-            end == null -> renderTask(lesson, isReplied = previous?.replyCount != lesson.replyCount)
+            end == null -> renderTask(lesson, isReplied)
             end == LessonEnd.SOLVED && isJustSolved(previous) && userSettings.animationsEnabled -> celebrate { showEnd(end) }
             else -> showEnd(end)
         }
@@ -128,13 +130,14 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
 
     /** The marks of a new task enter. An answer that leads back to its cell lets them breathe again. */
     private fun moveMarks(
-        lesson: LessonState,
-        previous: LessonState?,
+        marks: BoardMarks?,
+        before: BoardMarks?,
+        isReplied: Boolean,
     ) {
-        if (lesson.marks != previous?.marks) {
+        if (marks != before) {
             binding.board.enterMarks(before = null)
-        } else if (lesson.replyCount != previous?.replyCount) {
-            binding.board.enterMarks(before = lesson.marks)
+        } else if (isReplied) {
+            binding.board.enterMarks(before = marks)
         }
     }
 

@@ -41,9 +41,9 @@ private const val TARGET_REACH = 0.6f
 private const val TARGET_CORNER = 0.3f
 
 /** The pattern of a strategy as a tiny board without digits, to tell the rows of a list apart. */
-class StrategyBoardView @JvmOverloads constructor(
+class StrategyBoardView(
     context: Context,
-    attrs: AttributeSet? = null,
+    attrs: AttributeSet,
 ) : View(context, attrs) {
     private val colors = BoardColors(context)
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -80,9 +80,10 @@ class StrategyBoardView @JvmOverloads constructor(
         }
         strokePaint.color = colors.board
         strokePaint.strokeWidth = BOX_LINE_SHARE * side
-        for (line in BOX_SIZE until SIZE step BOX_SIZE) {
-            canvas.drawLine(line * cell, 0f, line * cell, side, strokePaint)
-            canvas.drawLine(0f, line * cell, side, line * cell, strokePaint)
+        repeat(SIZE / BOX_SIZE - 1) {
+            val line = (it + 1) * BOX_SIZE * cell
+            canvas.drawLine(line, 0f, line, side, strokePaint)
+            canvas.drawLine(0f, line, side, line, strokePaint)
         }
         val filled = marks.filled.map { it.cell }.toSet()
         fillPaint.color = colors.ring
