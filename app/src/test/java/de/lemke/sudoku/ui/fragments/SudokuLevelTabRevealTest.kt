@@ -19,6 +19,7 @@ package de.lemke.sudoku.ui.fragments
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -258,6 +259,57 @@ class SudokuLevelTabRevealTest {
     }
 
     @Test
+    fun `a new next level leaves the title closed when the list is at the top`() {
+        launchLevels { scenario ->
+            scenario.onActivity { it.assertTopLevelBelowClosedTitle(COMPLETED_LEVELS + 1) }
+        }
+    }
+
+    @Test
+    fun `a new next level revealed from further down leaves the title closed`() {
+        launchLevels { scenario ->
+            scenario.scrollLevelsToBottom()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            solveTopLevel { scenario.read { it } }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitMainLooperUntil { scenario.read { it.adapterHoldsViewModelLevels() && it.levelList().isSettled } }
+            scenario.onActivity { it.assertTopLevelBelowClosedTitle(COMPLETED_LEVELS + 2) }
+        }
+    }
+
+    @Test
+    fun `a new next level revealed while the title is scrolled away shows below the closed title`() {
+        launchLevels { scenario ->
+            scenario.onActivity { it.levelList().scrollTitleAway() }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            scenario.read { it.levelList().getChildAt(0).topInWindow() < it.sizeTabs.bottomInWindow() } shouldBe true
+            scenario.moveToState(Lifecycle.State.CREATED)
+            solveTopLevel { scenario.read { it } }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitMainLooperUntil { scenario.read { it.adapterHoldsViewModelLevels() && it.levelList().isSettled } }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            scenario.onActivity { it.assertTopLevelBelowClosedTitle(COMPLETED_LEVELS + 2) }
+        }
+    }
+
+    @Test
+    fun `a new next level leaves a title open that the player opened`() {
+        launchLevels { scenario ->
+            scenario.onActivity { it.findViewById<ToolbarLayout>(R.id.levelToolbarLayout).setExpanded(expanded = true, animate = false) }
+            idleMainLooper()
+            scenario.moveToState(Lifecycle.State.CREATED)
+            solveTopLevel { scenario.read { it } }
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            awaitMainLooperUntil { scenario.read { it.adapterHoldsViewModelLevels() && it.levelList().isSettled } }
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            scenario.onActivity { activity ->
+                activity.findViewById<ToolbarLayout>(R.id.levelToolbarLayout).isExpanded shouldBe true
+                activity.levelList().levelTextAt(0) shouldBe "Level ${COMPLETED_LEVELS + 2}"
+            }
+        }
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h480dp")
     fun `the levels start below the size tabs and end above the navigation bar`() {
         launchLevels { scenario ->
@@ -344,6 +396,23 @@ class SudokuLevelTabRevealTest {
         idleMainLooper()
         return read { it.levelList().firstVisiblePosition() }.also { it shouldNotBe 0 }
     }
+
+    private fun SudokuLevelActivity.assertTopLevelBelowClosedTitle(level: Int) {
+        val list = levelList()
+        findViewById<ToolbarLayout>(R.id.levelToolbarLayout).isExpanded shouldBe false
+        list.levelTextAt(0) shouldBe "Level $level"
+        checkNotNull(list.layoutManager).getDecoratedTop(list.getChildAt(0)) shouldBe list.paddingTop
+        list.getChildAt(0).topInWindow() shouldBeGreaterThanOrEqual sizeTabs.bottomInWindow()
+    }
+
+    private fun RecyclerView.scrollTitleAway() {
+        startNestedScroll(ViewCompat.SCROLL_AXIS_VERTICAL, ViewCompat.TYPE_TOUCH)
+        dispatchNestedPreScroll(0, height, IntArray(2), null, ViewCompat.TYPE_TOUCH)
+        stopNestedScroll(ViewCompat.TYPE_TOUCH)
+    }
+
+    private val SudokuLevelActivity.sizeTabs: View
+        get() = findViewById(R.id.fragmentLevelSubTabs)
 
     private fun SudokuLevelActivity.levelTab(size: SudokuSize): SudokuLevelTab =
         supportFragmentManager.fragments

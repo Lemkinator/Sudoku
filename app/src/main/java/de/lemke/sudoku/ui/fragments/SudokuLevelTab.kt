@@ -25,6 +25,7 @@ import androidx.core.widget.SeslScrollable
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle.State.RESUMED
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView.NO_POSITION
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
@@ -41,6 +42,7 @@ import de.lemke.sudoku.ui.utils.SudokuListAdapter
 import de.lemke.sudoku.ui.utils.SudokuListAdapter.Mode.LEVEL
 import de.lemke.sudoku.ui.utils.TopPaddingDecoration
 import dev.oneuiproject.oneui.app.AbsFloatingScrollFragment
+import dev.oneuiproject.oneui.delegates.FloatingScrollDelegate.ToolbarLayoutHost
 import dev.oneuiproject.oneui.ktx.dpToPx
 import dev.oneuiproject.oneui.recyclerview.ktx.enableCoreSeslFeatures
 import dev.oneuiproject.oneui.utils.ItemDecorRule.ALL
@@ -99,7 +101,25 @@ class SudokuLevelTab : AbsFloatingScrollFragment(R.layout.fragment_tab_level) {
         if (!isResumed || sudokuListAdapter.currentList != viewModel.state.value.sudokuLevel) return
         viewModel.onRevealHandled(sudokuId)
         val position = sudokuListAdapter.revealPositionOf(sudokuId)
-        if (position != NO_POSITION) binding.sudokuLevelsRecycler.smoothScrollToPosition(position)
+        if (position != NO_POSITION) {
+            showClosedTitle()
+            scrollSmoothlyTo(position)
+        }
+    }
+
+    /** A title that is scrolled away takes the top of the list with it, so the first level would stay behind the floating tabs. */
+    private fun showClosedTitle() {
+        val toolbarLayout = (requireActivity() as ToolbarLayoutHost).getLayout()
+        if (!toolbarLayout.isExpanded) toolbarLayout.isExpanded = false
+    }
+
+    /**
+     * `smoothScrollToPosition` of the library adds the height of the floating tabs to the top padding that already leaves room for them.
+     * It scrolls too far up then, which opens the title. A scroller of its own only knows the padding.
+     */
+    private fun scrollSmoothlyTo(position: Int) {
+        val scroller = LinearSmoothScroller(requireContext()).apply { targetPosition = position }
+        (binding.sudokuLevelsRecycler.layoutManager as LinearLayoutManager).startSmoothScroll(scroller)
     }
 
     private fun initRecycler() {
