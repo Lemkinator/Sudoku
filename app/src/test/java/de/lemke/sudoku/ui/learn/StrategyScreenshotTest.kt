@@ -26,12 +26,15 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.startColorOnPrimaryCheck
+import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.ui.showNavigationBar
+import javax.inject.Inject
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -44,8 +47,13 @@ class StrategyScreenshotTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
+    @Inject
+    lateinit var settings: UserSettings
+
     @Before
     fun setup() {
+        hiltRule.inject()
+        settings.animationsEnabled = false
         ApplicationProvider.getApplicationContext<HiltTestApplication>().startColorOnPrimaryCheck()
     }
 
@@ -58,14 +66,14 @@ class StrategyScreenshotTest {
     private fun capturePage(
         name: String,
         page: StrategyPage = StrategyPage.POINTING,
-        scene: Int = 2,
+        step: Int = 3,
     ) {
         val intent =
             Intent(ApplicationProvider.getApplicationContext(), StrategyActivity::class.java)
                 .putExtra(StrategyActivity.KEY_PAGE, page)
         ActivityScenario.launch<StrategyActivity>(intent).use { scenario ->
             scenario.onActivity { activity ->
-                repeat(scene) {
+                repeat(step) {
                     activity.binding.navigation.nextButton
                         .performClick()
                 }
@@ -105,10 +113,30 @@ class StrategyScreenshotTest {
     fun strategy_coloring() = capturePage("strategy_coloring", StrategyPage.SIMPLE_COLORING)
 
     @Test
-    fun strategy_links() = capturePage("strategy_links", StrategyPage.LINKS, scene = 3)
+    fun strategy_links() = capturePage("strategy_links", StrategyPage.LINKS, step = 4)
 
     @Test
     fun strategy_rectangle() = capturePage("strategy_rectangle", StrategyPage.UNIQUE_RECTANGLE_1)
+
+    @Test
+    fun strategy_first_step() = capturePage("strategy_first_step", StrategyPage.UNIQUE_RECTANGLE_1, step = 0)
+
+    @Test
+    @Config(qualifiers = "+de-night")
+    fun strategy_first_step_de_dark() = capturePage("strategy_first_step_de_dark", step = 0)
+
+    @Test
+    fun strategy_last_step() = capturePage("strategy_last_step", step = 4)
+
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-xlarge-land-mdpi")
+    fun strategy_last_step_tablet_landscape() = capturePage("strategy_last_step_tablet_landscape", step = 4)
+
+    @Test
+    fun strategy_first_step_large_font() {
+        RuntimeEnvironment.setFontScale(2f)
+        capturePage("strategy_first_step_large_font", step = 0)
+    }
 
     @Test
     @Config(qualifiers = "+de")

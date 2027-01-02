@@ -34,7 +34,7 @@ private fun geometry(
     size: SudokuSize,
     side: Float,
     cornerRadius: Float,
-) = BoardGeometry(size, BoardMetrics(side, cornerRadius, thinLine = 1f, boxLine = 2f, border = 2f, ring = 3f))
+) = BoardGeometry(size, BoardMetrics(side, cornerRadius, thinLine = 1f, boxLine = 2f, border = 2f, ring = 3f, areaLine = 2f))
 
 private fun outline(
     halfWidth: Float,
@@ -48,7 +48,8 @@ class BoardGeometryTest : ShouldSpec(
         val g16 = geometry(SudokuSize.SIXTEEN, 1152f, 78f)
         val g4 = geometry(SudokuSize.FOUR, 200f, 78f)
         val phone9 = BoardGeometry(SudokuSize.NINE, BoardMetrics.of(945f, 68.25f, density = 2.625f))
-        val large16 = BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics(1600f, 130f, thinLine = 0f, boxLine = 0f, border = 0f, ring = 0f))
+        val metrics16 = BoardMetrics(1600f, 130f, thinLine = 0f, boxLine = 0f, border = 0f, ring = 0f, areaLine = 2f)
+        val large16 = BoardGeometry(SudokuSize.SIXTEEN, metrics16)
         val square4 = geometry(SudokuSize.FOUR, 4f, 0f)
 
         should("9x9 edges of a 1000 px board") { (0..3).map(g1000::edge) shouldBe listOf(0f, 111f, 222f, 333f) }
@@ -170,18 +171,23 @@ class BoardGeometryTest : ShouldSpec(
 
         should("round line weights to whole pixels") {
             BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe
-                BoardMetrics(900f, 78f, thinLine = 3f, boxLine = 5f, border = 5f, ring = 8f)
+                BoardMetrics(900f, 78f, thinLine = 3f, boxLine = 5f, border = 5f, ring = 8f, areaLine = 5f)
         }
 
         should("keep every line at least one pixel") {
             BoardMetrics.of(300f, 26f, density = 0.3f) shouldBe
-                BoardMetrics(300f, 26f, thinLine = 1f, boxLine = 1f, border = 1f, ring = 1f)
+                BoardMetrics(300f, 26f, thinLine = 1f, boxLine = 1f, border = 1f, ring = 1f, areaLine = 1f)
         }
 
         should("cap the ring at 3 dp on large cells") {
             listOf(SudokuSize.FOUR, SudokuSize.NINE, SudokuSize.SIXTEEN).map {
                 BoardGeometry(it, BoardMetrics.of(900f, 78f, density = 1f)).ringWidth(0)
             } shouldBe listOf(3f, 3f, 3f)
+        }
+
+        should("cap the line around an area at 2 dp and thin it on small cells") {
+            BoardGeometry(SudokuSize.NINE, BoardMetrics.of(900f, 78f, density = 1f)).areaLineWidth shouldBe 2f
+            BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics.of(320f, 26f, density = 1f)).areaLineWidth shouldBe 1f
         }
 
         should("thin the ring to a share of a small cell") {

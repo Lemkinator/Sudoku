@@ -34,19 +34,13 @@ class CellAnimationTest : ShouldSpec(
             CellAnimation.BOARD_WAVE.stepMillis(SudokuSize.SIXTEEN) shouldBe 3L
         }
 
-        should("start every step of a pulse together") { CellAnimation.PULSE.stepMillis(SudokuSize.NINE) shouldBe 0L }
-
         should("last two legs after the last step starts") {
             CellAnimation.WAVE.totalMillis(steps = 5, size = SudokuSize.NINE) shouldBe 660L
         }
 
-        should("last two legs for a single step") { CellAnimation.PULSE.totalMillis(steps = 1, size = SudokuSize.NINE) shouldBe 1200L }
+        should("last two legs for a single step") { CellAnimation.WAVE.totalMillis(steps = 1, size = SudokuSize.NINE) shouldBe 500L }
 
-        should("last two legs for no step") { CellAnimation.PULSE.totalMillis(steps = 0, size = SudokuSize.NINE) shouldBe 1200L }
-
-        should("scale the whole cell only in a pulse") {
-            CellAnimation.entries.map { it.scalesCell } shouldBe listOf(false, false, true)
-        }
+        should("last two legs for no step") { CellAnimation.WAVE.totalMillis(steps = 0, size = SudokuSize.NINE) shouldBe 500L }
 
         should("rest before the start, peak after one leg and rest after two") {
             listOf(-5f, 0f, 125f, 250f, 375f, 500f, 600f).map(CellAnimation.WAVE::peakAt) shouldBe

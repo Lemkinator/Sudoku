@@ -165,12 +165,9 @@ class HowToPlayActivityTest {
     }
 
     @Test
-    fun `a new task pulses its cell and the last number starts a wave`() =
+    fun `a new task starts no wave and the last number does`() =
         launch { activity ->
             activity.solveToNotes()
-            activity.binding.board.isAnimating
-                .shouldBeTrue()
-            idleMainLooper()
             activity.binding.board.isAnimating
                 .shouldBeFalse()
 
@@ -259,7 +256,7 @@ class HowToPlayActivityTest {
     @Test
     fun `the board marks the cells of the task and the number buttons show the selection`() =
         launch { activity ->
-            checkNotNull(activity.binding.board.render).highlighted shouldBe setOf(0, 1, 2, 3)
+            checkNotNull(activity.binding.board.render).marks?.area shouldBe setOf(0, 1, 2, 3)
 
             activity.tapDigit(1)
 

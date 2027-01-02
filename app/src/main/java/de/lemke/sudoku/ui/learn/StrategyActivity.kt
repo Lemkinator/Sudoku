@@ -18,30 +18,47 @@ package de.lemke.sudoku.ui.learn
 
 import android.graphics.Rect
 import android.os.Bundle
+import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.LinearLayout
 import androidx.activity.viewModels
+import androidx.annotation.StringRes
+import androidx.core.text.buildSpannedString
+import androidx.core.text.inSpans
 import androidx.core.view.ViewCompat
 import androidx.core.view.ancestors
-import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.widget.SeslScrollable
 import dagger.hilt.android.AndroidEntryPoint
 import de.lemke.commonutils.ui.utils.collectState
 import de.lemke.sudoku.R
+import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.databinding.ActivityStrategyBinding
-import de.lemke.sudoku.databinding.StrategySceneSpaceBinding
+import de.lemke.sudoku.databinding.StrategyNavigationBinding
 import de.lemke.sudoku.ui.board.BoardDescriber
+import de.lemke.sudoku.ui.board.BoardMarks
 import de.lemke.sudoku.ui.game.endAboveNavigationBar
 import dev.oneuiproject.oneui.app.AbsFloatingScrollActivity
 import dev.oneuiproject.oneui.layout.ToolbarLayout
+import javax.inject.Inject
+import dev.oneuiproject.oneui.design.R as designR
 
-/** Explains one strategy on a board that moves on scene by scene. */
+private const val STACKED_BUTTONS_FONT_SCALE = 1.5f
+private const val NEIGHBOR_LABEL_SIZE = 0.75f
+
+/** Explains one strategy on a board, step by step, and leads on to its neighbors. */
 @AndroidEntryPoint
 class StrategyActivity : AbsFloatingScrollActivity() {
     internal lateinit var binding: ActivityStrategyBinding
     private val viewModel: StrategyViewModel by viewModels()
-    private var renderedPage: StrategyPage? = null
+    private var rendered: StrategyState? = null
+
+    @Inject
+    lateinit var userSettings: UserSettings
 
     override fun getLayout(): ToolbarLayout = binding.toolbarLayout
 
@@ -58,58 +75,132 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityStrategyBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        listOf(binding.lookForTitle, binding.oneSolution.oneSolutionTitle, binding.explanation.tipTitle)
-            .forEach { ViewCompat.setAccessibilityHeading(it, true) }
+        listOf(binding.step.oneSolution, binding.step.tip).forEach {
+            ViewCompat.setAccessibilityHeading(it.findViewById(designR.id.tv_tip_title), true)
+        }
+        binding.board.marksMove = userSettings.animationsEnabled
         binding.navigation.backButton.setOnClickListener { viewModel.onBack() }
-        binding.navigation.nextButton.setOnClickListener { viewModel.onNext() }
-        collectState(viewModel.state) { render(it) }
+        binding.navigation.nextButton.setOnClickListener { if (!viewModel.onNext()) finishAfterTransition() }
+        collectState(viewModel.state) { render(it, isRestored = rendered == null && savedInstanceState != null) }
     }
 
-    private fun render(state: StrategyState) {
-        val previousPage = renderedPage
-        val isNewPage = state.page != previousPage
+    private fun render(
+        state: StrategyState,
+        isRestored: Boolean,
+    ) {
+        val previous = rendered
+        rendered = state
+        val isNewPage = state.page != previous?.page
         if (isNewPage) renderPage(state.page)
-        renderBoard(state.page.example, state.sceneIndex)
-        val text = getString(state.scene.text)
-        // Setting the text makes TalkBack read it, the same text included.
-        val sceneText = binding.explanation.sceneText
-        if (sceneText.text.toString() != text) {
-            sceneText.text = text
-            if (!isNewPage) binding.pageScroll.post { showScene() }
-        }
+        val goesBack = !isNewPage && state.stepIndex < previous.stepIndex
+        renderBoard(state, marksBefore = if (isNewPage) null else binding.board.render?.marks, stands = isRestored || goesBack)
+        val isNewText = renderStep(state)
         when {
-            previousPage == null -> if (state.sceneIndex > 0) binding.pageScroll.doOnLayout { keepSceneShown() }
+            previous == null -> if (isRestored) keepStepShown()
             isNewPage -> scrollToTop()
+            isNewText -> binding.pageScroll.post { showStep() }
         }
-        with(binding.navigation) {
-            progress.text = getString(R.string.lesson_progress, state.sceneNumber, state.sceneCount)
-            backButton.isEnabled = state.sceneNumber > 1
-            nextButton.isEnabled = state.sceneNumber < state.sceneCount
-        }
+        renderNavigation(state)
     }
 
     private fun renderBoard(
-        example: Example,
-        sceneIndex: Int,
+        state: StrategyState,
+        marksBefore: BoardMarks?,
+        stands: Boolean,
     ) {
-        val render = example.render(sceneIndex)
+        val example = state.page.example
+        val render = example.render(state.sceneIndex)
+        if (render == binding.board.render) return
         binding.board.render = render
-        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(sceneIndex))
+        binding.board.contentDescription = BoardDescriber(resources).describe(render, example.cellsOf(state.sceneIndex))
+        if (!stands) binding.board.enterMarks(marksBefore)
     }
 
-    /** Scrolls to the text of the scene, together with the board where both fit. */
-    private fun showScene() {
+    /** Returns whether the text is new. Setting it makes TalkBack read it, the same text included. */
+    private fun renderStep(state: StrategyState): Boolean =
+        with(binding.step) {
+            progress.max = state.stepCount
+            progress.progress = state.stepNumber
+            label.text =
+                if (state.isFirst) {
+                    getString(R.string.strategy_look_for)
+                } else {
+                    getString(R.string.strategy_step, state.stepNumber, state.stepCount)
+                }
+            oneSolution.isVisible = state.isFirst && state.page.needsOneSolution
+            tip.isVisible = state.isLast
+            val newText = getString(state.text)
+            (newText != text.text.toString()).also { if (it) text.text = newText }
+        }
+
+    private fun renderNavigation(state: StrategyState) =
+        with(binding.navigation) {
+            val previousPage = state.page.previous
+            backButton.isVisible = !state.isFirst || previousPage != null
+            backButton.text =
+                if (state.isFirst && previousPage != null) {
+                    neighborText(R.string.strategy_previous_page, previousPage)
+                } else {
+                    getString(R.string.strategy_back)
+                }
+            val nextPage = state.page.next
+            nextButton.text =
+                when {
+                    !state.isLast -> getString(R.string.strategy_next)
+                    nextPage == null -> getString(R.string.strategy_done)
+                    else -> neighborText(R.string.strategy_next_page, nextPage)
+                }
+            stackButtons(state.isFirst && resources.configuration.fontScale >= STACKED_BUTTONS_FONT_SCALE)
+        }
+
+    private fun neighborText(
+        @StringRes label: Int,
+        page: StrategyPage,
+    ): CharSequence =
+        buildSpannedString {
+            inSpans(RelativeSizeSpan(NEIGHBOR_LABEL_SIZE)) { append(getString(label)) }
+            append("\n")
+            append(getString(page.texts.title))
+        }
+
+    /** With a large font the name of a strategy needs the whole width. The way on comes first then. */
+    private fun StrategyNavigationBinding.stackButtons(stacked: Boolean) {
+        val orientation = if (stacked) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
+        if (root.orientation == orientation) return
+        root.orientation = orientation
+        root.removeView(backButton)
+        root.addView(backButton, if (stacked) 1 else 0)
+        listOf(backButton, nextButton).forEach { button ->
+            button.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = if (stacked) MATCH_PARENT else 0
+                height = if (stacked) WRAP_CONTENT else MATCH_PARENT
+                weight = if (stacked) 0f else 1f
+            }
+        }
+    }
+
+    /** Scrolls to the text of the step, together with the board where both fit. */
+    private fun showStep() {
         val scroll = binding.pageScroll
-        val text = scroll.boundsOf(binding.explanation.sceneText)
+        val text = scroll.boundsOf(binding.step.text)
         val both = Rect(text).apply { if (scroll in binding.board.ancestors) union(scroll.boundsOf(binding.board)) }
         val shown = if (both.height() <= scroll.height) both else text
         scroll.smoothScrollTo(0, scrollToShow(shown.top..shown.bottom, scroll.scrollY, scroll.height))
     }
 
-    /** The scroll view restores its position in pixels, which fits no other layout of the page. */
-    private fun keepSceneShown() {
+    /**
+     * The scroll view restores its position in pixels, which fits no other layout of the page. Its first layout also cuts the position,
+     * because the page gets its final height only with the insets.
+     */
+    private fun keepStepShown() {
+        binding.pageScroll.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) showText()
+        }
+    }
+
+    private fun showText() {
         val scroll = binding.pageScroll
-        val text = scroll.boundsOf(binding.explanation.sceneText)
+        val text = scroll.boundsOf(binding.step.text)
         scroll.scrollTo(0, scrollToShow(text.top..text.bottom, scroll.scrollY, scroll.height))
     }
 
@@ -120,30 +211,11 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     }
 
     private fun renderPage(page: StrategyPage) {
-        renderedPage = page
         val title = getString(page.texts.title)
         binding.toolbarLayout.setTitle(title)
         binding.toolbarLayout.setSubtitle(page.englishTitle(this))
         ViewCompat.setAccessibilityPaneTitle(binding.content, title)
-        binding.lookForText.setText(page.texts.lookFor)
-        binding.oneSolution.root.isVisible = page.needsOneSolution
-        binding.explanation.tipText.setText(page.texts.tip)
-        reserveSpace(page.example.scenes)
-        renderLink(page.next)
-    }
-
-    /** Gives the card the height of its longest scene, so that the cards below stay in place. */
-    private fun reserveSpace(scenes: List<Scene>) {
-        val space = binding.explanation.sceneSpace
-        space.removeAllViews()
-        scenes.forEach { StrategySceneSpaceBinding.inflate(layoutInflater, space, true).root.setText(it.text) }
-    }
-
-    private fun renderLink(next: StrategyPage?) {
-        binding.explanation.nextPageCard.isVisible = next != null
-        if (next == null) return
-        binding.explanation.nextPage.title = getString(next.texts.title)
-        binding.explanation.nextPage.setOnClickListener { viewModel.onPageOpened(next) }
+        binding.step.tip.setSummary(page.texts.tip)
     }
 
     companion object {

@@ -29,6 +29,8 @@ private const val BOX_LINE_DP = 2f
 private const val BORDER_DP = 2f
 private const val RING_DP = 3f
 private const val RING_SHARE = 0.07f
+private const val AREA_LINE_DP = 2f
+private const val AREA_LINE_SHARE = 0.05f
 private const val CLEARANCE_SHARE = 0.02f
 
 data class BoardMetrics(
@@ -38,6 +40,7 @@ data class BoardMetrics(
     val boxLine: Float,
     val border: Float,
     val ring: Float,
+    val areaLine: Float,
 ) {
     fun lineWidth(isBoxLine: Boolean): Float = if (isBoxLine) boxLine else thinLine
 
@@ -53,6 +56,7 @@ data class BoardMetrics(
             boxLine = wholePixels(BOX_LINE_DP * density),
             border = wholePixels(BORDER_DP * density),
             ring = wholePixels(RING_DP * density),
+            areaLine = wholePixels(AREA_LINE_DP * density),
         )
 
         private fun wholePixels(value: Float): Float = value.roundToInt().coerceAtLeast(1).toFloat()
@@ -74,6 +78,9 @@ class BoardGeometry(
                 val box = cellBox(index)
                 listOf(box.left, box.right).any { x -> listOf(box.top, box.bottom).any { y -> overhang(index, x, y) > 0f } }
             }.toSet()
+
+    /** The width of the line around the area of an explanation. */
+    val areaLineWidth: Float = minOf(AREA_LINE_SHARE * metrics.side / size.value, metrics.areaLine)
 
     fun edge(i: Int): Float = (i * metrics.side / size.value).roundToInt().toFloat()
 

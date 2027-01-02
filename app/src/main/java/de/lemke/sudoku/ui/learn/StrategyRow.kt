@@ -16,15 +16,18 @@
 
 package de.lemke.sudoku.ui.learn
 
+import de.lemke.sudoku.ui.board.BoardMarks
+
 /** A row of a list of strategies. */
 sealed interface StrategyRow {
     data class Group(val title: String) : StrategyRow
 
-    /** A name that opens something, or a mere name without [onClick]. */
+    /** A name that opens something, or a mere name without [onClick]. [marks] are the pattern that stands for it. */
     data class Name(
         val name: String,
         val english: String? = null,
         val summary: String? = null,
+        val marks: BoardMarks? = null,
         val onClick: (() -> Unit)? = null,
     ) : StrategyRow
 }

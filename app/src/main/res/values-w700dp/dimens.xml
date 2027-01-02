@@ -14,18 +14,8 @@
     See the License for the specific language governing permissions and
     limitations under the License.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical">
+<resources>
 
-    <TextView
-        android:id="@+id/one_solution_title"
-        style="@style/Learn.Title"
-        android:text="@string/strategy_one_solution" />
+    <dimen name="strategy_column_width">400dp</dimen>
 
-    <TextView
-        style="@style/Learn.Text"
-        android:text="@string/strategy_one_solution_why" />
-
-</LinearLayout>
+</resources>

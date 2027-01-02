@@ -69,6 +69,7 @@ import de.lemke.sudoku.domain.model.MoveResult
 import de.lemke.sudoku.domain.model.PlayGamesSync
 import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.dateFormatShort
+import de.lemke.sudoku.ui.board.BoardRender
 import de.lemke.sudoku.ui.board.CellAnimation
 import de.lemke.sudoku.ui.board.animationSteps
 import de.lemke.sudoku.ui.game.BoardInput
@@ -510,8 +511,10 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         val input = viewModel.input.value
         val board = playing.sudoku.board
         val hint = viewModel.hint.value.takeUnless { playing.ended }
-        binding.board.render =
-            hint.renderOn(board) ?: boardRenderOf(board, input, userSettings.highlightRegional, userSettings.highlightNumber)
+        renderBoard(
+            hint.renderOn(board) ?: boardRenderOf(board, input, userSettings.highlightRegional, userSettings.highlightNumber),
+            goesBack = renderedHint is HintPanel.Why && hint is HintPanel.Look,
+        )
         renderControls(input, board.completedDigits)
         binding.hintButton.isVisible = playing.sudoku.info.isHintAvailable
         refreshFillNotesButton(playing.sudoku.info, board)
@@ -519,6 +522,17 @@ class SudokuActivity : AbsFloatingScrollActivity() {
         renderHintSearch(viewModel.hintSearching.value)
         if (hint != renderedHint) renderHint(hint, playing)
         if (board != boardWithHintResult && !renderedHintSearch) clearHintResult()
+    }
+
+    /** The marks of a hint enter when the player goes on, not when he goes back or a new screen shows the game. */
+    private fun renderBoard(
+        render: BoardRender,
+        goesBack: Boolean,
+    ) {
+        val previous = binding.board.render
+        binding.board.marksMove = userSettings.animationsEnabled
+        binding.board.render = render
+        if (previous != null && previous.marks != render.marks && !goesBack) binding.board.enterMarks(before = previous.marks)
     }
 
     /** The label stays, because TalkBack reads each change of a live region. */

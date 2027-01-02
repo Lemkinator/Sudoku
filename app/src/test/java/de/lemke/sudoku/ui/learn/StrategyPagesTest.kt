@@ -505,7 +505,7 @@ class StrategyPagesTest : ShouldSpec(
             reason.ruledOut.shouldBeEmpty()
             page.marks(SceneStage.RESULT) shouldBe reason.copy(ruledOut = notes(8, "r4c9", "r6c9"))
             val done = page.stepExample.render(SceneStage.DONE)
-            done.marks.shouldBeNull()
+            done.marks shouldBe BoardMarks(changed = setOf(35, 53))
             done.board[35].notes shouldBe NoteMask.of(3)
             done.board[53].notes shouldBe NoteMask.of(2, 3, 6)
         }
@@ -521,7 +521,7 @@ class StrategyPagesTest : ShouldSpec(
                 .value
                 .shouldBeNull()
             val done = page.stepExample.render(SceneStage.DONE)
-            done.marks.shouldBeNull()
+            done.marks shouldBe BoardMarks(changed = setOf(11))
             done.board[11].value shouldBe 8
             done.board.cells
                 .filter { !it.notes.isEmpty() }

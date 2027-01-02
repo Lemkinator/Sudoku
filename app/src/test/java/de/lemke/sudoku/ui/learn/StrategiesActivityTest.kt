@@ -26,13 +26,19 @@ import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
 import de.lemke.commonutils.shouldBePopOverTo
+import de.lemke.sudoku.TestDispatchers
+import de.lemke.sudoku.ui.board.BoardMarks
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.mockk.every
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import javax.inject.Inject
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,9 +53,18 @@ class StrategiesActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
 
+    @Inject
+    lateinit var testDispatchers: TestDispatchers
+
+    @Before
+    fun setup() {
+        hiltRule.inject()
+    }
+
     @After
-    fun unmockDeviceInfo() {
+    fun tearDown() {
         unmockkStatic(DeviceInfo::class)
+        testDispatchers.reset()
     }
 
     private fun launch(block: (StrategiesActivity) -> Unit) {
@@ -109,7 +124,7 @@ class StrategiesActivityTest {
                     "XY-Chain",
                     "# Only one solution",
                     "Unique Rectangle",
-                    "Unique Rectangle, Types 2–6",
+                    "Unique Rectangle, Types 2–\u20606",
                     "Hidden Rectangle",
                     "BUG+1",
                     "# Rare finds",
@@ -122,6 +137,41 @@ class StrategiesActivityTest {
             activity.holders.filter { ViewCompat.isAccessibilityHeading(it.itemView) }.map { it.label() } shouldBe
                 listOf("# Start here", "# With notes", "# Tricky patterns", "# Links and chains", "# Only one solution", "# Rare finds")
         }
+
+    @Test
+    fun `each strategy has its pattern and the row with more names has none`() =
+        launch { activity ->
+            val rows = activity.holders.filterIsInstance<StrategyListAdapter.NameHolder>().map { it.binding }
+
+            rows.map { it.board.isVisible } shouldBe List(StrategyPage.entries.size) { true } + false
+            activity
+                .rowOf("Hidden Single")
+                .binding.board.marks.target shouldBe 11
+            activity
+                .rowOf("Strong and Weak Links")
+                .binding.board.marks.filled
+                .map { it.cell } shouldBe listOf(18, 73)
+            activity
+                .rowOf("Pointing")
+                .binding.board.importantForAccessibility shouldBe View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+    @Test
+    fun `the list shows before the engine has found the patterns`() {
+        val engine = StandardTestDispatcher()
+        testDispatchers.default.redirectTo(engine)
+        launch { activity ->
+            val board = activity.rowOf("Hidden Single").binding.board
+            board.isVisible.shouldBeTrue()
+            board.marks shouldBe BoardMarks()
+
+            engine.scheduler.advanceUntilIdle()
+            idleMainLooper()
+
+            board.marks.target shouldBe 11
+            activity.rowOf("Hidden Single").binding.board shouldBeSameInstanceAs board
+        }
+    }
 
     @Test
     fun `English shows no second name`() =

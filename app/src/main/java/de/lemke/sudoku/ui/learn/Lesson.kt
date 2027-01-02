@@ -28,6 +28,7 @@ import de.lemke.sudoku.domain.model.Sudoku
 import de.lemke.sudoku.domain.model.SudokuId
 import de.lemke.sudoku.domain.model.SudokuSize
 import de.lemke.sudoku.domain.model.apply
+import de.lemke.sudoku.ui.board.BoardMarks
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.reduceInput
@@ -139,14 +140,12 @@ data class LessonState(
                 lessonSudoku.board.cells.mapIndexed { index, cell -> cell.copy(value = digits[index], notes = NoteMask(notes[index])) },
             )
 
-    /** The cells the text of the task talks about. */
-    val marked: Set<Int>
-        get() =
-            when {
-                task.regions.isNotEmpty() -> task.regions.flatMap { region -> task.cells.flatMap { region.cells(board, it) } }.toSet()
-                task == LessonTask.FREE -> emptySet()
-                else -> task.cells
-            }
+    /** What the text of the task talks about, null if the player can choose between several cells. */
+    val marks: BoardMarks?
+        get() {
+            val cell = task.cells.singleOrNull() ?: return null
+            return BoardMarks(area = task.regions.flatMap { it.cells(board, cell) }.toSet(), target = cell)
+        }
 
     fun tap(tap: InputTap): LessonState =
         when {

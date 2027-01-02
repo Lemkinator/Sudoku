@@ -27,7 +27,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Picture
 import android.graphics.RectF
-import android.graphics.Typeface
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
@@ -41,59 +41,59 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.core.graphics.record
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withSave
-import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
-import de.lemke.sudoku.domain.model.CellOrigin
-import de.lemke.sudoku.domain.model.toSudokuDigitChar
 import kotlin.math.min
 
 private const val HALF = 0.5f
 private const val NO_CELL = -1
-private const val MAX_ALPHA = 255
 
-private val CellOrigin.typeface: Typeface get() = if (this == CellOrigin.HINT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+/** A slow breath needs no more pictures. Espresso waits for a task that is due sooner than 15 ms. */
+private const val BREATH_PICTURE_MILLIS = 25L
 
 class SudokuBoardView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : View(context, attrs) {
+    /** The board without its marks: what lies below the halos and what lies above them. */
+    private class RestingCells(
+        val tones: Picture,
+        val digits: Picture,
+    )
+
     private class RunningAnimation(
         val style: CellAnimation,
         val stepOfCell: IntArray,
         val animator: ValueAnimator,
     )
 
-    private class NoteLayout(
-        val chars: CharArray,
-        val digits: IntArray,
-        val marks: List<NoteMark>,
-        val grid: NoteGrid,
-    )
-
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val linePaint = Paint().apply { style = Paint.Style.STROKE }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val notePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val fontMetrics = Paint.FontMetrics()
     private val boardPath = Path()
     private val innerBoardPath = Path()
-    private val ringPath = Path()
+    private var selectionRing = Path()
     private val borderRect = RectF()
     private val cellRect = RectF()
-    private val valueChar = CharArray(1)
     private val animations = mutableListOf<RunningAnimation>()
     private val animationInterpolator = AccelerateDecelerateInterpolator()
     private var cellPeaks = FloatArray(0)
-    private var valueSizes = FloatArray(0)
-    private var valueBoxes: List<Box> = emptyList()
-    private var noteLayouts: Array<NoteLayout?> = emptyArray()
-    private var restingCells: Picture? = null
+    private var placed: PlacedBoard? = null
+    private var markPainter: MarkPainter? = null
+    private var restingCells: RestingCells? = null
+    private var markMotion: MarkMotion? = null
+    private var isShowing = false
+    private var pictureUptime = 0L
+    private val nextPicture =
+        Runnable {
+            val now = SystemClock.uptimeMillis()
+            markMotion?.advance(now - pictureUptime)
+            moveMarks(now)
+        }
 
     private val colors = BoardColors(context)
-    private val markPainter = MarkPainter(colors)
+    private val digitPainter = DigitPainter()
     private val glyphOutlines = GlyphOutlines()
 
     private val toneColors: Map<CellTone, Int> =
@@ -112,6 +112,7 @@ class SudokuBoardView @JvmOverloads constructor(
                 override fun onDown(e: MotionEvent): Boolean = true
 
                 override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    toggleMarkMotion()
                     val onClick = onCellClick ?: return true
                     cellAt(e.x, e.y)?.let { index ->
                         performClick()
@@ -173,7 +174,13 @@ class SudokuBoardView @JvmOverloads constructor(
 
     private val accessibilityManager = context.getSystemService(AccessibilityManager::class.java)
 
-    private val touchExplorationListener = TouchExplorationStateChangeListener { enabled -> if (enabled) resetZoom() }
+    private val touchExplorationListener =
+        TouchExplorationStateChangeListener { enabled ->
+            if (enabled) {
+                resetZoom()
+                moveMarks()
+            }
+        }
 
     var onCellClick: ((Int) -> Unit)? = null
         set(value) {
@@ -198,12 +205,21 @@ class SudokuBoardView @JvmOverloads constructor(
             if (value == previous) return
             field = value
             if (previous == null || value == null || previous.board.size != value.board.size) rebuildGeometry()
-            val marksChanged = previous?.marks != value?.marks
-            if (marksChanged || previous?.board != value?.board) rebuildCellLayouts()
-            if (previous?.ringed != value?.ringed) rebuildRing()
+            if (previous?.marks != value?.marks) markMotion = value?.marks?.let(MarkMotion::standing)
+            val digitsChanged = previous?.board != value?.board || previous?.highlightedDigit != value?.highlightedDigit
+            if (digitsChanged || previous?.marks != value?.marks) placeCells()
             restingCells = null
-            invalidate()
+            rebuildSelectionRing()
+            moveMarks()
             accessibilityHelper.onRenderChanged(previous, value)
+        }
+
+    /** Whether marks can enter and breathe. They stand still anyway while system animations are off or touch exploration is on. */
+    var marksMove: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            moveMarks()
         }
 
     internal var zoom = BoardZoom()
@@ -256,8 +272,9 @@ class SudokuBoardView @JvmOverloads constructor(
     ) {
         super.onSizeChanged(w, h, oldw, oldh)
         rebuildGeometry()
-        rebuildCellLayouts()
+        placeCells()
         restingCells = null
+        rebuildSelectionRing()
         invalidateOutline()
     }
 
@@ -267,6 +284,12 @@ class SudokuBoardView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         accessibilityManager.addTouchExplorationStateChangeListener(touchExplorationListener)
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        isShowing = isVisible
+        moveMarks()
     }
 
     override fun onDetachedFromWindow() {
@@ -293,7 +316,7 @@ class SudokuBoardView @JvmOverloads constructor(
             drawPath(boardPath, fillPaint)
             withTranslation(zoom.offsetX, zoom.offsetY) {
                 scale(zoom.scale, zoom.scale)
-                if (isAnimating) drawCells(this, geometry, render) else drawPicture(restingCells ?: recordCells(geometry, render))
+                drawCells(this, geometry, render)
             }
         }
         borderPaint.color = colors.line
@@ -304,6 +327,16 @@ class SudokuBoardView @JvmOverloads constructor(
 
     fun resetZoom() {
         zoom = BoardZoom()
+    }
+
+    /**
+     * Lets the marks of the board enter one after the other, as far as the marks [before] did not show them, and then lets the newest ones
+     * breathe. A tap on the board pauses them.
+     */
+    fun enterMarks(before: BoardMarks?) {
+        val marks = render?.marks ?: return
+        markMotion = MarkMotion.entering(marks, before)
+        moveMarks()
     }
 
     fun animateCells(
@@ -339,6 +372,25 @@ class SudokuBoardView @JvmOverloads constructor(
             },
         )
         animator.start()
+    }
+
+    private fun marksCanMove(): Boolean =
+        marksMove && ValueAnimator.areAnimatorsEnabled() && !accessibilityManager.isTouchExplorationEnabled
+
+    private fun toggleMarkMotion() {
+        if (!marksCanMove()) return
+        markMotion?.togglePause()
+        moveMarks()
+    }
+
+    private fun moveMarks(now: Long = SystemClock.uptimeMillis()) {
+        removeCallbacks(nextPicture)
+        invalidate()
+        pictureUptime = now
+        val motion = markMotion ?: return
+        if (!marksCanMove()) motion.settle()
+        if (!isShowing || motion.isPaused) return
+        if (motion.isEntering) postOnAnimation(nextPicture) else postOnAnimationDelayed(nextPicture, BREATH_PICTURE_MILLIS)
     }
 
     private fun changeZoom(change: BoardZoom.(side: Float) -> BoardZoom) {
@@ -382,97 +434,74 @@ class SudokuBoardView @JvmOverloads constructor(
         val half = metrics.border * HALF
         borderRect.set(half, half, side - half, side - half)
         if (cellPeaks.size != board.size.cellCount) cellPeaks = FloatArray(board.size.cellCount)
-        rebuildRing()
     }
 
-    private fun rebuildRing() {
-        ringPath.rewind()
-        val ringed = render?.ringed ?: return
-        val box = (geometry ?: return).cellBox(ringed)
-        ringPath.addRect(box.left, box.top, box.right, box.bottom, Path.Direction.CW)
-        ringPath.op(innerBoardPath, Path.Op.INTERSECT)
+    private fun rebuildSelectionRing() {
+        val selected = render?.takeIf { it.marks == null }?.selected
+        selectionRing = geometry?.outlineOf(setOfNotNull(selected), innerBoardPath) ?: Path()
     }
 
-    private fun rebuildCellLayouts() {
+    private fun placeCells() {
         val render = render
         val geometry = geometry
         if (render == null || geometry == null) {
-            noteLayouts = emptyArray()
-            valueSizes = FloatArray(0)
-            valueBoxes = emptyList()
+            placed = null
+            markPainter = null
             return
         }
-        val board = render.board
-        valueSizes = FloatArray(board.size.cellCount) { valueTextSize(geometry.cellBox(it).width) }
-        valueBoxes =
-            board.cells.mapIndexed { index, cell ->
-                val value = cell.value
-                if (value == null) {
-                    geometry.cellBox(index)
-                } else {
-                    val outline = glyphOutlines.of(value.toSudokuDigitChar(), cell.origin.typeface)
-                    geometry.valueBox(index, outline.map { it.scaledBy(valueSizes[index]) })
-                }
-            }
-        noteLayouts =
-            Array(board.size.cellCount) { index ->
-                if (render.notesOf(index).digits.isEmpty() || board[index].value != null) {
-                    null
-                } else {
-                    noteLayoutOf(geometry, render, index)
-                }
-            }
-    }
-
-    private fun noteLayoutOf(
-        geometry: BoardGeometry,
-        render: BoardRender,
-        index: Int,
-    ): NoteLayout {
-        val digits = render.notesOf(index).digits
-        val chars = CharArray(digits.size) { digits[it].toSudokuDigitChar() }
-        val marks = digits.map { render.markOf(index, it) }
-        val content = geometry.contentBox(index)
-        val isBig = render.hasBigNotes(index)
-        return NoteLayout(
-            chars = chars,
-            digits = digits.toIntArray(),
-            marks = marks,
-            grid =
-                geometry.noteGrid(
-                    index = index,
-                    // Any note turns bold while its digit is selected.
-                    notes = marks.mapIndexed { at, mark -> NoteInk(glyphOutlines.of(chars[at], Typeface.DEFAULT_BOLD), mark.ink()) },
-                    side = if (isBig) bigNoteGridSide(digits.size) else noteGridSide(digits.size),
-                    textSize = if (isBig) bigNoteTextSize(content, digits.size) else noteTextSize(content, digits.size, valueSizes[index]),
-                ),
-        )
+        val placed = PlacedBoard(geometry, render, colors, glyphOutlines)
+        this.placed = placed
+        markPainter = render.marks?.let { MarkPainter(colors, digitPainter, geometry, render, it, placed, innerBoardPath) }
     }
 
     private fun recordCells(
         geometry: BoardGeometry,
         render: BoardRender,
-    ): Picture =
-        Picture().also { picture ->
-            val side = geometry.metrics.side.toInt()
-            picture.record(side, side) { drawCells(this, geometry, render) }
-            restingCells = picture
-        }
+    ): RestingCells {
+        val side = geometry.metrics.side.toInt()
+        return RestingCells(
+            tones = Picture().apply { record(side, side) { drawTones(this, geometry, render) } },
+            digits = Picture().apply { record(side, side) { drawDigits(this, geometry, render) } },
+        ).also { restingCells = it }
+    }
 
     private fun drawCells(
         canvas: Canvas,
         geometry: BoardGeometry,
         render: BoardRender,
     ) {
-        val cellCount = render.board.size.cellCount
-        for (index in 0 until cellCount) drawTone(canvas, geometry, render.toneOf(index), index)
+        val resting = if (isAnimating) null else restingCells ?: recordCells(geometry, render)
+        if (resting == null) drawTones(canvas, geometry, render) else canvas.drawPicture(resting.tones)
+        withMarks { painter, motion -> painter.drawBelowDigits(canvas, motion) }
+        if (resting == null) drawDigits(canvas, geometry, render) else canvas.drawPicture(resting.digits)
+        withMarks { painter, motion -> painter.drawAboveDigits(canvas, motion) }
+    }
+
+    private inline fun withMarks(draw: (MarkPainter, MarkMotion) -> Unit) {
+        draw(markPainter ?: return, markMotion ?: return)
+    }
+
+    private fun drawTones(
+        canvas: Canvas,
+        geometry: BoardGeometry,
+        render: BoardRender,
+    ) {
+        for (index in render.board.cells.indices) drawTone(canvas, geometry, render.toneOf(index), index)
+    }
+
+    /** The lines and digits, without those that a mark covers. */
+    private fun drawDigits(
+        canvas: Canvas,
+        geometry: BoardGeometry,
+        render: BoardRender,
+    ) {
+        val placed = placed ?: return
         drawLines(canvas, geometry)
-        for (index in 0 until cellCount) {
-            drawValue(canvas, render, index)
-            drawNotes(canvas, render, index)
+        placed.values.forEachIndexed { index, digit ->
+            if (digit != null && render.marks?.blockers?.contains(index) != true) drawValue(canvas, digit, index)
         }
-        render.ringed?.let { drawRing(canvas, geometry, render, it) }
-        for (index in 0 until cellCount) drawPulsedCell(canvas, geometry, render, index)
+        placed.notes.forEach { if (!it.isMarked) digitPainter.draw(canvas, it.plain) }
+        if (render.marks == null) render.selected?.let { drawSelectionRing(canvas, geometry, render, it) }
     }
 
     private fun drawTone(
@@ -509,39 +538,24 @@ class SudokuBoardView @JvmOverloads constructor(
 
     private fun drawValue(
         canvas: Canvas,
-        render: BoardRender,
+        digit: PlacedDigit,
         index: Int,
     ) {
-        val cell = render.board[index]
-        val value = cell.value ?: return
-        val box = valueBoxes[index]
         val peak = cellPeaks[index]
-        val style = animationStyleOf(index)?.takeUnless { it.scalesCell }
-        valuePaint.textSize = valueSizes[index]
-        valuePaint.typeface = cell.origin.typeface
-        valuePaint.color =
-            if (cell.error) {
-                colors.errorDigit
-            } else {
-                when (cell.origin) {
-                    CellOrigin.GIVEN -> colors.given
-                    CellOrigin.HINT -> colors.hint
-                    CellOrigin.PLAYER -> colors.player
-                }
-            }
+        val style = animationStyleOf(index)
+        if (style == null || peak <= 0f) {
+            digitPainter.draw(canvas, digit)
+            return
+        }
         canvas.withSave {
-            if (style != null && peak > 0f) {
-                val scale = 1f + (style.scale - 1f) * peak
-                rotate(style.rotationDegrees * peak, box.centerX, box.centerY)
-                scale(scale, scale, box.centerX, box.centerY)
-                valuePaint.alpha = (MAX_ALPHA * (1f - (1f - style.alpha) * peak)).toInt()
-            }
-            valueChar[0] = value.toSudokuDigitChar()
-            drawCentered(this, valueChar, 0, valuePaint, box)
+            val scale = 1f + (style.scale - 1f) * peak
+            rotate(style.rotationDegrees * peak, digit.box.centerX, digit.box.centerY)
+            scale(scale, scale, digit.box.centerX, digit.box.centerY)
+            digitPainter.draw(this, digit, alpha = 1f - (1f - style.alpha) * peak)
         }
     }
 
-    private fun drawRing(
+    private fun drawSelectionRing(
         canvas: Canvas,
         geometry: BoardGeometry,
         render: BoardRender,
@@ -549,69 +563,7 @@ class SudokuBoardView @JvmOverloads constructor(
     ) {
         ringPaint.color = if (render.board[index].error) colors.player else colors.ring
         ringPaint.strokeWidth = 2 * geometry.ringWidth(index)
-        canvas.withClip(ringPath) { drawPath(ringPath, ringPaint) }
-    }
-
-    private fun drawPulsedCell(
-        canvas: Canvas,
-        geometry: BoardGeometry,
-        render: BoardRender,
-        index: Int,
-    ) {
-        val style = animationStyleOf(index)?.takeIf { it.scalesCell } ?: return
-        val peak = cellPeaks[index]
-        if (peak <= 0f) return
-        val box = geometry.cellBox(index)
-        val scale = 1f + (style.scale - 1f) * peak
-        canvas.withScale(scale, scale, box.centerX, box.centerY) {
-            cellRect.set(box.left, box.top, box.right, box.bottom)
-            fillPaint.color = colors.board
-            drawRect(cellRect, fillPaint)
-            drawTone(this, geometry, render.toneOf(index), index)
-            drawValue(this, render, index)
-            drawNotes(this, render, index)
-            if (index == render.ringed) drawRing(this, geometry, render, index)
-        }
-    }
-
-    private fun drawNotes(
-        canvas: Canvas,
-        render: BoardRender,
-        index: Int,
-    ) {
-        val layout = noteLayouts[index] ?: return
-        notePaint.textSize = layout.grid.textSize
-        layout.grid.slots.forEachIndexed { slot, box ->
-            val mark = layout.marks[slot]
-            val emphasized = render.isEmphasizedNote(layout.digits[slot])
-            val bold = emphasized || mark.ruledOut || mark.spot != NoteSpot.NONE
-            notePaint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            notePaint.color = noteColor(mark, emphasized)
-            markPainter.drawSpot(canvas, mark.spot, box)
-            drawCentered(canvas, layout.chars, slot, notePaint, box)
-            if (mark.ruledOut) markPainter.drawStrike(canvas, mark.spot, box)
-        }
-    }
-
-    private fun noteColor(
-        mark: NoteMark,
-        emphasized: Boolean,
-    ): Int =
-        when {
-            mark.spot == NoteSpot.FILLED -> if (mark.pale) colors.paleOnSpot else colors.board
-            mark.spot == NoteSpot.OUTLINED || emphasized -> if (mark.pale) colors.paleGiven else colors.given
-            else -> if (mark.pale) colors.palePlayer else colors.player
-        }
-
-    private fun drawCentered(
-        canvas: Canvas,
-        chars: CharArray,
-        at: Int,
-        paint: Paint,
-        box: Box,
-    ) {
-        paint.getFontMetrics(fontMetrics)
-        canvas.drawText(chars, at, 1, box.centerX, box.centerY + fontMetrics.centeredBaseline, paint)
+        canvas.withClip(selectionRing) { drawPath(selectionRing, ringPaint) }
     }
 
     private fun animationStyleOf(index: Int): CellAnimation? {

@@ -40,7 +40,7 @@
             android:layout_height="wrap_content" />
 
         <LinearLayout
-            android:layout_width="320dp"
+            android:layout_width="@dimen/strategy_column_width"
             android:layout_height="match_parent"
             android:orientation="vertical"
             android:paddingStart="@dimen/game_margin"
@@ -52,43 +52,9 @@
                 android:layout_height="0dp"
                 android:layout_weight="1">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:background="?android:colorBackground"
-                        android:orientation="vertical"
-                        android:paddingHorizontal="16dp"
-                        android:paddingTop="12dp">
-
-                        <TextView
-                            android:id="@+id/look_for_title"
-                            style="@style/Learn.Title"
-                            android:text="@string/strategy_look_for" />
-
-                        <TextView
-                            android:id="@+id/look_for_text"
-                            style="@style/Learn.Text"
-                            tools:text="@string/strategy_pointing_look" />
-
-                        <include
-                            android:id="@+id/one_solution"
-                            layout="@layout/strategy_one_solution" />
-
-                    </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
-                    <include
-                        android:id="@+id/explanation"
-                        layout="@layout/strategy_explanation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp" />
-
-                </LinearLayout>
+                <include
+                    android:id="@+id/step"
+                    layout="@layout/strategy_step" />
 
             </ScrollView>
 
@@ -96,8 +62,7 @@
                 android:id="@+id/navigation"
                 layout="@layout/strategy_navigation"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" />
+                android:layout_height="wrap_content" />
 
         </LinearLayout>
 

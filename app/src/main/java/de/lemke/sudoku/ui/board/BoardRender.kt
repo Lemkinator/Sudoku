@@ -35,17 +35,14 @@ data class BoardRender(
     val selected: Int? = null,
     val highlightedDigit: Int? = null,
     val showPeers: Boolean = false,
-    val highlighted: Set<Int> = emptySet(),
     val marks: BoardMarks? = null,
 ) {
-    /** The cell with the ring. The marks hide the highlights of the player, because both look the same. */
-    val ringed: Int? = if (marks == null) selected else marks.target
-
-    private val emphasizedDigit: Int? = highlightedDigit.takeIf { marks == null }
+    /** The cells with a ring. The marks hide the selection of the player and its peers, because both look the same. */
+    val ringed: Set<Int> = marks?.ringed ?: setOfNotNull(selected)
 
     private val peers: Set<Int> =
         if (marks == null) {
-            selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty() + highlighted
+            selected?.takeIf { showPeers && !board[it].locked }?.let(board::peers).orEmpty()
         } else {
             marks.area
         }
@@ -54,16 +51,17 @@ data class BoardRender(
         val cell = board[index]
         return when {
             cell.error -> CellTone.ERROR
-            index == ringed -> CellTone.SELECTED
-            marks != null && index in marks.blockers -> CellTone.SAME_DIGIT
-            emphasizedDigit != null && cell.value == emphasizedDigit -> CellTone.SAME_DIGIT
+            index in ringed -> CellTone.SELECTED
+            highlightedDigit != null && cell.value == highlightedDigit -> CellTone.SAME_DIGIT
             index in peers -> CellTone.PEER
-            isTinted(index) -> CellTone.BOX_TINT
-            else -> CellTone.NONE
+            else -> boxToneOf(index)
         }
     }
 
-    fun isEmphasizedNote(digit: Int): Boolean = digit == emphasizedDigit
+    /** The tone that a cell has for its box alone. */
+    fun boxToneOf(index: Int): CellTone = if (isTinted(index)) CellTone.BOX_TINT else CellTone.NONE
+
+    fun isEmphasizedNote(digit: Int): Boolean = digit == highlightedDigit
 
     /**
      * The notes that the cell shows. A cell with a marked note shows those of the explanation. On 16x16 it shows only the marked ones,

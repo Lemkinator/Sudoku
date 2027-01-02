@@ -18,10 +18,10 @@ package de.lemke.sudoku.ui.board
 
 import de.lemke.sudoku.domain.model.Board
 import de.lemke.sudoku.domain.model.NoteMask
+import de.lemke.sudoku.engine.Candidate
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
-import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 
@@ -43,7 +43,7 @@ class BoardMarksTest : ShouldSpec(
         }
 
         should("mark the units, the reasons and the notes that go when it tells why") {
-            val marks = marksOf(POINTING.step, HintStage.WHY).shouldNotBeNull()
+            val marks = marksOf(POINTING.step, HintStage.WHY)
 
             marks.area shouldBe BOX_3 + COLUMN_9
             marks.filled shouldBe notesOf(8, 8, 26)
@@ -58,45 +58,72 @@ class BoardMarksTest : ShouldSpec(
         }
 
         should("fill one color of a coloring and outline the other") {
-            val marks = marksOf(COLORING.step, HintStage.WHY).shouldNotBeNull()
+            val marks = marksOf(COLORING.step, HintStage.WHY)
 
             setOf(marks.filled, marks.outlined) shouldBe setOf(notesOf(7, 10, 76), notesOf(7, 18, 73))
             marks.ruledOut shouldBe notesOf(7, 22)
         }
 
-        should("mark nothing once the step is done") {
-            marksOf(POINTING.step, HintStage.DONE).shouldBeNull()
+        should("mark only the changed cells once the step is done") {
+            marksOf(POINTING.step, HintStage.DONE) shouldBe BoardMarks(changed = setOf(35, 53))
+            marksOf(HIDDEN_SINGLE.step, HintStage.DONE) shouldBe BoardMarks(changed = setOf(11))
+            BoardMarks(area = BOX_1, changed = setOf(35, 53)).markedCells shouldBe setOf(35, 53)
         }
 
-        should("give the area, the blockers and the target their tones") {
+        should("name its marks part by part") {
+            val marks =
+                BoardMarks(
+                    area = BOX_1,
+                    blockers = setOf(6),
+                    filled = notesOf(4, 10),
+                    outlined = notesOf(7, 10),
+                    ruledOut = notesOf(7, 22),
+                    target = 11,
+                )
+
+            marks.of(MarkPart.AREA) shouldBe listOf(Mark.Area)
+            marks.of(MarkPart.REASONS) shouldBe
+                listOf(
+                    Mark.Number(6),
+                    Mark.Note(Candidate(10, 4), NoteSpot.FILLED),
+                    Mark.Note(Candidate(10, 7), NoteSpot.OUTLINED),
+                )
+            marks.of(MarkPart.RESULT) shouldBe listOf(Mark.RuledOut(Candidate(22, 7)), Mark.Ring(11))
+            BoardMarks().of(MarkPart.AREA).shouldBeEmpty()
+        }
+
+        should("give the area and the target their tones and leave the blockers to their discs") {
             val render = HIDDEN_SINGLE.render(HintStage.WHY)
 
             listOf(0, 6, 11, 3, 8).map(render::toneOf) shouldBe
-                listOf(CellTone.PEER, CellTone.SAME_DIGIT, CellTone.SELECTED, CellTone.BOX_TINT, CellTone.NONE)
-            render.ringed shouldBe 11
+                listOf(CellTone.PEER, CellTone.NONE, CellTone.SELECTED, CellTone.BOX_TINT, CellTone.NONE)
+            render.ringed shouldBe setOf(11)
         }
 
         should("show no ring while no mark has a target") {
-            BoardRender(POINTING.board, selected = 5, marks = marksOf(POINTING.step, HintStage.WHY)).ringed.shouldBeNull()
+            BoardRender(POINTING.board, selected = 5, marks = marksOf(POINTING.step, HintStage.WHY)).ringed.shouldBeEmpty()
         }
 
-        should("hide the highlights of the player behind the marks and show them again without") {
-            val highlights =
-                BoardRender(HIDDEN_SINGLE.board, selected = 40, highlightedDigit = 5, showPeers = true, highlighted = setOf(80))
+        should("hide the selection of the player behind the marks and show it again without") {
+            val highlights = BoardRender(HIDDEN_SINGLE.board, selected = 40, showPeers = true)
             val marked = highlights.copy(marks = marksOf(HIDDEN_SINGLE.step, HintStage.WHY))
             val plain = HIDDEN_SINGLE.render(HintStage.WHY, HIDDEN_SINGLE.board)
             val cells = HIDDEN_SINGLE.board.cells.indices
 
             cells.map(marked::toneOf) shouldBe cells.map(plain::toneOf)
-            marked.ringed shouldBe 11
-            marked.isEmphasizedNote(5) shouldBe false
+            marked.ringed shouldBe setOf(11)
             marked.selected shouldBe 40
 
             val unmarked = marked.copy(marks = null)
-            listOf(40, 3, 37, 80, 11).map(unmarked::toneOf) shouldBe
-                listOf(CellTone.SELECTED, CellTone.SAME_DIGIT, CellTone.PEER, CellTone.PEER, CellTone.NONE)
-            unmarked.ringed shouldBe 40
-            unmarked.isEmphasizedNote(5) shouldBe true
+            listOf(40, 37, 11).map(unmarked::toneOf) shouldBe listOf(CellTone.SELECTED, CellTone.PEER, CellTone.NONE)
+            unmarked.ringed shouldBe setOf(40)
+        }
+
+        should("keep the highlighted digit visible beside the marks") {
+            val render = BoardRender(HIDDEN_SINGLE.board, highlightedDigit = 5, marks = BoardMarks(area = BOX_3, target = 11))
+
+            listOf(3, 6, 16).map(render::toneOf) shouldBe listOf(CellTone.SAME_DIGIT, CellTone.PEER, CellTone.SAME_DIGIT)
+            render.isEmphasizedNote(5) shouldBe true
         }
 
         should("show the notes that the player lacks pale") {

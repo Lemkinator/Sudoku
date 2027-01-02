@@ -21,6 +21,9 @@ import androidx.annotation.StringRes
 import de.lemke.sudoku.R
 import de.lemke.sudoku.engine.Technique
 
+/** The scene of the page about links that shows a whole chain. */
+private const val LINK_CHAIN_SCENE = 3
+
 enum class StrategyGroup(
     @param:StringRes val title: Int,
 ) {
@@ -494,6 +497,7 @@ enum class StrategyPage(
                         ),
                         HandMarkedScene(R.string.strategy_links_ends, filled = "r3c1:7", outlined = "r9c5:7"),
                     ),
+                searchSceneIndex = LINK_CHAIN_SCENE,
             ),
     ),
     REMOTE_PAIRS(
@@ -817,6 +821,8 @@ enum class StrategyPage(
     val needsOneSolution: Boolean get() = group == StrategyGroup.ONE_SOLUTION
 
     val next: StrategyPage? get() = entries.getOrNull(ordinal + 1)
+
+    val previous: StrategyPage? get() = entries.getOrNull(ordinal - 1)
 
     /** The English name, null where the name in the language of the app is the same. */
     fun englishTitle(context: Context): String? = context.getString(texts.english).takeIf { it != context.getString(texts.title) }

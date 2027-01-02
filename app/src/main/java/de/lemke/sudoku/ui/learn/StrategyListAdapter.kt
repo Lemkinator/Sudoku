@@ -33,7 +33,15 @@ import dev.oneuiproject.oneui.widget.Separator
 private const val VIEW_TYPE_GROUP = 0
 private const val VIEW_TYPE_NAME = 1
 
-class StrategyListAdapter(private val rows: List<StrategyRow>) : RecyclerView.Adapter<StrategyListAdapter.Holder>() {
+class StrategyListAdapter(rows: List<StrategyRow>) : RecyclerView.Adapter<StrategyListAdapter.Holder>() {
+    /** New rows are the same ones with other content. */
+    var rows: List<StrategyRow> = rows
+        set(value) {
+            field = value
+            // With a payload the list keeps the views of its rows, so that they do not fade.
+            notifyItemRangeChanged(0, value.size, Unit)
+        }
+
     override fun getItemCount(): Int = rows.size
 
     override fun getItemViewType(position: Int): Int =
@@ -65,6 +73,8 @@ class StrategyListAdapter(private val rows: List<StrategyRow>) : RecyclerView.Ad
     }
 
     private fun StrategyListItemBinding.bind(row: StrategyRow.Name) {
+        board.isVisible = row.marks != null
+        row.marks?.let { board.marks = it }
         name.text = row.name
         englishName.text = row.english
         englishName.isVisible = row.english != null

@@ -146,10 +146,14 @@ contrast stays. Hint digits have normal weight, given and player digits are bold
 A digit stands in the middle of its cell, in a corner cell too. Only if its outline would touch the arc or the ring along it (16x16 on a
 phone), it moves towards the middle of the board, as far as it must. The notes of a corner cell then move closer together and keep their size while it fits.
 A ring marks the selected cell, whose fill is the plain board color; the ring of a wrong number has the text color.
-`BoardMarks` explains a `HintStep` on top of the board (`marksOf`): the area, the notes that prove the step on a filled or an outlined
-spot, the notes that go with a line, and pale the notes that the player lacks. On 16x16 a marked cell shows only its marked notes, large.
+`BoardMarks` explains a `HintStep` on top of the board (`marksOf`), and each meaning has its own shape: a line around the area, a disc below a
+number or note that proves the step, a rounded square around a note of the second group, a red strike through a note that goes, and a ring
+around the cell in question or each changed cell. Notes that the player lacks are pale. On 16x16 a marked cell shows only its marked notes, large.
+All marks stay until the step ends. `SudokuBoardView.enterMarks` lets the new ones enter in the order of the text (`MarkTimeline`), then the newest
+breathe (`MarkMotion`) until a tap on the board pauses them. They stand still while the board is not visible, without animations in the app
+or in the system, and with touch exploration. Setting `render` alone never moves them: a recreated screen and a step back stand still.
 The board and its stored notes never change for it. A board without a cell listener is passive: no click, no vibration and one TalkBack entry. These classes import no `android.*` except the view,
-the helper, `BoardDescriber`, `MarkPainter`, `GlyphOutlines` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
+the helper, `BoardDescriber`, `PlacedBoard`, `MarkPainter`, `GlyphOutlines` and `BoardColors`. `BoardZoom` maps the board to the view: a 16x16 board zooms from 1x to 3x with two fingers and moves with
 one, below a fixed frame. The zoom is not stored; a resume and a win show the full board again, and while touch exploration is on the
 board stays at 1x. `GameLayout` (`ui/game/`) places the board
 and the controls through the pure `arrangeGame`: below each other in `layout/`, side by side in `layout-land/`; the controls stick to the bottom or end edge and the board is the
@@ -158,7 +162,7 @@ lines of two when a word or a button would not fit. The header of `SudokuActivit
 
 **How to play:** `ui/learn/` teaches the rules on a 4x4 puzzle (first start and settings). `LessonState` is a value: each tap goes through
 `reduceInput` and `Board.apply` like in a game and returns the next state with the `LessonTask` and the `LessonReply` to a refused tap.
-`HowToPlayViewModel` keeps it in the saved state; the activity only draws it and ends on a page with what else is good to know. On the first
+The cell of a task has the ring (`LessonState.marks`); a task with several cells has no marks. `HowToPlayViewModel` keeps the state in the saved state; the activity only draws it and ends on a page with what else is good to know. On the first
 start its last button asks `DailyReminderQuestion`, whose answer advances the onboarding. That page also opens the strategies.
 
 **Strategies:** `StrategiesActivity` lists the pages by `StrategyGroup`, `StrategyActivity` shows one. A `StrategyPage` is data: its texts, its
@@ -166,9 +170,13 @@ start its last button asks `DailyReminderQuestion`, whose answer advances the on
 itself comes from `SudokuEngine.steps` and its marks from `marksOf`, so a page shows what a hint shows. `StrategyPagesTest` proves that each
 example has one solution and that the engine finds its step. Each `StepScene` shows one `SceneStage`; the last one shows the board after the step. The page about strong and weak links
 explains no technique: its `HandMarkedExample` names the marks of each scene by hand.
-A link to the next page changes the page in place, so Back always returns to the list. The board is passive, so its one TalkBack text names the
-cells of the scene (`Example.cellsOf`). A new scene scrolls its text into view, with the board where both fit. A recreated page keeps
-its scroll position, or moves it as far as the text of the scene needs.
+A page walks through steps (`StrategyState`): the first tells what to look for and shows the marks of a later scene
+(`Example.searchSceneIndex`), each of the others tells one scene, and the last one adds the tip. The first step leads back to the strategy before, the last one on to the
+next. Both change the page in place, so Back always returns to the list. `StrategyBoardView` draws the pattern of a page (`Example.pattern`) for its row.
+`StrategiesViewModel` finds the patterns off the main thread, because each one runs the engine; until then the boards of the list are empty.
+The board is passive, so its one TalkBack text names the
+cells of the scene (`Example.cellsOf`). A new step scrolls its text into view, with the board where both fit. A recreated page
+shows the text of its step again.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
 The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
 the names of strategies that the engine does not know (`strategy_names_only_list`), without one.

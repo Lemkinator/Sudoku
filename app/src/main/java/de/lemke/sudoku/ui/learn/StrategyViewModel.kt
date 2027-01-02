@@ -22,23 +22,32 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.Serializable
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.update
 
 private const val KEY_STATE = "state"
 
+/** A step of [page]: the first one tells what to look for, each of the others tells a scene. */
 data class StrategyState(
     val page: StrategyPage,
-    val sceneIndex: Int = 0,
+    val stepIndex: Int = 0,
 ) : Serializable {
-    val scene: Scene get() = page.example.scenes[sceneIndex]
+    val isFirst: Boolean get() = stepIndex == 0
 
-    val sceneNumber: Int get() = sceneIndex + 1
+    val isLast: Boolean get() = stepIndex == page.example.scenes.size
 
-    val sceneCount: Int get() = page.example.scenes.size
+    val stepNumber: Int get() = stepIndex + 1
 
-    fun forward(): StrategyState = copy(sceneIndex = (sceneIndex + 1).coerceAtMost(sceneCount - 1))
+    val stepCount: Int get() = page.example.scenes.size + 1
 
-    fun back(): StrategyState = copy(sceneIndex = (sceneIndex - 1).coerceAtLeast(0))
+    val text: Int get() = if (isFirst) page.texts.lookFor else page.example.scenes[sceneIndex].text
+
+    /** The scene that the board shows. */
+    val sceneIndex: Int get() = if (isFirst) page.example.searchSceneIndex else stepIndex - 1
+
+    /** The next step, which can be the first one of the next page; null at the end of all. */
+    fun forward(): StrategyState? = if (isLast) page.next?.let(::StrategyState) else copy(stepIndex = stepIndex + 1)
+
+    /** The step before. A page leads back to the first step of the page before it. */
+    fun back(): StrategyState? = if (isFirst) page.previous?.let(::StrategyState) else copy(stepIndex = stepIndex - 1)
 
     private companion object {
         private const val serialVersionUID: Long = 1
@@ -54,11 +63,16 @@ class StrategyViewModel @Inject constructor(savedStateHandle: SavedStateHandle) 
             StrategyState(savedStateHandle[StrategyActivity.KEY_PAGE] ?: StrategyPage.entries.first()),
         )
 
-    fun onNext() = state.update { it.forward() }
+    /** False at the end of the last page. */
+    fun onNext(): Boolean = goTo(state.value.forward())
 
-    fun onBack() = state.update { it.back() }
+    fun onBack() {
+        goTo(state.value.back())
+    }
 
-    fun onPageOpened(page: StrategyPage) {
-        state.value = StrategyState(page)
+    private fun goTo(next: StrategyState?): Boolean {
+        if (next == null) return false
+        state.value = next
+        return true
     }
 }

@@ -45,26 +45,54 @@ data class NoteMark(
     }
 }
 
+/** One thing that an explanation puts on the board. */
+sealed interface Mark {
+    data object Area : Mark
+
+    data class Number(val cell: Int) : Mark
+
+    data class Note(
+        val note: Candidate,
+        val spot: NoteSpot,
+    ) : Mark
+
+    data class RuledOut(val note: Candidate) : Mark
+
+    data class Ring(val cell: Int) : Mark
+}
+
+/** The parts of an explanation in the order in which a text names them. */
+enum class MarkPart {
+    AREA,
+    REASONS,
+    RESULT,
+}
+
 /**
  * What an explanation shows on top of a board. [area] is where to look, [blockers] are the filled cells that prove a digit and
  * [target] is the cell that gets it. [filled] and [outlined] are the notes that prove a removal, [ruledOut] those that go.
+ * [changed] are the cells that a finished step has changed.
  * [candidates] holds the notes that the explanation needs, for each cell with a marked note.
  */
 data class BoardMarks(
-    val area: Set<Int>,
+    val area: Set<Int> = emptySet(),
     val blockers: Set<Int> = emptySet(),
     val filled: Set<Candidate> = emptySet(),
     val outlined: Set<Candidate> = emptySet(),
     val ruledOut: Set<Candidate> = emptySet(),
     val target: Int? = null,
+    val changed: Set<Int> = emptySet(),
     val candidates: Map<Int, NoteMask> = emptyMap(),
 ) {
     /** Whether the words must tell the two groups of notes apart. */
     val hasTwoGroups: Boolean get() = outlined.isNotEmpty()
 
+    /** The cells with a ring. */
+    val ringed: Set<Int> get() = changed + setOfNotNull(target)
+
     /** The cells with a mark of their own, or the area as long as there are none. */
     val markedCells: Set<Int>
-        get() = (blockers + (filled + outlined + ruledOut).map { it.cell } + setOfNotNull(target)).ifEmpty { area }
+        get() = (blockers + (filled + outlined + ruledOut).map { it.cell } + ringed).ifEmpty { area }
 
     fun isReason(cell: Int): Boolean = cell in blockers || filled.any { !hasTwoGroups && it.cell == cell }
 
@@ -76,14 +104,23 @@ data class BoardMarks(
 
     fun markedDigitsIn(cell: Int): NoteMask = (filled + outlined + ruledOut).digitsIn(cell)
 
+    fun of(part: MarkPart): List<Mark> =
+        when (part) {
+            MarkPart.AREA -> if (area.isEmpty()) emptyList() else listOf(Mark.Area)
+            MarkPart.REASONS -> blockers.map(Mark::Number) + filled.on(NoteSpot.FILLED) + outlined.on(NoteSpot.OUTLINED)
+            MarkPart.RESULT -> ruledOut.map(Mark::RuledOut) + ringed.map(Mark::Ring)
+        }
+
+    private fun Set<Candidate>.on(spot: NoteSpot): List<Mark> = map { Mark.Note(it, spot) }
+
     private fun Set<Candidate>.digitsIn(cell: Int): NoteMask = NoteMask.of(filter { it.cell == cell }.map { it.digit })
 }
 
-/** The marks of [step] at [stage], null once the board shows the result. */
+/** The marks of [step] at [stage]. */
 fun marksOf(
     step: HintStep,
     stage: HintStage,
-): BoardMarks? =
+): BoardMarks =
     when (stage) {
         HintStage.LOOK -> {
             BoardMarks(
@@ -112,6 +149,6 @@ fun marksOf(
         }
 
         HintStage.DONE -> {
-            null
+            BoardMarks(changed = (step.removes + setOfNotNull(step.places)).map { it.cell }.toSet())
         }
     }

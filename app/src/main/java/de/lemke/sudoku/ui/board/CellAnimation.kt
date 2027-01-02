@@ -25,8 +25,6 @@ private const val WAVE_DURATION_MILLIS = 250L
 private const val WAVE_STAGGER_MILLIS = 120L
 private const val BOARD_WAVE_DURATION_MILLIS = 200L
 private const val BOARD_WAVE_STAGGER_MILLIS = 60L
-private const val PULSE_SCALE = 1.5f
-private const val PULSE_DURATION_MILLIS = 600L
 private const val LEGS = 2
 
 enum class CellAnimation(
@@ -35,18 +33,15 @@ enum class CellAnimation(
     val scale: Float,
     val alpha: Float,
     val rotationDegrees: Float,
-    val scalesCell: Boolean = false,
 ) {
     WAVE(WAVE_DURATION_MILLIS, WAVE_STAGGER_MILLIS, WAVE_SCALE, FADE_ALPHA, WAVE_ROTATION_DEGREES),
     BOARD_WAVE(BOARD_WAVE_DURATION_MILLIS, BOARD_WAVE_STAGGER_MILLIS, WAVE_SCALE, FADE_ALPHA, WAVE_ROTATION_DEGREES),
-    PULSE(PULSE_DURATION_MILLIS, 0L, PULSE_SCALE, 1f, 0f, scalesCell = true),
     ;
 
     fun stepMillis(size: SudokuSize): Long =
         when (this) {
             WAVE -> staggerMillis / size.boxColumns
             BOARD_WAVE -> staggerMillis / size.value
-            PULSE -> staggerMillis
         }
 
     fun totalMillis(

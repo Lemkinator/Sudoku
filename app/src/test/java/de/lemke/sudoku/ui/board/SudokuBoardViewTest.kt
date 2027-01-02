@@ -46,7 +46,6 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldHaveSize
-import io.kotest.matchers.floats.plusOrMinus
 import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
@@ -63,14 +62,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowChoreographer
 import de.lemke.commonutils.R as commonutilsR
 import dev.oneuiproject.oneui.design.R as designR
 
 private const val SIDE = 900
 private const val BOARD_COLOR = 0xFFFCFCFF.toInt()
 private const val FRAMES_INTO_ANIMATION = 6
-private const val PULSE_FRAME_MILLIS = 50L
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -408,19 +405,19 @@ class SudokuBoardViewTest {
         TouchSender(view).pinchOpen()
         view.zoom shouldNotBe BoardZoom()
         view.draw(canvas)
-        pictures shouldHaveSize 1
+        pictures shouldHaveSize 2
 
         view.render = BoardRender(board, selected = 40)
         view.draw(canvas)
-        pictures shouldHaveSize 2
+        pictures shouldHaveSize 4
     }
 
     @Test
-    fun `a pulsing selected cell keeps its ring`() {
+    fun `a selected cell that moves keeps its ring`() {
         view.render = BoardRender(testSudoku(SudokuSize.NINE).board, selected = 40)
         val ring = context.getColor(R.color.board_ring)
 
-        view.animateCells(listOf(listOf(40, 41)), CellAnimation.PULSE)
+        view.animateCells(listOf(listOf(40, 41)), CellAnimation.WAVE)
         repeat(FRAMES_INTO_ANIMATION) { shadowOf(Looper.getMainLooper()).runOneTask() }
 
         (draw().countPixels(ring) > 0).shouldBeTrue()
@@ -474,7 +471,7 @@ class SudokuBoardViewTest {
         draw().sameAs(drawFresh(COLORING.render(HintStage.WHY, board))).shouldBeTrue()
         draw().sameAs(plain).shouldBeFalse()
 
-        view.render = COLORING.render(HintStage.DONE, board)
+        view.render = BoardRender(board)
         draw().sameAs(plain).shouldBeTrue()
     }
 
@@ -518,14 +515,14 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `a note that goes has a line in the text color, on a filled spot in the color of the board`() {
-        val player = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+    fun `a note that goes has a red line, on a filled spot in the color of the board`() {
+        val red = context.getColor(R.color.board_error)
         val note = COLORING.step.removes
         val candidates = mapOf(22 to NoteMask.of(6, 7))
         val plain = BoardRender(COLORING.noted(), marks = BoardMarks(area = emptySet(), ruledOut = note, candidates = candidates))
         val onSpot = plain.copy(marks = checkNotNull(plain.marks).copy(filled = note))
 
-        pixelInSlot(plain, 22, slot = 1, right = 0.3f, down = 0.3f) shouldBe player
+        pixelInSlot(plain, 22, slot = 1, right = 0.3f, down = 0.3f) shouldBe red
         pixelInSlot(onSpot, 22, slot = 1, right = 0.3f, down = 0.3f) shouldBe BOARD_COLOR
     }
 
@@ -540,10 +537,10 @@ class SudokuBoardViewTest {
     }
 
     @Test
-    fun `marks hide the highlights of the player until they go`() {
+    fun `marks hide the selection of the player until they go`() {
         val board = POINTING.noted(8, 53)
         val marked = POINTING.render(HintStage.WHY, board)
-        val highlights = BoardRender(board, selected = 40, highlightedDigit = 7, showPeers = true)
+        val highlights = BoardRender(board, selected = 40, showPeers = true)
         view.render = highlights
         val before = draw()
 
@@ -557,12 +554,12 @@ class SudokuBoardViewTest {
 
     @Test
     fun `a pale note on an outlined spot is weaker than a note of the player`() {
-        val given = context.getColor(R.color.board_given)
+        val player = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
 
         val pale = drawFresh(COLORING.render(HintStage.WHY, COLORING.noted(10, 76)))
         val own = drawFresh(COLORING.render(HintStage.WHY))
 
-        pale.countPixels(given) shouldBeLessThan own.countPixels(given)
+        pale.countPixels(player) shouldBeLessThan own.countPixels(player)
     }
 
     @Test
@@ -676,50 +673,6 @@ class SudokuBoardViewTest {
         ended shouldBe 1
     }
 
-    @Test
-    fun `a pulse grows the whole cell and ends at rest`() {
-        val rest = draw()
-        var ended = 0
-
-        view.animateCells(listOf(listOf(40)), CellAnimation.PULSE) { ended++ }
-        repeat(FRAMES_INTO_ANIMATION) { shadowOf(Looper.getMainLooper()).runOneTask() }
-        val moving = draw()
-        ended shouldBe 0
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
-
-        moving.sameAs(rest).shouldBeFalse()
-        draw().sameAs(rest).shouldBeTrue()
-        ended shouldBe 1
-    }
-
-    @Test
-    fun `a pulse on a filled cell grows the digit with the cell, without rotation`() {
-        val board = testSudoku(SudokuSize.NINE).board
-        view.render = BoardRender(board.with(40, Cell(board[40].solution, value = board[40].solution, origin = CellOrigin.GIVEN)))
-        val cell = view.geometry.shouldNotBeNull().cellBox(40)
-        val rest = draw().inkBounds(context.getColor(R.color.board_given), cell.left, cell.top, cell.right, cell.bottom)
-
-        ShadowChoreographer.setPaused(true)
-        ShadowChoreographer.setFrameDelay(Duration.ofMillis(PULSE_FRAME_MILLIS))
-        view.animateCells(listOf(listOf(40)), CellAnimation.PULSE)
-        repeat((CellAnimation.PULSE.legMillis / PULSE_FRAME_MILLIS).toInt()) {
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(PULSE_FRAME_MILLIS))
-        }
-        val halfWidth = (cell.right - cell.left) * CellAnimation.PULSE.scale / 2
-        val halfHeight = (cell.bottom - cell.top) * CellAnimation.PULSE.scale / 2
-        val pulsed =
-            draw().inkBounds(
-                context.getColor(R.color.board_given),
-                cell.centerX - halfWidth,
-                cell.centerY - halfHeight,
-                cell.centerX + halfWidth,
-                cell.centerY + halfHeight,
-            )
-
-        pulsed.width().toFloat() / rest.width() shouldBe (1.5f plusOrMinus 0.15f)
-        pulsed.height().toFloat() / rest.height() shouldBe (1.5f plusOrMinus 0.15f)
-    }
-
     private fun Bitmap.inkBounds(
         color: Int,
         left: Float,
@@ -742,17 +695,17 @@ class SudokuBoardViewTest {
 
         view.animateCells(listOf(listOf(0, 3)), CellAnimation.WAVE)
         val started = draw()
-        view.animateCells(listOf(listOf(40)), CellAnimation.PULSE)
-        val pulseStarted = draw()
+        view.animateCells(listOf(listOf(40)), CellAnimation.BOARD_WAVE)
+        val waveStarted = draw()
 
         started.sameAs(rest).shouldBeTrue()
-        pulseStarted.sameAs(rest).shouldBeTrue()
+        waveStarted.sameAs(rest).shouldBeTrue()
     }
 
     @Test
     fun `removing the render during an animation lets it end quietly`() {
         var ended = 0
-        view.animateCells(listOf(listOf(0)), CellAnimation.PULSE) { ended++ }
+        view.animateCells(listOf(listOf(0)), CellAnimation.BOARD_WAVE) { ended++ }
 
         view.render = null
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
@@ -827,7 +780,7 @@ class SudokuBoardViewTest {
     fun `an animation without steps ends at once`() {
         var ended = 0
 
-        view.animateCells(emptyList(), CellAnimation.PULSE) { ended++ }
+        view.animateCells(emptyList(), CellAnimation.BOARD_WAVE) { ended++ }
 
         ended shouldBe 1
     }
@@ -837,7 +790,7 @@ class SudokuBoardViewTest {
         var ended = 0
         view.render = null
 
-        view.animateCells(listOf(listOf(0)), CellAnimation.PULSE) { ended++ }
+        view.animateCells(listOf(listOf(0)), CellAnimation.BOARD_WAVE) { ended++ }
 
         ended shouldBe 0
     }
@@ -848,7 +801,7 @@ class SudokuBoardViewTest {
         val unmeasured = SudokuBoardView(context)
         unmeasured.render = BoardRender(testSudoku(SudokuSize.NINE).board)
 
-        unmeasured.animateCells(listOf(listOf(0)), CellAnimation.PULSE) { ended++ }
+        unmeasured.animateCells(listOf(listOf(0)), CellAnimation.BOARD_WAVE) { ended++ }
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
 
         unmeasured.geometry.shouldBeNull()
@@ -866,7 +819,7 @@ class SudokuBoardViewTest {
         view.render = BoardRender(testSudoku(SudokuSize.NINE).board)
         parent.addView(view, SIDE, SIDE)
 
-        view.animateCells(listOf(listOf(0)), CellAnimation.PULSE) { ended++ }
+        view.animateCells(listOf(listOf(0)), CellAnimation.BOARD_WAVE) { ended++ }
         parent.removeView(view)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
 

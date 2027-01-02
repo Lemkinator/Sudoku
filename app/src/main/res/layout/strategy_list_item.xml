@@ -21,35 +21,50 @@
     android:background="?android:selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:orientation="vertical"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingStart="?listPreferredItemPaddingStart"
     android:paddingTop="12dp"
     android:paddingEnd="?listPreferredItemPaddingEnd"
     android:paddingBottom="12dp">
 
-    <TextView
-        android:id="@+id/name"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/commonutils_primary_text_icon_color"
-        android:textSize="18sp"
-        tools:text="@string/strategy_pointing" />
+    <de.lemke.sudoku.ui.learn.StrategyBoardView
+        android:id="@+id/board"
+        android:layout_width="@dimen/strategy_list_board"
+        android:layout_height="@dimen/strategy_list_board"
+        android:layout_marginEnd="@dimen/strategy_list_gap" />
 
-    <TextView
-        android:id="@+id/english_name"
-        android:layout_width="match_parent"
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:textColor="@color/commonutils_secondary_text_icon_color"
-        android:textSize="12sp"
-        tools:text="@string/strategy_pointing" />
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <TextView
-        android:id="@+id/summary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="2dp"
-        android:textColor="@color/commonutils_secondary_text_icon_color"
-        android:textSize="14sp"
-        tools:text="@string/strategy_pointing_summary" />
+        <TextView
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/commonutils_primary_text_icon_color"
+            android:textSize="18sp"
+            tools:text="@string/strategy_pointing" />
+
+        <TextView
+            android:id="@+id/english_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/commonutils_secondary_text_icon_color"
+            android:textSize="12sp"
+            tools:text="@string/strategy_pointing" />
+
+        <TextView
+            android:id="@+id/summary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="2dp"
+            android:textColor="@color/commonutils_secondary_text_icon_color"
+            android:textSize="14sp"
+            tools:text="@string/strategy_pointing_summary" />
+
+    </LinearLayout>
 
 </LinearLayout>

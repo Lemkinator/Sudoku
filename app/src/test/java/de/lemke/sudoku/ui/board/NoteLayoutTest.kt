@@ -146,12 +146,21 @@ class NoteLayoutTest : ShouldSpec(
 
         should("know what the marks of a note cover") {
             NoteMark.PLAIN.ink() shouldBe emptyList()
-            NoteMark(NoteSpot.FILLED, ruledOut = false, pale = false).ink() shouldBe listOf(InkDot(0f, 0f, 0.48f))
-            NoteMark(NoteSpot.OUTLINED, ruledOut = false, pale = false).ink() shouldBe listOf(InkDot(0f, 0f, 0.48f))
+            NoteMark(NoteSpot.FILLED, ruledOut = false, pale = false).ink() shouldBe listOf(InkDot(0f, 0f, 0.5f))
+            NoteMark(NoteSpot.OUTLINED, ruledOut = false, pale = false).ink().map { it.x to it.y } shouldBe
+                listOf(-0.28f to -0.28f, -0.28f to 0.28f, 0.28f to -0.28f, 0.28f to 0.28f)
             NoteMark(NoteSpot.NONE, ruledOut = true, pale = false).ink() shouldBe
-                listOf(InkDot(-0.4f, -0.4f, 0.04f), InkDot(0.4f, 0.4f, 0.04f))
+                listOf(InkDot(0f, 0f, 0.5f), InkDot(-0.46f, -0.46f, 0.055f), InkDot(0.46f, 0.46f, 0.055f))
             NoteMark(NoteSpot.FILLED, ruledOut = true, pale = false).ink() shouldBe
-                listOf(InkDot(0f, 0f, 0.48f), InkDot(-0.33f, -0.33f, 0.04f), InkDot(0.33f, 0.33f, 0.04f))
+                listOf(InkDot(0f, 0f, 0.5f), InkDot(-0.33f, -0.33f, 0.055f), InkDot(0.33f, 0.33f, 0.055f))
+        }
+
+        should("give a marked digit more size, as far as its slot allows") {
+            val board = phone(SudokuSize.NINE)
+
+            board.noteGrid(1, notes(9), side = 3, textSize = 21.56f).markedTextSize.shouldBeNear(25.225f)
+            val slot = noteSlots(board.contentBox(1), 9).first()
+            board.noteGrid(1, notes(9), side = 3, textSize = 26f).markedTextSize.shouldBeNear(0.9f * slot.width)
         }
 
         should("have no slots and no text for zero notes") {

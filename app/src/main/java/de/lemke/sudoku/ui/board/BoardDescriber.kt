@@ -52,7 +52,7 @@ class BoardDescriber(private val resources: Resources) {
             R.string.cell_description,
             position.row + 1,
             position.column + 1,
-            withMarks(content, render.marks, index),
+            withMarks(content, render, index),
         )
     }
 
@@ -69,19 +69,29 @@ class BoardDescriber(private val resources: Resources) {
 
     private fun withMarks(
         content: String,
-        marks: BoardMarks?,
+        render: BoardRender,
         index: Int,
     ): String {
-        if (marks == null) return content
+        val marks = render.marks ?: return content
         val withReason = if (marks.isReason(index)) resources.getString(R.string.cell_reason, content) else content
-        val withTarget = if (index == marks.target) resources.getString(R.string.cell_target, withReason) else withReason
+        val withRing =
+            when {
+                // "Wrong" already says what the ring is about.
+                render.board[index].error -> withReason
+
+                index == marks.target -> resources.getString(R.string.cell_target, withReason)
+
+                index in marks.changed -> resources.getString(R.string.cell_changed, withReason)
+
+                else -> withReason
+            }
         val withSpots =
             if (marks.hasTwoGroups) {
-                withTarget
+                withRing
                     .withEach(marks.digitsFilledIn(index), R.string.cell_note_filled)
                     .withEach(marks.digitsOutlinedIn(index), R.string.cell_note_outlined)
             } else {
-                withTarget
+                withRing
             }
         return withSpots.withEach(marks.digitsRuledOutIn(index), R.string.cell_ruled_out)
     }

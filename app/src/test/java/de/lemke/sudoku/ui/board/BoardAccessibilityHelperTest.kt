@@ -191,6 +191,22 @@ class BoardAccessibilityHelperTest {
     }
 
     @Test
+    fun `a cell that a step has changed is called changed`() {
+        show(POINTING.render(HintStage.DONE))
+
+        description(53) shouldBe "Row 6, column 9, empty, notes 2, 3, 6, 8, changed"
+        description(8) shouldBe "Row 1, column 9, empty, notes 7, 8"
+    }
+
+    @Test
+    fun `a wrong number in question is only called wrong`() {
+        val board = POINTING.board.let { it.with(53, it[53].copy(value = it[53].solution % 9 + 1)) }
+        show(BoardRender(board, marks = BoardMarks(target = 53)))
+
+        description(53).endsWith(", wrong") shouldBe true
+    }
+
+    @Test
     fun `two groups are told apart by their spots`() {
         show(COLORING.render(HintStage.WHY))
 
@@ -230,7 +246,7 @@ class BoardAccessibilityHelperTest {
         show(COLORING.render(HintStage.WHY))
 
         description(18) shouldBe "Fila 3, columna 1, vacía, notas 4, 7, 7 con círculo relleno"
-        description(10) shouldBe "Fila 2, columna 2, vacía, notas 4, 7, 7 con círculo vacío"
+        description(10) shouldBe "Fila 2, columna 2, vacía, notas 4, 7, 7 con recuadro"
     }
 
     @Test

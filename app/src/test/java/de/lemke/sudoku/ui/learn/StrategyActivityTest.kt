@@ -22,6 +22,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import androidx.core.view.descendants
+import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
@@ -31,11 +32,11 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import de.lemke.commonutils.HiltTestRule
 import de.lemke.commonutils.idleMainLooper
+import de.lemke.sudoku.data.UserSettings
 import de.lemke.sudoku.ui.NAVIGATION_BAR_HEIGHT
 import de.lemke.sudoku.ui.bottomInWindow
 import de.lemke.sudoku.ui.page
 import de.lemke.sudoku.ui.showNavigationBar
-import io.kotest.assertions.withClue
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.ints.shouldBeGreaterThan
@@ -49,6 +50,8 @@ import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,6 +59,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import dev.oneuiproject.oneui.design.R as designR
 
 @HiltAndroidTest
@@ -64,6 +68,14 @@ import dev.oneuiproject.oneui.design.R as designR
 class StrategyActivityTest {
     @get:Rule(order = 0)
     val hiltRule = HiltTestRule(this)
+
+    @Inject
+    lateinit var settings: UserSettings
+
+    @Before
+    fun setup() {
+        hiltRule.inject()
+    }
 
     private fun launch(
         page: StrategyPage?,
@@ -83,72 +95,93 @@ class StrategyActivityTest {
 
     private val TextView.string: String get() = text.toString()
 
-    private val StrategyActivity.scene: String get() = binding.explanation.sceneText.string
+    private val StrategyActivity.step: String get() = binding.step.text.string
 
-    private val StrategyActivity.progress: String get() = binding.navigation.progress.string
+    private val StrategyActivity.label: String get() = binding.step.label.string
+
+    private val StrategyActivity.nextLabel: String get() = binding.navigation.nextButton.string
+
+    private val StrategyActivity.backLabel: String get() = binding.navigation.backButton.string
 
     private fun StrategyActivity.next() = binding.navigation.nextButton.performClick()
 
     private fun StrategyActivity.back() = binding.navigation.backButton.performClick()
 
-    /** `CardItemView` registers its click listener on the inner container, so a click on the card itself reaches no listener. */
-    private fun StrategyActivity.openNextPage() =
-        binding.explanation.nextPage
-            .findViewById<View>(designR.id.cardview_container)
-            .performClick()
+    private fun StrategyActivity.openNextPage() {
+        val page = pageTitle
+        while (pageTitle == page) next()
+    }
+
+    private fun View.titleOfTip(): TextView = findViewById(designR.id.tv_tip_title)
+
+    private fun View.textOfTip(): String = findViewById<TextView>(designR.id.tv_tip_content).string
 
     @Test
-    fun `Next and Back lead through the scenes`() =
+    fun `Next and Back lead through the steps`() =
         onPage(StrategyPage.POINTING) { activity ->
             activity.pageTitle shouldBe "Pointing"
             activity.binding.toolbarLayout.collapsedSubtitle
                 .shouldBeNull()
-            activity.binding.lookForText.string shouldBe "A number whose places in a block all lie in one row or one column."
-            activity.binding.explanation.tipText.string shouldBe "Three places in one line work just as well as two."
-            activity.scene shouldBe "This block still needs an 8."
-            activity.progress shouldBe "1 of 4"
-            activity.binding.navigation.backButton.isEnabled
-                .shouldBeFalse()
+            activity.label shouldBe "Look for"
+            activity.step shouldBe "A number whose places in a block all lie in one row or one column."
+            activity.binding.step.progress.max shouldBe 5
+            activity.binding.step.progress.progress shouldBe 1
+            activity.backLabel shouldBe "Previous strategy\nNaked Single"
+            activity.nextLabel shouldBe "Next"
 
             activity.next()
-            activity.scene shouldBe "It fits only into the two cells with the filled spot. Both lie in the same column."
-            activity.binding.navigation.backButton.isEnabled
-                .shouldBeTrue()
+            activity.label shouldBe "Step 2 of 5"
+            activity.step shouldBe "This block still needs an 8."
+            activity.binding.step.progress.progress shouldBe 2
+            activity.backLabel shouldBe "Back"
             activity.next()
-            activity.scene shouldBe "One of them gets the 8. So no other cell of the column can have it. The crossed-out 8s go."
-            activity.binding.navigation.nextButton.isEnabled
-                .shouldBeTrue()
+            activity.step shouldBe "It fits only into the two cells with the filled spot. Both lie in the same column."
             activity.next()
-            activity.scene shouldBe "Done. No number yet, but it helps: the fourth row now has only one place for the 8."
-            activity.progress shouldBe "4 of 4"
-            activity.binding.navigation.nextButton.isEnabled
+            activity.step shouldBe "One of them gets the 8. So no other cell of the column can have it. The crossed-out 8s go."
+            activity.binding.step.tip.isVisible
                 .shouldBeFalse()
+            activity.next()
+            activity.step shouldBe "Done. No number yet, but it helps: the fourth row now has only one place for the 8."
+            activity.label shouldBe "Step 5 of 5"
+            activity.nextLabel shouldBe "Next strategy\nClaiming"
 
             activity.back()
-            activity.progress shouldBe "3 of 4"
+            activity.label shouldBe "Step 4 of 5"
         }
 
     @Test
-    fun `the board follows the scene and takes no taps`() =
+    fun `only the last step gives the tip`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            repeat(4) { activity.next() }
+
+            val tip = activity.binding.step.tip
+            tip.isVisible.shouldBeTrue()
+            tip.titleOfTip().string shouldBe "Tip"
+            tip.textOfTip() shouldBe "Three places in one line work just as well as two."
+            ViewCompat.isAccessibilityHeading(tip.titleOfTip()).shouldBeTrue()
+        }
+
+    @Test
+    fun `the board follows the step and takes no taps`() =
         onPage(StrategyPage.POINTING) { activity ->
             val board = activity.binding.board
             board.onCellClick.shouldBeNull()
             board.isFocusable.shouldBeFalse()
-            board.render shouldBe StrategyPage.POINTING.example.render(0)
+            board.render shouldBe StrategyPage.POINTING.example.render(1)
 
             activity.next()
 
-            board.render shouldBe StrategyPage.POINTING.example.render(1)
+            board.render shouldBe StrategyPage.POINTING.example.render(0)
         }
 
     @Test
-    fun `each scene is announced once`() =
+    fun `each step is announced once`() =
         launch(StrategyPage.POINTING) { scenario ->
             var changes = 0
             scenario.onActivity { activity ->
-                activity.binding.explanation.sceneText
+                activity.binding.step.text
                     .doAfterTextChanged { changes++ }
-                ViewCompat.getAccessibilityLiveRegion(activity.binding.explanation.sceneText) shouldBe
+                ViewCompat.getAccessibilityLiveRegion(activity.binding.step.text) shouldBe
                     ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE
                 activity.next()
                 changes shouldBe 1
@@ -158,53 +191,56 @@ class StrategyActivityTest {
             scenario.moveToState(Lifecycle.State.RESUMED)
             scenario.onActivity { activity ->
                 changes shouldBe 1
-                activity.openNextPage()
+                activity.back()
                 changes shouldBe 2
+                activity.back()
+                changes shouldBe 3
             }
         }
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
-    fun `each scene text comes into view with the largest font in landscape`() {
+    fun `each step text comes into view with the largest font in landscape`() {
         RuntimeEnvironment.setFontScale(2f)
-        shouldShowEachSceneText()
+        shouldShowEachStepText()
     }
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
-    fun `each scene text comes into view on a small phone`() = shouldShowEachSceneText()
+    fun `each step text comes into view on a small phone`() = shouldShowEachStepText()
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-port-xhdpi")
-    fun `each scene text comes into view with the largest font on a small phone`() {
+    fun `each step text comes into view with the largest font on a small phone`() {
         RuntimeEnvironment.setFontScale(2f)
-        shouldShowEachSceneText()
+        shouldShowEachStepText()
     }
 
-    private fun shouldShowEachSceneText() =
+    private fun shouldShowEachStepText() =
         onPage(StrategyPage.POINTING) { activity ->
             activity.showNavigationBar()
             activity.settle()
             activity.binding.pageScroll.scrollY shouldBe 0
 
-            repeat(3) {
+            repeat(4) {
                 activity.next()
                 activity.settle()
-                activity.shouldShowSceneText()
+                activity.shouldShowStepText()
             }
             activity.binding.pageScroll.scrollTo(0, 0)
             activity.back()
             activity.settle()
-            activity.shouldShowSceneText()
+            activity.shouldShowStepText()
         }
 
-    private fun shouldShowTheSceneAfter(change: () -> Unit) =
-        launch(StrategyPage.EMPTY_RECTANGLE) { scenario ->
+    private fun shouldShowTheStepAfter(change: () -> Unit) =
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
             scenario.onActivity { activity ->
                 activity.settle()
-                activity.next()
+                repeat(3) { activity.next() }
                 activity.settle()
-                activity.shouldShowSceneText()
+                activity.binding.pageScroll.scrollY shouldBeGreaterThan 0
+                activity.shouldShowStepText()
             }
 
             change()
@@ -212,50 +248,32 @@ class StrategyActivityTest {
 
             scenario.onActivity { activity ->
                 activity.settle()
-                activity.progress shouldStartWith "2 of "
-                activity.shouldShowSceneText()
+                activity.label shouldBe "Step 4 of 5"
+                activity.shouldShowStepText()
             }
         }
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-port-hdpi")
-    fun `a rotation keeps the scene text in view`() = shouldShowTheSceneAfter { RuntimeEnvironment.setQualifiers("w640dp-h360dp-land") }
+    fun `a rotation keeps the step text in view`() = shouldShowTheStepAfter { RuntimeEnvironment.setQualifiers("w640dp-h360dp-land") }
 
     @Test
     @Config(qualifiers = "w360dp-h640dp-port-hdpi")
-    fun `a change to dark mode keeps the scroll position`() =
-        launch(StrategyPage.EMPTY_RECTANGLE) { scenario ->
-            var before = 0
-            scenario.onActivity { activity ->
-                activity.settle()
-                activity.next()
-                activity.settle()
-                activity.binding.pageScroll.scrollBy(0, 10)
-                before = activity.binding.pageScroll.scrollY
-                before shouldBeGreaterThan 10
-            }
+    fun `a change to dark mode keeps the step text in view`() = shouldShowTheStepAfter { RuntimeEnvironment.setQualifiers("+night") }
 
-            RuntimeEnvironment.setQualifiers("+night")
-            scenario.recreate()
-
-            scenario.onActivity { activity ->
-                activity.settle()
-                activity.binding.pageScroll.scrollY shouldBe before
-            }
-        }
-
-    private fun StrategyActivity.shouldShowSceneText() {
-        val text = binding.explanation.sceneText
+    private fun StrategyActivity.shouldShowStepText() {
+        val text = binding.step.text
         val top = topInPage(text)
         top shouldBeInRange shownPart()
         if (text.height <= binding.pageScroll.height) top + text.height shouldBeInRange shownPart()
     }
 
     @Test
-    @Config(qualifiers = "w411dp-h731dp-port-xhdpi")
-    fun `the board stays in view with the scene text where both fit`() =
-        onPage(StrategyPage.POINTING) { activity ->
+    @Config(qualifiers = "w411dp-h720dp-port-xhdpi")
+    fun `the board stays in view with the step text where both fit`() =
+        onPage(StrategyPage.UNIQUE_RECTANGLE_1) { activity ->
             activity.showNavigationBar()
+            repeat(3) { activity.next() }
             activity.settle()
             with(activity.binding.pageScroll) { scrollTo(0, getChildAt(0).height - height) }
             activity.topInPage(activity.binding.board) shouldBeLessThan activity.shownPart().first
@@ -264,7 +282,7 @@ class StrategyActivityTest {
             activity.settle()
 
             activity.topInPage(activity.binding.board) shouldBeInRange activity.shownPart()
-            activity.shouldShowSceneText()
+            activity.shouldShowStepText()
         }
 
     private fun StrategyActivity.topInPage(view: View): Int =
@@ -279,59 +297,9 @@ class StrategyActivityTest {
     }
 
     @Test
-    fun `the cards below the scene keep their place`() {
-        shouldKeepTheCardsInPlace()
-    }
-
-    @Test
-    @Config(qualifiers = "+de-w411dp-h731dp-port-xhdpi")
-    fun `the cards below the scene keep their place in German`() {
-        shouldKeepTheCardsInPlace() shouldBeGreaterThan 4
-    }
-
-    @Test
-    @Config(qualifiers = "+es-w360dp-h640dp-port-xhdpi")
-    fun `the cards below the scene keep their place in Spanish`() {
-        shouldKeepTheCardsInPlace() shouldBeGreaterThan 4
-    }
-
-    /** Walks through all pages and returns the most lines of a scene. */
-    private fun shouldKeepTheCardsInPlace(): Int {
-        var mostLines = 0
-        onPage(StrategyPage.entries.first()) { activity ->
-            StrategyPage.entries.forEach { page ->
-                val places =
-                    page.example.scenes.map {
-                        activity.settle()
-                        mostLines = maxOf(mostLines, activity.binding.explanation.sceneText.lineCount)
-                        val place = activity.topInPage(activity.binding.explanation.tipTitle)
-                        activity.next()
-                        place
-                    }
-                withClue(page) { places.distinct().size shouldBe 1 }
-                if (page.next != null) activity.openNextPage()
-            }
-        }
-        return mostLines
-    }
-
-    @Test
-    fun `the page reserves no more than its longest scene needs`() =
-        onPage(StrategyPage.POINTING) { activity ->
-            activity.settle()
-            val explanation = activity.binding.explanation
-
-            explanation.sceneSpace.childCount shouldBe 4
-            explanation.sceneSpace.height shouldBe explanation.sceneText.height
-
-            activity.openNextPage()
-
-            explanation.sceneSpace.childCount shouldBe StrategyPage.CLAIMING.example.scenes.size
-        }
-
-    @Test
     fun `the board tells TalkBack its marked cells`() =
         onPage(StrategyPage.POINTING) { activity ->
+            activity.next()
             val board = activity.binding.board
             val look = board.contentDescription.toString()
             look shouldStartWith "Sudoku board, 9 by 9. Row 1, column 7, 6, given. "
@@ -348,36 +316,104 @@ class StrategyActivityTest {
 
             activity.next()
             board.contentDescription shouldBe
-                "Sudoku board, 9 by 9. Row 4, column 9, empty, notes 3. Row 6, column 9, empty, notes 2, 3, 6"
+                "Sudoku board, 9 by 9. Row 4, column 9, empty, notes 3, changed. Row 6, column 9, empty, notes 2, 3, 6, changed"
         }
 
     @Test
     fun `the board tells TalkBack where the number goes`() =
         onPage(StrategyPage.FULL_HOUSE) { activity ->
             activity.next()
+            activity.next()
             activity.binding.board.contentDescription
                 .toString() shouldContain "Row 4, column 3, empty, target"
 
             activity.next()
-            activity.binding.board.contentDescription shouldBe "Sudoku board, 9 by 9. Row 4, column 3, 7"
+            activity.binding.board.contentDescription shouldBe "Sudoku board, 9 by 9. Row 4, column 3, 7, changed"
         }
 
     @Test
-    fun `the link opens the next page at its first scene`() =
+    fun `the last step opens the next page at its first step`() =
         onPage(StrategyPage.HIDDEN_SINGLE) { activity ->
             activity.showNavigationBar()
-            activity.next()
-            activity.binding.pageScroll.scrollTo(0, 50)
-            activity.binding.explanation.nextPage.title shouldBe "Naked Single"
-
             activity.openNextPage()
 
             activity.pageTitle shouldBe "Naked Single"
             ViewCompat.getAccessibilityPaneTitle(activity.binding.content) shouldBe "Naked Single"
-            activity.progress shouldBe "1 of 4"
+            activity.label shouldBe "Look for"
             activity.binding.pageScroll.scrollY shouldBe 0
-            activity.binding.explanation.nextPage.title shouldBe "Pointing"
         }
+
+    @Test
+    fun `the first step opens the page before at its first step`() =
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.back()
+
+            activity.pageTitle shouldBe "Naked Single"
+            activity.label shouldBe "Look for"
+            activity.backLabel shouldBe "Previous strategy\nHidden Single"
+        }
+
+    @Test
+    fun `the first page has no way back and the last one ends with Done`() {
+        onPage(StrategyPage.entries.first()) { activity ->
+            activity.binding.navigation.backButton.isVisible
+                .shouldBeFalse()
+            activity.next()
+            activity.binding.navigation.backButton.isVisible
+                .shouldBeTrue()
+        }
+        onPage(StrategyPage.entries.last()) { activity ->
+            while (activity.nextLabel == "Next") activity.next()
+            activity.nextLabel shouldBe "Done"
+            activity.isFinishing.shouldBeFalse()
+
+            activity.next()
+
+            activity.isFinishing.shouldBeTrue()
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `new marks enter when the page goes on and stand still when it goes back`() =
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.marksMove().shouldBeTrue()
+                repeat(2) {
+                    activity.next()
+                    activity.marksMove().shouldBeTrue()
+                }
+                activity.back()
+                activity.marksMove().shouldBeFalse()
+                activity.next()
+                activity.marksMove().shouldBeTrue()
+            }
+
+            scenario.recreate()
+
+            scenario.onActivity { activity ->
+                activity.settle()
+                activity.marksMove().shouldBeFalse()
+            }
+        }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `without animations the marks stand still`() {
+        settings.animationsEnabled = false
+        onPage(StrategyPage.POINTING) { activity ->
+            activity.settle()
+            activity.next()
+            activity.marksMove().shouldBeFalse()
+        }
+    }
+
+    private fun StrategyActivity.marksMove(): Boolean {
+        val before = binding.board.drawToBitmap()
+        shadowOf(mainLooper).idleFor(500, TimeUnit.MILLISECONDS)
+        return !binding.board.drawToBitmap().sameAs(before)
+    }
 
     @Test
     @Config(qualifiers = "w640dp-h360dp-land-xhdpi")
@@ -386,10 +422,10 @@ class StrategyActivityTest {
         onPage(StrategyPage.POINTING) { activity ->
             activity.showNavigationBar()
             activity.settle()
-            activity.next()
+            repeat(4) { activity.next() }
             idleMainLooper()
 
-            activity.openNextPage()
+            activity.next()
             activity.settle()
 
             activity.binding.pageScroll.scrollY shouldBe 0
@@ -403,11 +439,11 @@ class StrategyActivityTest {
         onPage(StrategyPage.POINTING) { activity ->
             activity.showNavigationBar()
             activity.settle()
-            activity.next()
+            repeat(4) { activity.next() }
             activity.settle()
             activity.binding.pageScroll.scrollY shouldBeGreaterThan 0
 
-            activity.openNextPage()
+            activity.next()
             activity.settle()
 
             activity.binding.pageScroll.scrollY shouldBe 0
@@ -417,10 +453,7 @@ class StrategyActivityTest {
     @Test
     fun `a scene without a step names its marked cells`() =
         onPage(StrategyPage.LINKS) { activity ->
-            repeat(4) {
-                activity.binding.navigation.nextButton
-                    .performClick()
-            }
+            repeat(5) { activity.next() }
 
             activity.binding.board.contentDescription
                 .toString() shouldBe
@@ -430,30 +463,27 @@ class StrategyActivityTest {
     @Test
     fun `only the strategies for one solution say that they need it`() =
         onPage(StrategyPage.XY_CHAIN) { activity ->
-            activity.binding.oneSolution.root.isVisible
+            activity.binding.step.oneSolution.isVisible
                 .shouldBeFalse()
 
             activity.openNextPage()
 
             activity.pageTitle shouldBe "Unique Rectangle"
-            activity.binding.oneSolution.root.isVisible
-                .shouldBeTrue()
-            activity.binding.oneSolution.oneSolutionTitle.string shouldBe "Needs exactly one solution"
-            ViewCompat.isAccessibilityHeading(activity.binding.oneSolution.oneSolutionTitle).shouldBeTrue()
-        }
+            val oneSolution = activity.binding.step.oneSolution
+            oneSolution.isVisible.shouldBeTrue()
+            oneSolution.titleOfTip().string shouldBe "Needs exactly one solution"
+            ViewCompat.isAccessibilityHeading(oneSolution.titleOfTip()).shouldBeTrue()
 
-    @Test
-    fun `the last page has no link`() =
-        onPage(StrategyPage.entries.last()) { activity ->
-            activity.binding.explanation.nextPageCard.isVisible
-                .shouldBeFalse()
+            activity.next()
+
+            oneSolution.isVisible.shouldBeFalse()
         }
 
     @Test
     fun `without a page the first one opens`() = onPage(page = null) { activity -> activity.pageTitle shouldBe "Full House" }
 
     @Test
-    fun `a rotation keeps the page and the scene`() =
+    fun `a rotation keeps the page and the step`() =
         launch(StrategyPage.POINTING) { scenario ->
             scenario.onActivity { activity ->
                 activity.openNextPage()
@@ -465,7 +495,7 @@ class StrategyActivityTest {
 
             scenario.onActivity { activity ->
                 activity.pageTitle shouldBe "Claiming"
-                activity.progress shouldBe "2 of 4"
+                activity.label shouldBe "Step 2 of 5"
             }
         }
 
@@ -498,6 +528,7 @@ class StrategyActivityTest {
         onPage(StrategyPage.HIDDEN_SINGLE) { activity ->
             activity.showNavigationBar()
 
+            activity.binding.navigation.nextButton.top shouldBeLessThan activity.binding.navigation.backButton.top
             activity.binding.navigation.root
                 .bottomInWindow() shouldBeLessThanOrEqual activity.page.height - NAVIGATION_BAR_HEIGHT
             activity.binding.navigation.root.descendants
@@ -505,6 +536,10 @@ class StrategyActivityTest {
                 .forEach { it.shouldNotBeCut() }
             activity.binding.pageScroll.height shouldBeGreaterThan 0
             activity.binding.board.height shouldBeGreaterThan 0
+
+            activity.next()
+            activity.settle()
+            activity.binding.navigation.nextButton.top shouldBe activity.binding.navigation.backButton.top
         }
     }
 

@@ -18,34 +18,28 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center_vertical"
     android:orientation="horizontal">
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/back_button"
         style="@style/ButtonStyle.Filled"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_margin="4dp"
         android:layout_weight="1"
+        android:maxLines="6"
         android:minWidth="0dp"
-        android:text="@string/strategy_back" />
-
-    <TextView
-        android:id="@+id/progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:paddingHorizontal="16dp"
-        android:textColor="@color/commonutils_secondary_text_icon_color"
-        android:textSize="16sp"
-        tools:text="@string/lesson_progress" />
+        tools:text="@string/strategy_back" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/next_button"
         style="@style/ButtonStyle.Colored"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_margin="4dp"
         android:layout_weight="1"
+        android:maxLines="6"
         android:minWidth="0dp"
-        android:text="@string/strategy_next" />
+        tools:text="@string/strategy_next" />
 
 </LinearLayout>

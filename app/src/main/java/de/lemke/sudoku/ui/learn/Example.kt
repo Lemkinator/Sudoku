@@ -99,6 +99,12 @@ sealed class Example(
 ) {
     abstract val scenes: List<Scene>
 
+    /** The scene whose marks show what to look for. */
+    abstract val searchSceneIndex: Int
+
+    /** The marks that stand for the whole strategy. */
+    abstract val pattern: BoardMarks
+
     protected val positionBoard: Board by lazy {
         val start = Board.of(SIZE, solution.map { it.digitToInt() }, puzzle.indices.filter { puzzle[it] != EMPTY }.toSet())
         Board(SIZE, start.cells.mapIndexed { index, cell -> if (position[index] == EMPTY) cell else cell.copy(value = cell.solution) })
@@ -128,17 +134,18 @@ class HandMarkedExample(
     position: String,
     solution: String,
     override val scenes: List<HandMarkedScene>,
+    override val searchSceneIndex: Int,
 ) : Example(puzzle, position, solution) {
-    override fun render(sceneIndex: Int): BoardRender {
-        val scene = scenes[sceneIndex]
-        val candidates = scene.cells.associateWith { notedBoard[it].notes }
-        return BoardRender(
-            board = notedBoard,
-            marks = BoardMarks(scene.area, filled = scene.filled, outlined = scene.outlined, candidates = candidates),
-        )
-    }
+    override val pattern: BoardMarks get() = marksOf(scenes[searchSceneIndex])
+
+    override fun render(sceneIndex: Int): BoardRender = BoardRender(notedBoard, marks = marksOf(scenes[sceneIndex]))
 
     override fun cellsOf(sceneIndex: Int): List<Int> = scenes[sceneIndex].cells.sorted()
+
+    private fun marksOf(scene: HandMarkedScene): BoardMarks {
+        val candidates = scene.cells.associateWith { notedBoard[it].notes }
+        return BoardMarks(scene.area, filled = scene.filled, outlined = scene.outlined, candidates = candidates)
+    }
 }
 
 /**
@@ -158,6 +165,11 @@ class StepExample(
         SudokuEngine().steps(RULES, digits, technique).first { it.removes + setOfNotNull(it.places) == changes }
     }
 
+    /** The reason. A page that has none tells it all with the area. */
+    override val searchSceneIndex: Int = scenes.indexOfFirst { it.stage == SceneStage.REASON }.coerceAtLeast(0)
+
+    override val pattern: BoardMarks get() = marksOf(step, HintStage.WHY)
+
     /** The position, with every possible note if the step is about notes. */
     private val before: Board by lazy { if (step.removes.isEmpty()) positionBoard else notedBoard }
 
@@ -176,15 +188,18 @@ class StepExample(
     override fun render(sceneIndex: Int): BoardRender = render(scenes[sceneIndex].stage)
 
     /** The marked cells, or the changed ones once the step is done. */
-    override fun cellsOf(sceneIndex: Int): List<Int> {
-        val marks = render(sceneIndex).marks
-        val cells = if (marks == null) (step.removes + setOfNotNull(step.places)).map { it.cell }.toSet() else marks.markedCells
-        return cells.sorted()
-    }
+    override fun cellsOf(sceneIndex: Int): List<Int> =
+        render(sceneIndex)
+            .marks
+            ?.markedCells
+            .orEmpty()
+            .sorted()
 
     fun render(stage: SceneStage): BoardRender {
-        val marks =
-            marksOf(step, stage.hintStage)?.let { if (stage.showsResult) it else it.copy(ruledOut = emptySet(), target = null) }
-        return BoardRender(if (stage == SceneStage.DONE) after else before, marks = marks)
+        val marks = marksOf(step, stage.hintStage)
+        return BoardRender(
+            board = if (stage == SceneStage.DONE) after else before,
+            marks = if (stage.showsResult) marks else marks.copy(ruledOut = emptySet(), target = null),
+        )
     }
 }

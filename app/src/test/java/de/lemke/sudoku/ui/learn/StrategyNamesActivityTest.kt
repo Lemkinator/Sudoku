@@ -144,7 +144,7 @@ class StrategyNamesActivityTest {
                     "Hinge" to StrategyPage.EMPTY_RECTANGLE,
                     "Rectangle Elimination" to StrategyPage.EMPTY_RECTANGLE,
                     "Uniqueness Test 1" to StrategyPage.UNIQUE_RECTANGLE_1,
-                    "Uniqueness Tests 2–6" to StrategyPage.UNIQUE_RECTANGLES_2_TO_6,
+                    "Uniqueness Tests 2–\u20606" to StrategyPage.UNIQUE_RECTANGLES_2_TO_6,
                     "Bivalue Universal Grave" to StrategyPage.BUG_PLUS_ONE,
                     "Finned X-Wing" to StrategyPage.FINNED_FISH,
                     "Sashimi X-Wing" to StrategyPage.FINNED_FISH,

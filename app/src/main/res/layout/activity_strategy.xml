@@ -29,7 +29,6 @@
         android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginHorizontal="@dimen/game_margin"
         android:layout_marginBottom="@dimen/game_margin"
         android:orientation="vertical">
 
@@ -44,39 +43,15 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <dev.oneuiproject.oneui.widget.RoundedLinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="?android:colorBackground"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
-                    android:paddingTop="12dp">
-
-                    <TextView
-                        android:id="@+id/look_for_title"
-                        style="@style/Learn.Title"
-                        android:text="@string/strategy_look_for" />
-
-                    <TextView
-                        android:id="@+id/look_for_text"
-                        style="@style/Learn.Text"
-                        tools:text="@string/strategy_pointing_look" />
-
-                    <include
-                        android:id="@+id/one_solution"
-                        layout="@layout/strategy_one_solution" />
-
-                </dev.oneuiproject.oneui.widget.RoundedLinearLayout>
-
                 <de.lemke.sudoku.ui.board.SudokuBoardView
                     android:id="@+id/board"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginVertical="4dp" />
+                    android:layout_marginHorizontal="@dimen/strategy_board_margin" />
 
                 <include
-                    android:id="@+id/explanation"
-                    layout="@layout/strategy_explanation" />
+                    android:id="@+id/step"
+                    layout="@layout/strategy_step" />
 
             </LinearLayout>
 
@@ -87,7 +62,7 @@
             layout="@layout/strategy_navigation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
+            android:layout_marginHorizontal="6dp" />
 
     </LinearLayout>
 

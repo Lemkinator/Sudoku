@@ -20,6 +20,7 @@ import de.lemke.sudoku.domain.model.NoteMask
 import de.lemke.sudoku.engine.Rules
 import de.lemke.sudoku.engine.Solutions
 import de.lemke.sudoku.engine.SudokuEngine
+import de.lemke.sudoku.ui.board.BoardMarks
 import de.lemke.sudoku.ui.game.BoardInput
 import de.lemke.sudoku.ui.game.InputTap
 import de.lemke.sudoku.ui.game.Selection
@@ -118,13 +119,13 @@ class LessonTest : ShouldSpec(
         }
 
         should("each task marks the cells its text talks about") {
-            LessonState().marked shouldBe setOf(0, 1, 2, 3)
-            atColumn.marked shouldBe setOf(2, 6, 10, 14)
-            atBlock.marked shouldBe setOf(2, 3, 6, 7)
-            atAll.marked shouldBe setOf(1, 5, 8, 9, 12, 13, 14, 15)
-            atNotes.marked shouldBe setOf(15)
-            atCleanup.marked shouldBe setOf(11)
-            atFree.marked shouldBe emptySet()
+            LessonState().marks shouldBe BoardMarks(area = setOf(0, 1, 2, 3), target = 2)
+            atColumn.marks shouldBe BoardMarks(area = setOf(2, 6, 10, 14), target = 6)
+            atBlock.marks shouldBe BoardMarks(area = setOf(2, 3, 6, 7), target = 7)
+            atAll.marks shouldBe BoardMarks(area = setOf(1, 5, 8, 9, 12, 13, 14, 15), target = 13)
+            atNotes.marks shouldBe BoardMarks(target = 15)
+            atCleanup.marks shouldBe BoardMarks(target = 11)
+            atFree.marks shouldBe null
         }
 
         should("a tap on another cell points to the right one and selects nothing") {

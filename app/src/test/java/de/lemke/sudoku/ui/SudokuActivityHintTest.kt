@@ -17,6 +17,7 @@
 package de.lemke.sudoku.ui
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.Animatable
@@ -33,6 +34,7 @@ import android.widget.TextView
 import androidx.core.graphics.createBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.children
+import androidx.core.view.drawToBitmap
 import androidx.core.view.isVisible
 import androidx.core.widget.doOnTextChanged
 import androidx.lifecycle.Lifecycle
@@ -251,8 +253,7 @@ class SudokuActivityHintTest {
             activity.hintText() shouldBe "These notes are gone. No number yet."
             activity.labels() shouldBe listOf("Done", "Next step")
             activity.binding.board.render
-                ?.marks
-                .shouldBeNull()
+                ?.ringed shouldBe setOf(35, 53)
 
             activity.tapPanel("Next step")
             activity.labels() shouldBe listOf("Close", "Why?")
@@ -261,7 +262,12 @@ class SudokuActivityHintTest {
 
             activity.hintText() shouldBe "The 8 is in."
             activity.labels() shouldBe listOf("Done")
+            activity.binding.board.render
+                ?.ringed shouldBe setOf(33)
             activity.tapPanel("Done")
+            activity.binding.board.render
+                ?.marks
+                .shouldBeNull()
             activity.isPanelOpen().shouldBeFalse()
             activity.binding.gameButtons.isVisible
                 .shouldBeTrue()
@@ -467,7 +473,7 @@ class SudokuActivityHintTest {
             activity.hintText() shouldBe "One number is wrong. Delete it first."
             activity.labels() shouldBe listOf("Close", "Delete number")
             activity.binding.board.render
-                ?.ringed shouldBe 5
+                ?.ringed shouldBe setOf(5)
 
             activity.tapPanel("Delete number")
             activity.isPanelOpen().shouldBeFalse()
@@ -653,6 +659,46 @@ class SudokuActivityHintTest {
                 it.labels() shouldBe listOf("Close", "Back", "Do it")
             }
         }
+
+    private fun SudokuActivity.boardPicture(): Bitmap = binding.board.drawToBitmap()
+
+    /** Whether the marks change within half a breath. */
+    private fun SudokuActivity.marksMove(): Boolean {
+        val before = boardPicture()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        return !boardPicture().sameAs(before)
+    }
+
+    @Test
+    fun `the marks move when the hint goes on and stand still when it goes back`() {
+        userSettings.animationsEnabled = true
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { activity ->
+                activity.openHint()
+                activity.marksMove().shouldBeTrue()
+                activity.tapPanel("Why?")
+                activity.marksMove().shouldBeTrue()
+                activity.tapPanel("Back")
+                activity.marksMove().shouldBeFalse()
+                activity.tapPanel("Why?")
+                activity.tapPanel("Do it")
+                activity.marksMove().shouldBeTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `the marks of a recreated screen stand still`() {
+        userSettings.animationsEnabled = true
+        launchScenario(example4) { scenario ->
+            scenario.onActivity { it.openHint() }
+
+            scenario.recreate()
+            idleMainLooper()
+
+            scenario.onActivity { it.marksMove().shouldBeFalse() }
+        }
+    }
 
     @Test
     fun `a pause hides the hint and keeps it`() =

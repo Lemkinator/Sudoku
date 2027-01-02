@@ -108,7 +108,7 @@ class HintTextTest {
                         ).findAll(localized.getString(reason.text)).map { it.groupValues[1].toInt() }
                     usedArguments.toSet() shouldBe if (reason.otherDigits.isEmpty()) setOf(1) else setOf(1, 2)
 
-                    val marks = marksOf(example.step, HintStage.WHY).shouldNotBeNull()
+                    val marks = marksOf(example.step, HintStage.WHY)
                     val text = localized.hintTextOf(HintPanel.Why(example.step), board, namesPlaces = false)
                     text.text shouldNotContain "%"
                     text.title.isBlank() shouldBe false
@@ -147,10 +147,10 @@ class HintTextTest {
                 "20b" to "Simple Coloring",
                 "21" to "Remote Pairs",
                 "22" to "Empty Rectangle",
-                "23a" to "Unique Rectangle, Types 2–6",
-                "23b" to "Unique Rectangle, Types 2–6",
-                "23c" to "Unique Rectangle, Types 2–6",
-                "23d" to "Unique Rectangle, Types 2–6",
+                "23a" to "Unique Rectangle, Types 2–\u20606",
+                "23b" to "Unique Rectangle, Types 2–\u20606",
+                "23c" to "Unique Rectangle, Types 2–\u20606",
+                "23d" to "Unique Rectangle, Types 2–\u20606",
                 "24" to "Hidden Rectangle",
                 "25" to "BUG+1",
                 "26" to "Jellyfish",
@@ -166,7 +166,7 @@ class HintTextTest {
             withClue("example $number") {
                 val text = why(example.step, example.noted())
                 val hasGroups = "filled" in text && "outlined" in text
-                val marks = marksOf(example.step, HintStage.WHY).shouldNotBeNull()
+                val marks = marksOf(example.step, HintStage.WHY)
                 // Of the first rectangle nothing but the notes that go matters.
                 if (number != "16") hasGroups shouldBe marks.hasTwoGroups
             }
@@ -308,9 +308,10 @@ class HintTextTest {
 
         HintPanel.Look(POINTING.step).renderOn(board)?.marks shouldBe marksOf(POINTING.step, HintStage.LOOK)
         (HintPanel.Why(POINTING.step) as HintPanel).renderOn(board)?.marks shouldBe marksOf(POINTING.step, HintStage.WHY)
-        HintPanel.WrongNumber(cell = 5).renderOn(board)?.ringed shouldBe 5
-        listOf(HintPanel.NumberDone(33, 8), HintPanel.NotesDone(POINTING.step, searching = false), HintPanel.Unexplained, null)
-            .forEach { it.renderOn(board).shouldBeNull() }
+        HintPanel.WrongNumber(cell = 5).renderOn(board)?.ringed shouldBe setOf(5)
+        HintPanel.NumberDone(33, 8).renderOn(board)?.ringed shouldBe setOf(33)
+        HintPanel.NotesDone(POINTING.step, searching = false).renderOn(board)?.ringed shouldBe setOf(35, 53)
+        listOf(HintPanel.Unexplained, null).forEach { it.renderOn(board).shouldBeNull() }
     }
 
     @Test

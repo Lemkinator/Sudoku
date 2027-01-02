@@ -22,6 +22,7 @@ import kotlin.math.sqrt
 
 private const val VALUE_TEXT_RATIO = 0.62f
 private const val NOTE_SLOT_RATIO = 0.7f
+private const val MARKED_TEXT_SCALE = 1.17f
 private const val NOTE_VALUE_RATIO = 0.6f
 private const val MAX_NOTE_SLOT_RATIO = 0.9f
 private const val MIN_NOTE_GRID_SIDE = 2
@@ -31,11 +32,15 @@ private const val SEARCH_STEPS = 12
 class NoteInk(
     val digit: List<InkDot>,
     val mark: List<InkDot>,
-)
+) {
+    val isMarked: Boolean get() = mark.isNotEmpty()
+}
 
+/** The places of the notes in a cell. A note with a mark is larger than the others. */
 class NoteGrid(
     val slots: List<Box>,
     val textSize: Float,
+    val markedTextSize: Float,
 )
 
 fun noteGridSide(count: Int): Int = if (count == 0) 0 else ceil(sqrt(count.toDouble())).toInt().coerceAtLeast(MIN_NOTE_GRID_SIDE)
@@ -88,12 +93,14 @@ fun BoardGeometry.noteGrid(
 ): NoteGrid {
     fun gridAt(share: Float): NoteGrid {
         val slots = noteSlots(contentBox(index, share), notes.size, side)
-        return NoteGrid(slots, min(textSize, MAX_NOTE_SLOT_RATIO * slots.first().width))
+        val most = MAX_NOTE_SLOT_RATIO * slots.first().width
+        return NoteGrid(slots, min(textSize, most), min(MARKED_TEXT_SCALE * textSize, most))
     }
 
     fun NoteGrid.isClear() =
         slots.zip(notes).all { (slot, note) ->
-            val ink = note.digit.map { it.scaledBy(this.textSize) } + note.mark.map { it.scaledBy(slot.width) }
+            val digitSize = if (note.isMarked) markedTextSize else this.textSize
+            val ink = note.digit.map { it.scaledBy(digitSize) } + note.mark.map { it.scaledBy(slot.width) }
             isClear(index, slot.centerX, slot.centerY, ink)
         }
 

@@ -206,6 +206,7 @@
     <string name="cell_note_filled">%1$s, %2$s filled</string>
     <string name="cell_note_outlined">%1$s, %2$s outlined</string>
     <string name="cell_target">%1$s, target</string>
+    <string name="cell_changed">%1$s, changed</string>
     <string name="cell_ruled_out">%1$s, %2$s goes away</string>
     <string name="restart">Restart</string>
     <string name="gameover">Gameover</string>
@@ -380,12 +381,15 @@
     <string name="strategies_more">There is more</string>
     <string name="strategies_more_summary">Names from other apps and books.</string>
     <string name="strategy_look_for">Look for</string>
+    <string name="strategy_step">Step %1$d of %2$d</string>
     <string name="strategy_one_solution">Needs exactly one solution</string>
     <string name="strategy_one_solution_why">A proper sudoku has exactly one solution, and this trick relies on it. An imported sudoku can have several. Then the trick proves nothing.</string>
     <string name="strategy_tip">Tip</string>
     <string name="strategy_back">Back</string>
     <string name="strategy_next">Next</string>
     <string name="strategy_next_page">Next strategy</string>
+    <string name="strategy_previous_page">Previous strategy</string>
+    <string name="strategy_done">Done</string>
 
     <string name="strategy_full_house_english" translatable="false">Full House</string>
     <string name="strategy_full_house">@string/strategy_full_house_english</string>
@@ -608,7 +612,7 @@
     <string name="strategy_unique_rectangle_done">Done. Only the 1 is left in that corner.</string>
     <string name="strategy_unique_rectangle_tip">Count the blocks. If the corners lie in four blocks, a swap breaks the blocks, and the trick does not work.</string>
 
-    <string name="strategy_rectangles_2_to_6_english" translatable="false">Unique Rectangle, Types 2–6</string>
+    <string name="strategy_rectangles_2_to_6_english" translatable="false">Unique Rectangle, Types 2–\u20606</string>
     <string name="strategy_rectangles_2_to_6">@string/strategy_rectangles_2_to_6_english</string>
     <string name="strategy_rectangles_2_to_6_summary">The same rectangle, with extra notes in more corners.</string>
     <string name="strategy_rectangles_2_to_6_look">Types 2 and 5: a rectangle in only two blocks, whose four free cells share two notes. Only two or three corners have one more note, the same one in each. A cell outside sees all these extra notes.</string>
@@ -719,7 +723,7 @@
     <string name="strategy_name_rectangle_elimination" translatable="false">Rectangle Elimination</string>
     <string name="strategy_name_uniqueness_test_1_english" translatable="false">Uniqueness Test 1</string>
     <string name="strategy_name_uniqueness_test_1">@string/strategy_name_uniqueness_test_1_english</string>
-    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2–6</string>
+    <string name="strategy_name_uniqueness_test_2_to_6_english" translatable="false">Uniqueness Tests 2–\u20606</string>
     <string name="strategy_name_uniqueness_test_2_to_6">@string/strategy_name_uniqueness_test_2_to_6_english</string>
     <string name="strategy_name_bivalue_universal_grave_english" translatable="false">Bivalue Universal Grave</string>
     <string name="strategy_name_bivalue_universal_grave">@string/strategy_name_bivalue_universal_grave_english</string>

@@ -18,6 +18,10 @@
 
     <dimen name="game_margin">10dp</dimen>
     <dimen name="control_button_gap">1dp</dimen>
+    <dimen name="strategy_board_margin">@dimen/game_margin</dimen>
+    <dimen name="strategy_column_width">320dp</dimen>
+    <dimen name="strategy_list_board">56dp</dimen>
+    <dimen name="strategy_list_gap">16dp</dimen>
     <dimen name="hint_panel_width">340dp</dimen>
     <dimen name="number_button_size">50dp</dimen>
     <dimen name="number_button_text_max">25sp</dimen>

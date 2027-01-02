@@ -80,6 +80,7 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         setContentView(binding.root)
         dailyReminderQuestion = DailyReminderQuestion(this, reminderViewModel)
         binding.toolbarLayout.showNavigationButtonAsBack = viewModel.openedFromSettings
+        binding.board.marksMove = userSettings.animationsEnabled
         binding.board.onCellClick = { viewModel.onTap(InputTap.Cell(it)) }
         binding.board.onCellLongClick = viewModel::onErased
         digitButtons.forEachIndexed { index, button -> button.setOnClickListener { viewModel.onTap(InputTap.Digit(index + 1)) } }
@@ -88,7 +89,7 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
             .forEach { ViewCompat.setAccessibilityHeading(it, true) }
         binding.end.strategiesButton.onSingleLaunchClick { popOverOrStartActivity<StrategiesActivity>() }
         binding.end.playButton.onSingleLaunchClick { finishOrAskForReminder() }
-        collectState(viewModel.lesson) { render(it) }
+        collectState(viewModel.lesson) { render(it, isRestored = rendered == null && savedInstanceState != null) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -107,18 +108,34 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
             else -> super.onOptionsItemSelected(item)
         }
 
-    private fun render(lesson: LessonState) {
+    private fun render(
+        lesson: LessonState,
+        isRestored: Boolean,
+    ) {
         val previous = rendered
         rendered = lesson
         val end = lesson.end
         binding.board.render =
-            boardRenderOf(lesson.board, lesson.input, highlightRegional = false, highlightNumber = true).copy(highlighted = lesson.marked)
+            boardRenderOf(lesson.board, lesson.input, highlightRegional = false, highlightNumber = true).copy(marks = lesson.marks)
+        if (!isRestored) moveMarks(lesson, previous)
         when {
-            end == null -> renderTask(lesson, isNew = previous?.task != lesson.task, isReplied = previous?.replyCount != lesson.replyCount)
+            end == null -> renderTask(lesson, isReplied = previous?.replyCount != lesson.replyCount)
             end == LessonEnd.SOLVED && isJustSolved(previous) && userSettings.animationsEnabled -> celebrate { showEnd(end) }
             else -> showEnd(end)
         }
         if (previous?.end != end) invalidateOptionsMenu()
+    }
+
+    /** The marks of a new task enter. An answer that leads back to its cell lets them breathe again. */
+    private fun moveMarks(
+        lesson: LessonState,
+        previous: LessonState?,
+    ) {
+        if (lesson.marks != previous?.marks) {
+            binding.board.enterMarks(before = null)
+        } else if (lesson.replyCount != previous?.replyCount) {
+            binding.board.enterMarks(before = lesson.marks)
+        }
     }
 
     /** False when a rotation or a return to the app shows the end again. */
@@ -126,7 +143,6 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
 
     private fun renderTask(
         lesson: LessonState,
-        isNew: Boolean,
         isReplied: Boolean,
     ) {
         binding.toolbarLayout.setSubtitle(getString(R.string.lesson_progress, lesson.task.ordinal + 1, LessonTask.entries.size))
@@ -145,10 +161,6 @@ class HowToPlayActivity : AbsFloatingScrollActivity() {
         digitButtons.forEachIndexed { index, button ->
             button.isSelected = lesson.input.selection == Selection.Digit(index + 1)
             button.isEnabled = index + 1 !in completedDigits
-        }
-        val target = lesson.task.cells.singleOrNull()
-        if (isNew && target != null && userSettings.animationsEnabled) {
-            binding.board.animateCells(listOf(listOf(target)), CellAnimation.PULSE)
         }
     }
 

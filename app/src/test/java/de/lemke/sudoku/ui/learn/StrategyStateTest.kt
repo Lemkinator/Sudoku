@@ -16,18 +16,45 @@
 
 package de.lemke.sudoku.ui.learn
 
+import de.lemke.sudoku.R
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 
 class StrategyStateTest : ShouldSpec(
     {
-        should("stay on the first and on the last scene") {
+        should("tell what to look for before the scenes") {
             val first = StrategyState(StrategyPage.POINTING)
-            val last = first.forward().forward().forward()
 
-            first.back() shouldBe first
-            last.sceneNumber shouldBe 4
-            last.forward() shouldBe last
+            first.stepCount shouldBe 5
+            first.text shouldBe R.string.strategy_pointing_look
+            first.sceneIndex shouldBe 1
+            first.forward() shouldBe StrategyState(StrategyPage.POINTING, stepIndex = 1)
+            first.forward()?.text shouldBe R.string.strategy_pointing_area
+            first.forward()?.sceneIndex shouldBe 0
+        }
+
+        should("show the area or the chain first where no scene gives a reason") {
+            StrategyState(StrategyPage.FULL_HOUSE).sceneIndex shouldBe 0
+            StrategyState(StrategyPage.LINKS).sceneIndex shouldBe 3
+        }
+
+        should("lead from the last step to the next page") {
+            val last = StrategyState(StrategyPage.POINTING, stepIndex = 4)
+
+            last.isLast shouldBe true
+            last.forward() shouldBe StrategyState(StrategyPage.CLAIMING)
+            last.back() shouldBe StrategyState(StrategyPage.POINTING, stepIndex = 3)
+        }
+
+        should("lead from the first step to the first step of the page before") {
+            StrategyState(StrategyPage.POINTING).back() shouldBe StrategyState(StrategyPage.NAKED_SINGLE)
+        }
+
+        should("end before the first page and after the last one") {
+            val lastPage = StrategyPage.entries.last()
+
+            StrategyState(StrategyPage.FULL_HOUSE).back() shouldBe null
+            StrategyState(lastPage, stepIndex = lastPage.example.scenes.size).forward() shouldBe null
         }
     },
 )
