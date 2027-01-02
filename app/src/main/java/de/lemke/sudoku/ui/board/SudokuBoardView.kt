@@ -52,6 +52,8 @@ private const val HALF = 0.5f
 private const val NO_CELL = -1
 private const val MAX_ALPHA = 255
 
+private val CellOrigin.typeface: Typeface get() = if (this == CellOrigin.HINT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+
 class SudokuBoardView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -66,8 +68,7 @@ class SudokuBoardView @JvmOverloads constructor(
         val chars: CharArray,
         val digits: IntArray,
         val marks: List<NoteMark>,
-        val slots: List<Box>,
-        val textSize: Float,
+        val grid: NoteGrid,
     )
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -87,11 +88,13 @@ class SudokuBoardView @JvmOverloads constructor(
     private val animationInterpolator = AccelerateDecelerateInterpolator()
     private var cellPeaks = FloatArray(0)
     private var valueSizes = FloatArray(0)
+    private var valueBoxes: List<Box> = emptyList()
     private var noteLayouts: Array<NoteLayout?> = emptyArray()
     private var restingCells: Picture? = null
 
     private val colors = BoardColors(context)
     private val markPainter = MarkPainter(colors)
+    private val glyphOutlines = GlyphOutlines()
 
     private val toneColors: Map<CellTone, Int> =
         mapOf(
@@ -396,28 +399,51 @@ class SudokuBoardView @JvmOverloads constructor(
         if (render == null || geometry == null) {
             noteLayouts = emptyArray()
             valueSizes = FloatArray(0)
+            valueBoxes = emptyList()
             return
         }
         val board = render.board
         valueSizes = FloatArray(board.size.cellCount) { valueTextSize(geometry.cellBox(it).width) }
+        valueBoxes =
+            board.cells.mapIndexed { index, cell ->
+                cell.value?.let { value ->
+                    val outline = glyphOutlines.of(value.toSudokuDigitChar(), cell.origin.typeface)
+                    geometry.valueBox(index, outline.map { it.scaledBy(valueSizes[index]) })
+                } ?: geometry.cellBox(index)
+            }
         noteLayouts =
             Array(board.size.cellCount) { index ->
-                val digits = render.notesOf(index).digits
-                if (digits.isEmpty() || board[index].value != null) {
+                if (render.notesOf(index).digits.isEmpty() || board[index].value != null) {
                     null
                 } else {
-                    val content = geometry.noteBox(index)
-                    val count = digits.size
-                    val isBig = render.hasBigNotes(index)
-                    NoteLayout(
-                        chars = CharArray(count) { digits[it].toSudokuDigitChar() },
-                        digits = digits.toIntArray(),
-                        marks = digits.map { render.markOf(index, it) },
-                        slots = noteSlots(content, count, if (isBig) bigNoteGridSide(count) else noteGridSide(count)),
-                        textSize = if (isBig) bigNoteTextSize(content, count) else noteTextSize(content, count, valueSizes[index]),
-                    )
+                    noteLayoutOf(geometry, render, index)
                 }
             }
+    }
+
+    private fun noteLayoutOf(
+        geometry: BoardGeometry,
+        render: BoardRender,
+        index: Int,
+    ): NoteLayout {
+        val digits = render.notesOf(index).digits
+        val chars = CharArray(digits.size) { digits[it].toSudokuDigitChar() }
+        val marks = digits.map { render.markOf(index, it) }
+        val content = geometry.contentBox(index)
+        val isBig = render.hasBigNotes(index)
+        return NoteLayout(
+            chars = chars,
+            digits = digits.toIntArray(),
+            marks = marks,
+            grid =
+                geometry.noteGrid(
+                    index = index,
+                    // Any note turns bold while its digit is selected.
+                    notes = marks.mapIndexed { at, mark -> NoteInk(glyphOutlines.of(chars[at], Typeface.DEFAULT_BOLD), mark.ink()) },
+                    side = if (isBig) bigNoteGridSide(digits.size) else noteGridSide(digits.size),
+                    textSize = if (isBig) bigNoteTextSize(content, digits.size) else noteTextSize(content, digits.size, valueSizes[index]),
+                ),
+        )
     }
 
     private fun recordCells(
@@ -439,7 +465,7 @@ class SudokuBoardView @JvmOverloads constructor(
         for (index in 0 until cellCount) drawTone(canvas, geometry, render.toneOf(index), index)
         drawLines(canvas, geometry)
         for (index in 0 until cellCount) {
-            drawValue(canvas, geometry, render, index)
+            drawValue(canvas, render, index)
             drawNotes(canvas, render, index)
         }
         render.ringed?.let { drawRing(canvas, geometry, render, it) }
@@ -480,17 +506,16 @@ class SudokuBoardView @JvmOverloads constructor(
 
     private fun drawValue(
         canvas: Canvas,
-        geometry: BoardGeometry,
         render: BoardRender,
         index: Int,
     ) {
         val cell = render.board[index]
         val value = cell.value ?: return
-        val content = geometry.contentBox(index)
+        val box = valueBoxes[index]
         val peak = cellPeaks[index]
         val style = animationStyleOf(index)?.takeUnless { it.scalesCell }
         valuePaint.textSize = valueSizes[index]
-        valuePaint.typeface = if (cell.origin == CellOrigin.HINT) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
+        valuePaint.typeface = cell.origin.typeface
         valuePaint.color =
             if (cell.error) {
                 colors.errorDigit
@@ -504,12 +529,12 @@ class SudokuBoardView @JvmOverloads constructor(
         canvas.withSave {
             if (style != null && peak > 0f) {
                 val scale = 1f + (style.scale - 1f) * peak
-                rotate(style.rotationDegrees * peak, content.centerX, content.centerY)
-                scale(scale, scale, content.centerX, content.centerY)
+                rotate(style.rotationDegrees * peak, box.centerX, box.centerY)
+                scale(scale, scale, box.centerX, box.centerY)
                 valuePaint.alpha = (MAX_ALPHA * (1f - (1f - style.alpha) * peak)).toInt()
             }
             valueChar[0] = value.toSudokuDigitChar()
-            drawCentered(this, valueChar, 0, valuePaint, content)
+            drawCentered(this, valueChar, 0, valuePaint, box)
         }
     }
 
@@ -540,7 +565,7 @@ class SudokuBoardView @JvmOverloads constructor(
             fillPaint.color = colors.board
             drawRect(cellRect, fillPaint)
             drawTone(this, geometry, render.toneOf(index), index)
-            drawValue(this, geometry, render, index)
+            drawValue(this, render, index)
             drawNotes(this, render, index)
             if (index == render.ringed) drawRing(this, geometry, render, index)
         }
@@ -552,8 +577,8 @@ class SudokuBoardView @JvmOverloads constructor(
         index: Int,
     ) {
         val layout = noteLayouts[index] ?: return
-        notePaint.textSize = layout.textSize
-        layout.slots.forEachIndexed { slot, box ->
+        notePaint.textSize = layout.grid.textSize
+        layout.grid.slots.forEachIndexed { slot, box ->
             val mark = layout.marks[slot]
             val emphasized = render.isEmphasizedNote(layout.digits[slot])
             val bold = emphasized || mark.ruledOut || mark.spot != NoteSpot.NONE
@@ -583,7 +608,7 @@ class SudokuBoardView @JvmOverloads constructor(
         box: Box,
     ) {
         paint.getFontMetrics(fontMetrics)
-        canvas.drawText(chars, at, 1, box.centerX, box.centerY - (fontMetrics.ascent + fontMetrics.descent) * HALF, paint)
+        canvas.drawText(chars, at, 1, box.centerX, box.centerY + fontMetrics.centeredBaseline, paint)
     }
 
     private fun animationStyleOf(index: Int): CellAnimation? {

@@ -17,7 +17,10 @@
 package de.lemke.sudoku.ui.board
 
 import de.lemke.sudoku.domain.model.SudokuSize
+import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import kotlin.math.sqrt
 
 private const val CELL_PADDING = 0.06f
@@ -26,8 +29,7 @@ private const val BOX_LINE_DP = 2f
 private const val BORDER_DP = 2f
 private const val RING_DP = 3f
 private const val RING_SHARE = 0.07f
-private val NO_INSET = Box(0f, 0f, 0f, 0f)
-private val CORNER_CELL_FACTOR = 1f - 1f / sqrt(2f)
+private const val CLEARANCE_SHARE = 0.02f
 
 data class BoardMetrics(
     val side: Float,
@@ -63,9 +65,15 @@ class BoardGeometry(
 ) {
     val cornerRadius = minOf(metrics.cornerRadius, metrics.side / 2)
 
-    val cornerCells: List<Int> = (0 until size.cellCount).filter { cornerInsets(it) != NO_INSET }
-
     private val outerCells = setOf(0, size.value - 1, size.cellCount - size.value, size.cellCount - 1)
+
+    /** The cells that lose a part of their box to the rounded corner. */
+    val cornerCells: Set<Int> =
+        (0 until size.cellCount)
+            .filter { index ->
+                val box = cellBox(index)
+                listOf(box.left, box.right).any { x -> listOf(box.top, box.bottom).any { y -> overhang(index, x, y) > 0f } }
+            }.toSet()
 
     fun edge(i: Int): Float = (i * metrics.side / size.value).roundToInt().toFloat()
 
@@ -75,39 +83,48 @@ class BoardGeometry(
         return Box(edge(col), edge(row), edge(col + 1), edge(row + 1))
     }
 
-    fun cornerInsets(index: Int): Box {
-        val box = cellBox(index)
-        val last = size.value - 1
-        val alongLeftRight = maxOf(arcInset(box.top), arcInset(metrics.side - box.bottom))
-        val alongTopBottom = maxOf(arcInset(box.left), arcInset(metrics.side - box.right))
-        return Box(
-            left = if (index % size.value == 0) alongLeftRight else 0f,
-            top = if (index / size.value == 0) alongTopBottom else 0f,
-            right = if (index % size.value == last) alongLeftRight else 0f,
-            bottom = if (index / size.value == last) alongTopBottom else 0f,
-        )
-    }
-
     fun contentBox(index: Int): Box {
         val box = cellBox(index)
         val padding = CELL_PADDING * box.width
-        val insets = cornerInsets(index)
-        return box.inset(padding + insets.left, padding + insets.top, padding + insets.right, padding + insets.bottom)
+        return box.inset(padding, padding, padding, padding)
     }
 
-    /** Like [contentBox], but clear of the selection ring, which follows the rounded corner of a corner cell. */
-    fun noteBox(index: Int): Box {
-        val content = contentBox(index)
-        if (index !in outerCells) return content
-        val edge = metrics.border + ringWidth(index)
-        val clearance = edge + (cornerRadius - edge).coerceAtLeast(0f) * CORNER_CELL_FACTOR
-        return Box(
-            left = maxOf(content.left, clearance),
-            top = maxOf(content.top, clearance),
-            right = minOf(content.right, metrics.side - clearance),
-            bottom = minOf(content.bottom, metrics.side - clearance),
-        )
+    /**
+     * The box whose center a number with this [outline] takes: the one of its cell. If the rounded corner or the ring along it would
+     * touch the number, the box moves to the middle of the board as far as it must, but never over the edge of the cell.
+     */
+    fun valueBox(
+        index: Int,
+        outline: List<InkDot>,
+    ): Box {
+        val box = cellBox(index)
+        if (index !in cornerCells) return box
+        val (towardsX, towardsY) = inward(index)
+        val needed = outline.maxOf { overhang(index, box.centerX + it.x, box.centerY + it.y, it.radius) }
+        val room = box.width / 2 - outline.maxOf { maxOf(it.x * towardsX, it.y * towardsY) + it.radius }
+        val shift = minOf(needed, room)
+        return box.inset(shift * towardsX, shift * towardsY, -shift * towardsX, -shift * towardsY)
     }
+
+    /** The content box at a [share] of its size, in the corner of the cell that is next to the middle of the board. */
+    fun contentBox(
+        index: Int,
+        share: Float,
+    ): Box {
+        val content = contentBox(index)
+        val (towardsX, towardsY) = inward(index)
+        val cutX = (1 - share) * content.width * towardsX
+        val cutY = (1 - share) * content.height * towardsY
+        return content.inset(maxOf(cutX, 0f), maxOf(cutY, 0f), maxOf(-cutX, 0f), maxOf(-cutY, 0f))
+    }
+
+    /** Whether [outline], drawn around a point, stays clear of the rounded corner and of the ring that follows it. */
+    fun isClear(
+        index: Int,
+        centerX: Float,
+        centerY: Float,
+        outline: List<InkDot>,
+    ): Boolean = outline.all { overhang(index, centerX + it.x, centerY + it.y, it.radius) == 0f }
 
     fun ringWidth(index: Int): Float = minOf(RING_SHARE * cellBox(index).width, metrics.ring)
 
@@ -138,19 +155,29 @@ class BoardGeometry(
         y: Float,
     ): Boolean = x >= 0f && y >= 0f && x < metrics.side && y < metrics.side
 
-    private fun arcInset(distanceFromCorner: Float): Float =
-        when {
-            distanceFromCorner <= 0f -> {
-                cornerRadius * CORNER_CELL_FACTOR
-            }
+    /** The directions from the cell to the middle of the board, each 1, -1 or 0. */
+    private fun inward(index: Int): Pair<Float, Float> {
+        val box = cellBox(index)
+        return sign(metrics.side / 2 - box.centerX) to sign(metrics.side / 2 - box.centerY)
+    }
 
-            distanceFromCorner < cornerRadius -> {
-                val remaining = cornerRadius - distanceFromCorner
-                cornerRadius - sqrt(cornerRadius * cornerRadius - remaining * remaining)
-            }
+    /** How far a dot must move to the middle, by the same way in both directions, until the rounded corner leaves it clear. */
+    private fun overhang(
+        index: Int,
+        x: Float,
+        y: Float,
+        radius: Float = 0f,
+    ): Float {
+        val reach = (clearRadius(index) - radius).coerceAtLeast(0f)
+        val dx = abs(x - x.coerceIn(cornerRadius, metrics.side - cornerRadius))
+        val dy = abs(y - y.coerceIn(cornerRadius, metrics.side - cornerRadius))
+        if (dx == 0f || dy == 0f || hypot(dx, dy) <= reach) return 0f
+        val difference = dx - dy
+        return (dx + dy - sqrt((2 * reach * reach - difference * difference).coerceAtLeast(0f))) / 2
+    }
 
-            else -> {
-                0f
-            }
-        }
+    private fun clearRadius(index: Int): Float {
+        val ring = if (index in outerCells) ringWidth(index) else 0f
+        return cornerRadius - metrics.border - ring - CLEARANCE_SHARE * cellBox(index).width
+    }
 }

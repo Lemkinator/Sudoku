@@ -16,16 +16,22 @@
 
 package de.lemke.sudoku.ui.board
 
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.floats.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
 
 private const val TOLERANCE = 1e-3f
 private val content = Box(6f, 6f, 94f, 94f)
 
-private fun Float.shouldBeNear(expected: Float) =
-    withClue("expected $expected but was $this") { (abs(this - expected) <= TOLERANCE) shouldBe true }
+private fun Float.shouldBeWithin(
+    expected: Float,
+    tolerance: Float,
+) = withClue("expected $expected but was $this") { (abs(this - expected) <= tolerance) shouldBe true }
+
+private fun Float.shouldBeNear(expected: Float) = shouldBeWithin(expected, TOLERANCE)
 
 private fun Box.shouldBeNear(expected: Box) {
     left.shouldBeNear(expected.left)
@@ -33,6 +39,16 @@ private fun Box.shouldBeNear(expected: Box) {
     right.shouldBeNear(expected.right)
     bottom.shouldBeNear(expected.bottom)
 }
+
+private val digit = listOf(-0.27f, 0.27f).flatMap { x -> listOf(-0.355f, 0.355f).map { y -> InkDot(x, y) } }
+private val spot = listOf(InkDot(0f, 0f, 0.48f))
+
+private fun phone(size: SudokuSize) = BoardGeometry(size, BoardMetrics.of(945f, 68.25f, density = 2.625f))
+
+private fun notes(
+    count: Int,
+    mark: List<InkDot> = emptyList(),
+) = List(count) { NoteInk(digit, mark) }
 
 class NoteLayoutTest : ShouldSpec(
     {
@@ -83,6 +99,59 @@ class NoteLayoutTest : ShouldSpec(
             noteSlots(content, 1, bigNoteGridSide(1)).single().shouldBeNear(content)
             bigNoteTextSize(content, 1).shouldBeNear(61.6f)
             bigNoteTextSize(content, 2).shouldBeNear(30.8f)
+        }
+
+        should("keep the grid of any other cell at the edge of the board") {
+            val board = phone(SudokuSize.NINE)
+            val grid = board.noteGrid(1, notes(9), side = 3, textSize = 21.56f)
+
+            grid.slots shouldBe noteSlots(board.contentBox(1), 9)
+            grid.textSize shouldBe 21.56f
+        }
+
+        should("keep the grid of a corner cell whose notes are clear of the arc") {
+            val board = phone(SudokuSize.NINE)
+            val grid = board.noteGrid(80, notes(5), side = 3, textSize = 21.56f)
+
+            grid.slots shouldBe noteSlots(board.contentBox(80), 5)
+            grid.textSize shouldBe 21.56f
+        }
+
+        should("move the slots of a corner cell together and keep the size of the digits") {
+            val grid = phone(SudokuSize.NINE).noteGrid(0, notes(9), side = 3, textSize = 21.56f)
+
+            grid.textSize shouldBe 21.56f
+            grid.slots[0].width.shouldBeWithin(24.694f, 0.02f)
+            grid.slots[8].right.shouldBeNear(98.7f)
+            grid.slots[8].bottom.shouldBeNear(98.7f)
+        }
+
+        should("move the slots closer together for a spot around the digits") {
+            val board = phone(SudokuSize.NINE)
+            val plain = board.noteGrid(0, notes(2), side = 2, textSize = 32.34f)
+            val marked = board.noteGrid(0, notes(2, spot), side = 2, textSize = 32.34f)
+
+            plain.slots[0].width.shouldBeWithin(38.902f, 0.02f)
+            marked.slots[0].width.shouldBeWithin(37.233f, 0.02f)
+            marked.textSize shouldBe 32.34f
+        }
+
+        should("shrink the digits only where their slots get too small for them") {
+            val grid = phone(SudokuSize.SIXTEEN).noteGrid(0, notes(16), side = 4, textSize = 9.086f)
+
+            grid.textSize shouldBeLessThan 9.086f
+            grid.textSize.shouldBeWithin(0.9f * grid.slots[0].width, 0.001f)
+            grid.slots[0].width.shouldBeWithin(7.45f, 0.02f)
+        }
+
+        should("know what the marks of a note cover") {
+            NoteMark.PLAIN.ink() shouldBe emptyList()
+            NoteMark(NoteSpot.FILLED, ruledOut = false, pale = false).ink() shouldBe listOf(InkDot(0f, 0f, 0.48f))
+            NoteMark(NoteSpot.OUTLINED, ruledOut = false, pale = false).ink() shouldBe listOf(InkDot(0f, 0f, 0.48f))
+            NoteMark(NoteSpot.NONE, ruledOut = true, pale = false).ink() shouldBe
+                listOf(InkDot(-0.4f, -0.4f, 0.04f), InkDot(0.4f, 0.4f, 0.04f))
+            NoteMark(NoteSpot.FILLED, ruledOut = true, pale = false).ink() shouldBe
+                listOf(InkDot(0f, 0f, 0.48f), InkDot(-0.33f, -0.33f, 0.04f), InkDot(0.33f, 0.33f, 0.04f))
         }
 
         should("have no slots and no text for zero notes") {

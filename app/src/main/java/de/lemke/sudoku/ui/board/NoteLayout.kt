@@ -23,7 +23,20 @@ import kotlin.math.sqrt
 private const val VALUE_TEXT_RATIO = 0.62f
 private const val NOTE_SLOT_RATIO = 0.7f
 private const val NOTE_VALUE_RATIO = 0.6f
+private const val MAX_NOTE_SLOT_RATIO = 0.9f
 private const val MIN_NOTE_GRID_SIDE = 2
+private const val SEARCH_STEPS = 12
+
+/** What one note draws: the outline of its [digit] for a text size of 1 and its [mark] for a slot width of 1. */
+class NoteInk(
+    val digit: List<InkDot>,
+    val mark: List<InkDot>,
+)
+
+class NoteGrid(
+    val slots: List<Box>,
+    val textSize: Float,
+)
 
 fun noteGridSide(count: Int): Int = if (count == 0) 0 else ceil(sqrt(count.toDouble())).toInt().coerceAtLeast(MIN_NOTE_GRID_SIDE)
 
@@ -61,6 +74,38 @@ fun noteSlots(
         val slotTop = top + index / side * slot
         Box(slotLeft, slotTop, slotLeft + slot, slotTop + slot)
     }
+}
+
+/**
+ * The grid for [notes] in a cell. At a rounded corner that would cut a note, the slots move together towards the middle of the board.
+ * The digits keep [textSize] as long as the slots have room for it.
+ */
+fun BoardGeometry.noteGrid(
+    index: Int,
+    notes: List<NoteInk>,
+    side: Int,
+    textSize: Float,
+): NoteGrid {
+    fun gridAt(share: Float): NoteGrid {
+        val slots = noteSlots(contentBox(index, share), notes.size, side)
+        return NoteGrid(slots, min(textSize, MAX_NOTE_SLOT_RATIO * slots.first().width))
+    }
+
+    fun NoteGrid.isClear() =
+        slots.zip(notes).all { (slot, note) ->
+            val ink = note.digit.map { it.scaledBy(this.textSize) } + note.mark.map { it.scaledBy(slot.width) }
+            isClear(index, slot.centerX, slot.centerY, ink)
+        }
+
+    val full = gridAt(1f)
+    if (index !in cornerCells || full.isClear()) return full
+    var clear = 0f
+    var cut = 1f
+    repeat(SEARCH_STEPS) {
+        val share = (clear + cut) / 2
+        if (gridAt(share).isClear()) clear = share else cut = share
+    }
+    return gridAt(clear)
 }
 
 private fun slotSide(

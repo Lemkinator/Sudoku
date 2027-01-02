@@ -36,13 +36,19 @@ private fun geometry(
     cornerRadius: Float,
 ) = BoardGeometry(size, BoardMetrics(side, cornerRadius, thinLine = 1f, boxLine = 2f, border = 2f, ring = 3f))
 
+private fun outline(
+    halfWidth: Float,
+    halfHeight: Float,
+) = listOf(-halfWidth, halfWidth).flatMap { x -> listOf(-halfHeight, halfHeight).map { y -> InkDot(x, y) } }
+
 class BoardGeometryTest : ShouldSpec(
     {
         val g9 = geometry(SudokuSize.NINE, 900f, 78f)
         val g1000 = geometry(SudokuSize.NINE, 1000f, 78f)
         val g16 = geometry(SudokuSize.SIXTEEN, 1152f, 78f)
         val g4 = geometry(SudokuSize.FOUR, 200f, 78f)
-        val phone16 = BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics.of(945f, 68.25f, density = 2.625f))
+        val phone9 = BoardGeometry(SudokuSize.NINE, BoardMetrics.of(945f, 68.25f, density = 2.625f))
+        val large16 = BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics(1600f, 130f, thinLine = 0f, boxLine = 0f, border = 0f, ring = 0f))
         val square4 = geometry(SudokuSize.FOUR, 4f, 0f)
 
         should("9x9 edges of a 1000 px board") { (0..3).map(g1000::edge) shouldBe listOf(0f, 111f, 222f, 333f) }
@@ -54,52 +60,81 @@ class BoardGeometryTest : ShouldSpec(
             g1000.cellBox(10) shouldBe Box(111f, 111f, 222f, 222f)
         }
 
-        should("9x9 corner cell content") { g9.contentBox(0).shouldBeCloseTo(Box(28.845f, 28.845f, 94f, 94f)) }
+        should("the center of a 9x9 corner number equals the center of its row and column") {
+            val digit = outline(halfWidth = 18f, halfHeight = 23f)
 
-        should("9x9 top-right corner cell content") { g9.contentBox(8).shouldBeCloseTo(Box(806f, 28.845f, 871.155f, 94f)) }
-
-        should("9x9 bottom-left corner cell content") { g9.contentBox(72).shouldBeCloseTo(Box(28.845f, 806f, 94f, 871.155f)) }
-
-        should("9x9 corner cell insets sit on both outer sides") {
-            g9.cornerInsets(0).shouldBeCloseTo(Box(22.845f, 22.845f, 0f, 0f))
-            g9.cornerInsets(80).shouldBeCloseTo(Box(0f, 0f, 22.845f, 22.845f))
+            listOf(0 to 4, 8 to 4, 72 to 76, 80 to 76).forEach { (corner, sameRow) ->
+                phone9.valueBox(corner, digit).centerY shouldBe phone9.valueBox(sameRow, digit).centerY
+            }
+            listOf(0 to 36, 8 to 44, 72 to 36, 80 to 44).forEach { (corner, sameColumn) ->
+                phone9.valueBox(corner, digit).centerX shouldBe phone9.valueBox(sameColumn, digit).centerX
+            }
         }
 
-        should("9x9 cell 1 has no inset") { g9.cornerInsets(1) shouldBe Box(0f, 0f, 0f, 0f) }
+        should("a number that the arc would touch moves by the same way in both directions until it is clear") {
+            val digit = outline(halfWidth = 30f, halfHeight = 30f)
 
-        should("9x9 corner cells are the four corners") { g9.cornerCells shouldBe listOf(0, 8, 72, 80) }
-
-        should("16x16 arc neighbor gets a top inset") { g16.contentBox(1).top.toDouble() shouldBe (4.551 plusOrMinus TOLERANCE) }
-
-        should("16x16 arc neighbor insets only its outer side") {
-            g16.cornerInsets(1).shouldBeCloseTo(Box(0f, 0.231f, 0f, 0f))
-            g16.cornerInsets(16).shouldBeCloseTo(Box(0.231f, 0f, 0f, 0f))
+            large16.valueBox(0, digit).shouldBeCloseTo(Box(19.4903f, 19.4903f, 119.4903f, 119.4903f))
+            large16.valueBox(15, digit).shouldBeCloseTo(Box(1480.5097f, 19.4903f, 1580.5097f, 119.4903f))
+            large16.valueBox(240, digit).shouldBeCloseTo(Box(19.4903f, 1480.5097f, 119.4903f, 1580.5097f))
+            large16.valueBox(255, digit).shouldBeCloseTo(Box(1480.5097f, 1480.5097f, 1580.5097f, 1580.5097f))
         }
+
+        should("only the part of a number next to the arc counts") {
+            val withoutThatPart = outline(halfWidth = 30f, halfHeight = 30f).filterNot { it.x < 0f && it.y < 0f }
+
+            large16.valueBox(0, withoutThatPart) shouldBe Box(0f, 0f, 100f, 100f)
+        }
+
+        should("a number never leaves its cell to get clear of the arc") {
+            val digit = outline(halfWidth = 35f, halfHeight = 30f)
+
+            large16.valueBox(0, digit).shouldBeCloseTo(Box(15f, 15f, 115f, 115f))
+        }
+
+        should("a number beside a corner cell stays in the middle") {
+            large16.valueBox(1, outline(halfWidth = 30f, halfHeight = 30f)) shouldBe Box(100f, 0f, 200f, 100f)
+            large16.valueBox(17, outline(halfWidth = 30f, halfHeight = 30f)) shouldBe Box(100f, 100f, 200f, 200f)
+        }
+
+        should("the content box has the same padding in every cell") {
+            g9.contentBox(0).shouldBeCloseTo(Box(6f, 6f, 94f, 94f))
+            g9.contentBox(80).shouldBeCloseTo(Box(806f, 806f, 894f, 894f))
+        }
+
+        should("a smaller content box stays in the corner of the cell next to the middle") {
+            g9.contentBox(0, share = 0.5f).shouldBeCloseTo(Box(50f, 50f, 94f, 94f))
+            g9.contentBox(8, share = 0.5f).shouldBeCloseTo(Box(806f, 50f, 850f, 94f))
+            g9.contentBox(72, share = 0.5f).shouldBeCloseTo(Box(50f, 806f, 94f, 850f))
+            g9.contentBox(80, share = 0.5f).shouldBeCloseTo(Box(806f, 806f, 850f, 850f))
+        }
+
+        should("the radius of a dot takes room too") {
+            g9.isClear(0, 30f, 30f, listOf(InkDot(0f, 0f, radius = 3f))) shouldBe true
+            g9.isClear(0, 30f, 30f, listOf(InkDot(0f, 0f, radius = 4f))) shouldBe false
+        }
+
+        should("the ring takes room in a corner cell only") {
+            val dot = listOf(InkDot(0f, 0f))
+
+            g16.isClear(0, 73f, 5f, dot) shouldBe false
+            g16.isClear(1, 73f, 5f, dot) shouldBe true
+        }
+
+        should("9x9 corner cells are the four corners") { g9.cornerCells shouldBe setOf(0, 8, 72, 80) }
 
         should("16x16 cell 17 has padding only") { g16.contentBox(17).shouldBeCloseTo(Box(76.32f, 76.32f, 139.68f, 139.68f)) }
 
         should("16x16 arc cells are the corners and their neighbors") {
-            g16.cornerCells.toSet() shouldBe setOf(0, 1, 16, 14, 15, 31, 224, 240, 241, 239, 254, 255)
+            g16.cornerCells shouldBe setOf(0, 1, 16, 14, 15, 31, 224, 240, 241, 239, 254, 255)
         }
 
-        should("4x4 arc neighbors on every board side get an inset") {
-            g4.cornerInsets(1).shouldBeCloseTo(Box(0f, 5.199f, 0f, 0f))
-            g4.cornerInsets(2).shouldBeCloseTo(Box(0f, 5.199f, 0f, 0f))
-            g4.cornerInsets(4).shouldBeCloseTo(Box(5.199f, 0f, 0f, 0f))
-            g4.cornerInsets(11).shouldBeCloseTo(Box(0f, 0f, 5.199f, 0f))
-            g4.cornerInsets(14).shouldBeCloseTo(Box(0f, 0f, 0f, 5.199f))
+        should("4x4 arc cells are all but the middle ones") {
+            g4.cornerCells shouldBe setOf(0, 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15)
         }
-
-        should("4x4 cells away from the corners have no inset") {
-            g4.cornerCells.toSet() shouldBe setOf(0, 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15)
-        }
-
-        should("4x4 corner cell content") { g4.contentBox(0).shouldBeCloseTo(Box(25.845f, 25.845f, 47f, 47f)) }
-
-        should("4x4 arc neighbor content") { g4.contentBox(1).shouldBeCloseTo(Box(53f, 8.199f, 97f, 47f)) }
 
         should("a board without rounded corners has padding only") {
-            square4.cornerCells shouldBe emptyList()
+            square4.cornerCells shouldBe emptySet()
             square4.contentBox(0).shouldBeCloseTo(Box(0.06f, 0.06f, 0.94f, 0.94f))
         }
 
@@ -130,15 +165,6 @@ class BoardGeometryTest : ShouldSpec(
         }
 
         should("a tap on the corner of a square board hits the corner cell") { square4.indexAt(0f, 0f) shouldBe 0 }
-
-        should("16x16 corner notes start inside the ring that follows the arc") {
-            phone16.noteBox(0).shouldBeCloseTo(Box(26.446f, 26.446f, 55.46f, 55.46f))
-            phone16.noteBox(255).shouldBeCloseTo(Box(889.54f, 889.54f, 918.554f, 918.554f))
-        }
-
-        should("notes away from the corner cells fill the content box") {
-            listOf(1, 16, 17).map(phone16::noteBox) shouldBe listOf(1, 16, 17).map(phone16::contentBox)
-        }
 
         should("round line weights to whole pixels") {
             BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe

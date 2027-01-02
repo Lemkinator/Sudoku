@@ -25,6 +25,21 @@ private const val STROKE_WIDTH = 0.08f
 private const val STRIKE_REACH = 0.4f
 private const val STRIKE_REACH_IN_SPOT = 0.33f
 
+/** What the marks of a note cover, for a slot width of 1. */
+internal fun NoteMark.ink(): List<InkDot> {
+    val spotInk =
+        when (spot) {
+            NoteSpot.NONE -> emptyList()
+            NoteSpot.FILLED -> listOf(InkDot(0f, 0f, SPOT_RADIUS))
+            NoteSpot.OUTLINED -> listOf(InkDot(0f, 0f, OUTLINE_RADIUS + STROKE_WIDTH / 2))
+        }
+    if (!ruledOut) return spotInk
+    val reach = strikeReach(spot)
+    return spotInk + listOf(InkDot(-reach, -reach, STROKE_WIDTH / 2), InkDot(reach, reach, STROKE_WIDTH / 2))
+}
+
+private fun strikeReach(spot: NoteSpot): Float = if (spot == NoteSpot.FILLED) STRIKE_REACH_IN_SPOT else STRIKE_REACH
+
 /** Draws the marks of a note into its slot: the spot goes below the digit, the strike above it. */
 internal class MarkPainter(private val colors: BoardColors) {
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -65,9 +80,8 @@ internal class MarkPainter(private val colors: BoardColors) {
         spot: NoteSpot,
         slot: Box,
     ) {
-        val isOnFill = spot == NoteSpot.FILLED
-        val reach = slot.width * if (isOnFill) STRIKE_REACH_IN_SPOT else STRIKE_REACH
-        strokePaint.color = if (isOnFill) colors.board else colors.player
+        val reach = slot.width * strikeReach(spot)
+        strokePaint.color = if (spot == NoteSpot.FILLED) colors.board else colors.player
         strokePaint.strokeWidth = STROKE_WIDTH * slot.width
         canvas.drawLine(slot.centerX - reach, slot.centerY - reach, slot.centerX + reach, slot.centerY + reach, strokePaint)
     }

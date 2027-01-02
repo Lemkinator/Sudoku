@@ -499,7 +499,7 @@ class SudokuBoardViewTest {
         down: Float,
     ): Int {
         view.render = render
-        val box = noteSlots(checkNotNull(view.geometry).noteBox(index), render.notesOf(index).count)[slot]
+        val box = noteSlots(checkNotNull(view.geometry).contentBox(index), render.notesOf(index).count)[slot]
         return draw().getPixel((box.centerX + right * box.width).toInt(), (box.centerY + down * box.width).toInt())
     }
 
@@ -586,6 +586,53 @@ class SudokuBoardViewTest {
             inkOf(size, CellOrigin.PLAYER) shouldBe given
             withClue(size) { inkOf(size, CellOrigin.HINT) shouldBeLessThan given * 9 / 10 }
         }
+    }
+
+    @Test
+    fun `a digit of a corner cell stands on the line of its row and column`() {
+        val board = testSudoku(SudokuSize.NINE).board
+
+        for (digit in 1..SudokuSize.NINE.value) {
+            val filled =
+                listOf(0, 1, 8, 9, 17, 63, 71, 72, 73, 80).fold(board) { filled, index ->
+                    filled.with(index, Cell(digit, value = digit, origin = CellOrigin.PLAYER))
+                }
+            val bitmap = draw(filled)
+            val color = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+
+            fun ink(index: Int): Rect {
+                val cell = view.geometry.shouldNotBeNull().cellBox(index)
+                return bitmap.inkBounds(color, cell.left, cell.top, cell.right, cell.bottom)
+            }
+            withClue(digit) {
+                listOf(0 to 9, 8 to 17, 72 to 63, 80 to 71).forEach { (corner, sameColumn) ->
+                    ink(corner).left shouldBe ink(sameColumn).left
+                    ink(corner).right shouldBe ink(sameColumn).right
+                }
+                listOf(0 to 1, 72 to 73).forEach { (corner, sameRow) ->
+                    ink(corner).top shouldBe ink(sameRow).top
+                    ink(corner).bottom shouldBe ink(sameRow).bottom
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a note of a corner cell has the size of any other note`() {
+        val player = context.getColor(commonutilsR.color.commonutils_primary_text_icon_color)
+        val board = testSudoku(SudokuSize.NINE).board
+        val cells = listOf(0, 8, 40, 72, 80)
+        val bitmap = draw(cells.fold(board) { noted, index -> noted.with(index, Cell(board[index].solution, notes = NoteMask.of(5))) })
+
+        val (width, height) =
+            cells
+                .map { index ->
+                    val cell = view.geometry.shouldNotBeNull().cellBox(index)
+                    bitmap.inkBounds(player, cell.left, cell.top, cell.right, cell.bottom)
+                }.let { bounds -> bounds.map { it.width() } to bounds.map { it.height() } }
+
+        width.max() - width.min() shouldBeLessThan 3
+        height.max() - height.min() shouldBeLessThan 3
     }
 
     /** The pixels that the digit of the second cell in the second row covers when it comes from [origin]. */
