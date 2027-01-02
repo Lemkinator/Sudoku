@@ -364,7 +364,7 @@ class SudokuBoardViewTest {
 
             fun colorInside(distance: Int) = bitmap.getPixel(abs(corner.first - distance), abs(corner.second - distance))
             colorInside(2) shouldBe Color.TRANSPARENT
-            colorInside(25) shouldBe context.getColor(R.color.board_ring)
+            colorInside(13) shouldBe context.getColor(R.color.board_ring)
         }
     }
 

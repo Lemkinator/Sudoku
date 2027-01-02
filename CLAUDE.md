@@ -139,10 +139,12 @@ digits into the empty cells without notes, in normal games only, and counts each
 hint the same way. The domain holds no timer and no listener; `SudokuViewModel` owns the ticker and every move.
 
 **Board UI:** `ui/board/` draws the whole board in one `SudokuBoardView` (a Canvas view): `BoardGeometry` holds the cell edges and the
-corner insets that the 26 dp board arc forces, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
+board arc, `NoteLayout` the adaptive note grid (2x2, 3x3, 4x4 by note count), `BoardRender` the
 tone of each cell, `BoardColors` one solid color per board role (light and night values), and `BoardAccessibilityHelper` one TalkBack
 entry per cell, in the words of `BoardDescriber`. A One UI color palette gives the accented roles (given digit, ring, peers, same number) its hue at their own tone, so
 contrast stays. Hint digits have normal weight, given and player digits are bold, so a hint never differs in color only.
+The arc has 26 dp and at most half a cell, so a digit stands in the middle of its cell, in a corner cell too. On 9x9 and 16x16 the
+notes of a corner cell are smaller and further in (`BoardGeometry.noteBox`).
 A ring marks the selected cell, whose fill is the plain board color; the ring of a wrong number has the text color.
 `BoardMarks` explains a `HintStep` on top of the board (`marksOf`): the area, the notes that prove the step on a filled or an outlined
 spot, the notes that go with a line, and pale the notes that the player lacks. On 16x16 a marked cell shows only its marked notes, large.

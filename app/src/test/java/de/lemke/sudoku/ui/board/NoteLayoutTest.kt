@@ -16,10 +16,14 @@
 
 package de.lemke.sudoku.ui.board
 
+import de.lemke.sudoku.domain.model.SudokuSize
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.floats.shouldBeGreaterThanOrEqual
+import io.kotest.matchers.floats.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 import kotlin.math.abs
+import kotlin.math.hypot
 
 private const val TOLERANCE = 1e-3f
 private val content = Box(6f, 6f, 94f, 94f)
@@ -33,6 +37,50 @@ private fun Box.shouldBeNear(expected: Box) {
     right.shouldBeNear(expected.right)
     bottom.shouldBeNear(expected.bottom)
 }
+
+/** Whether a dot of a corner cell stays clear of the border line, of the arc and of the ring that follows it. */
+private fun BoardGeometry.shouldShowClear(
+    index: Int,
+    x: Float,
+    y: Float,
+    radius: Float = 0f,
+) {
+    val cell = cellBox(index)
+    val ring = ringWidth(index)
+    val edge = metrics.border + ring
+    val fromSide = minOf(x, metrics.side - x)
+    val fromTop = minOf(y, metrics.side - y)
+    withClue("$size, side ${metrics.side}, cell $index, dot at $x, $y with radius $radius") {
+        fromSide - radius shouldBeGreaterThanOrEqual edge
+        fromTop - radius shouldBeGreaterThanOrEqual edge
+        x - radius shouldBeGreaterThanOrEqual cell.left + ring
+        y - radius shouldBeGreaterThanOrEqual cell.top + ring
+        x + radius shouldBeLessThanOrEqual cell.right - ring
+        y + radius shouldBeLessThanOrEqual cell.bottom - ring
+        if (fromSide < cornerRadius && fromTop < cornerRadius) {
+            hypot(cornerRadius - fromSide, cornerRadius - fromTop) + radius shouldBeLessThanOrEqual cornerRadius - edge
+        }
+    }
+}
+
+/** The corners of a bold digit of [textSize] around the middle of [box]. */
+private fun BoardGeometry.shouldShowDigitClear(
+    index: Int,
+    box: Box,
+    textSize: Float,
+) {
+    for (x in listOf(-0.28f, 0.28f)) {
+        for (y in listOf(-0.36f, 0.36f)) shouldShowClear(index, box.centerX + x * textSize, box.centerY + y * textSize)
+    }
+}
+
+private fun board(
+    size: SudokuSize,
+    side: Float,
+) = BoardGeometry(size, BoardMetrics.of(side, 26f, density = 1f))
+
+private val BoardGeometry.corners: List<Int>
+    get() = listOf(0, size.value - 1, size.cellCount - size.value, size.cellCount - 1)
 
 class NoteLayoutTest : ShouldSpec(
     {
@@ -83,6 +131,48 @@ class NoteLayoutTest : ShouldSpec(
             noteSlots(content, 1, bigNoteGridSide(1)).single().shouldBeNear(content)
             bigNoteTextSize(content, 1).shouldBeNear(61.6f)
             bigNoteTextSize(content, 2).shouldBeNear(30.8f)
+        }
+
+        should("keep the number of a corner cell clear") {
+            val boards =
+                listOf(150f, 340f, 800f).flatMap { listOf(board(SudokuSize.FOUR, it), board(SudokuSize.NINE, it)) } +
+                    listOf(340f, 800f).map { board(SudokuSize.SIXTEEN, it) }
+            for (board in boards) {
+                for (index in board.corners) {
+                    val cell = board.cellBox(index)
+                    board.shouldShowDigitClear(index, cell, valueTextSize(cell.width))
+                }
+            }
+        }
+
+        should("keep plain and marked notes of a corner cell clear") {
+            val boards =
+                listOf(150f, 340f, 800f).map { board(SudokuSize.NINE, it) } +
+                    listOf(340f, 800f).map { board(SudokuSize.SIXTEEN, it) }
+            for (board in boards) {
+                for (index in board.corners) {
+                    val box = board.noteBox(index)
+                    val count = board.size.value
+                    val textSize = noteTextSize(box, count, valueTextSize(board.cellBox(index).width))
+                    for (slot in noteSlots(box, count)) {
+                        val reach = 0.4f * slot.width
+                        board.shouldShowDigitClear(index, slot, textSize)
+                        board.shouldShowClear(index, slot.centerX, slot.centerY, radius = 0.48f * slot.width)
+                        board.shouldShowClear(index, slot.centerX - reach, slot.centerY - reach, radius = 0.04f * slot.width)
+                        board.shouldShowClear(index, slot.centerX + reach, slot.centerY + reach, radius = 0.04f * slot.width)
+                    }
+                }
+            }
+        }
+
+        should("keep the plain notes of a 4x4 corner cell clear") {
+            for (board in listOf(340f, 800f).map { board(SudokuSize.FOUR, it) }) {
+                for (index in board.corners) {
+                    val box = board.noteBox(index)
+                    val textSize = noteTextSize(box, 4, valueTextSize(board.cellBox(index).width))
+                    for (slot in noteSlots(box, 4)) board.shouldShowDigitClear(index, slot, textSize)
+                }
+            }
         }
 
         should("have no slots and no text for zero notes") {

@@ -18,7 +18,6 @@ package de.lemke.sudoku.ui.board
 
 import de.lemke.sudoku.domain.model.SudokuSize
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 private const val CELL_PADDING = 0.06f
 private const val THIN_LINE_DP = 1f
@@ -26,8 +25,19 @@ private const val BOX_LINE_DP = 2f
 private const val BORDER_DP = 2f
 private const val RING_DP = 3f
 private const val RING_SHARE = 0.07f
-private val NO_INSET = Box(0f, 0f, 0f, 0f)
-private val CORNER_CELL_FACTOR = 1f - 1f / sqrt(2f)
+
+/** A number in the middle of a corner cell stays whole inside an arc of at most half its cell. */
+private const val CORNER_RADIUS_IN_CELLS = 0.5f
+private const val CORNER_NOTE_SHARE = 0.75f
+private const val CORNER_NOTE_MOVE = 0.1f
+
+/** Whether notes in the middle of a corner cell reach into the rounded corner. */
+private val SudokuSize.hasTightCorners: Boolean
+    get() =
+        when (this) {
+            SudokuSize.FOUR -> false
+            SudokuSize.NINE, SudokuSize.SIXTEEN -> true
+        }
 
 data class BoardMetrics(
     val side: Float,
@@ -61,9 +71,7 @@ class BoardGeometry(
     val size: SudokuSize,
     val metrics: BoardMetrics,
 ) {
-    val cornerRadius = minOf(metrics.cornerRadius, metrics.side / 2)
-
-    val cornerCells: List<Int> = (0 until size.cellCount).filter { cornerInsets(it) != NO_INSET }
+    val cornerRadius = minOf(metrics.cornerRadius, CORNER_RADIUS_IN_CELLS * metrics.side / size.value)
 
     private val outerCells = setOf(0, size.value - 1, size.cellCount - size.value, size.cellCount - 1)
 
@@ -75,38 +83,21 @@ class BoardGeometry(
         return Box(edge(col), edge(row), edge(col + 1), edge(row + 1))
     }
 
-    fun cornerInsets(index: Int): Box {
-        val box = cellBox(index)
-        val last = size.value - 1
-        val alongLeftRight = maxOf(arcInset(box.top), arcInset(metrics.side - box.bottom))
-        val alongTopBottom = maxOf(arcInset(box.left), arcInset(metrics.side - box.right))
-        return Box(
-            left = if (index % size.value == 0) alongLeftRight else 0f,
-            top = if (index / size.value == 0) alongTopBottom else 0f,
-            right = if (index % size.value == last) alongLeftRight else 0f,
-            bottom = if (index / size.value == last) alongTopBottom else 0f,
-        )
-    }
-
     fun contentBox(index: Int): Box {
         val box = cellBox(index)
         val padding = CELL_PADDING * box.width
-        val insets = cornerInsets(index)
-        return box.inset(padding + insets.left, padding + insets.top, padding + insets.right, padding + insets.bottom)
+        return box.inset(padding, padding, padding, padding)
     }
 
-    /** Like [contentBox], but clear of the selection ring, which follows the rounded corner of a corner cell. */
+    /** Like [contentBox]. In a corner cell of a tight board it is smaller and further in, clear of the rounded corner. */
     fun noteBox(index: Int): Box {
         val content = contentBox(index)
-        if (index !in outerCells) return content
-        val edge = metrics.border + ringWidth(index)
-        val clearance = edge + (cornerRadius - edge).coerceAtLeast(0f) * CORNER_CELL_FACTOR
-        return Box(
-            left = maxOf(content.left, clearance),
-            top = maxOf(content.top, clearance),
-            right = minOf(content.right, metrics.side - clearance),
-            bottom = minOf(content.bottom, metrics.side - clearance),
-        )
+        if (!size.hasTightCorners || index !in outerCells) return content
+        val cut = (1 - CORNER_NOTE_SHARE) * content.width / 2
+        val move = CORNER_NOTE_MOVE * cellBox(index).width
+        val x = if (index % size.value == 0) move else -move
+        val y = if (index < size.value) move else -move
+        return content.inset(cut + x, cut + y, cut - x, cut - y)
     }
 
     fun ringWidth(index: Int): Float = minOf(RING_SHARE * cellBox(index).width, metrics.ring)
@@ -137,20 +128,4 @@ class BoardGeometry(
         x: Float,
         y: Float,
     ): Boolean = x >= 0f && y >= 0f && x < metrics.side && y < metrics.side
-
-    private fun arcInset(distanceFromCorner: Float): Float =
-        when {
-            distanceFromCorner <= 0f -> {
-                cornerRadius * CORNER_CELL_FACTOR
-            }
-
-            distanceFromCorner < cornerRadius -> {
-                val remaining = cornerRadius - distanceFromCorner
-                cornerRadius - sqrt(cornerRadius * cornerRadius - remaining * remaining)
-            }
-
-            else -> {
-                0f
-            }
-        }
 }

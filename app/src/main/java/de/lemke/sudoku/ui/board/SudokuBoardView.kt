@@ -255,7 +255,6 @@ class SudokuBoardView @JvmOverloads constructor(
         rebuildGeometry()
         rebuildCellLayouts()
         restingCells = null
-        invalidateOutline()
     }
 
     override fun dispatchHoverEvent(event: MotionEvent): Boolean =
@@ -365,11 +364,13 @@ class SudokuBoardView @JvmOverloads constructor(
         val side = min(width, height).toFloat()
         if (board == null || side <= 0f) {
             geometry = null
+            invalidateOutline()
             return
         }
         val metrics = BoardMetrics.of(side, cornerRadiusPx(), resources.displayMetrics.density)
         val rebuilt = BoardGeometry(board.size, metrics)
         geometry = rebuilt
+        invalidateOutline()
         boardPath.rewind()
         boardPath.addRoundRect(0f, 0f, side, side, rebuilt.cornerRadius, rebuilt.cornerRadius, Path.Direction.CW)
         innerBoardPath.rewind()

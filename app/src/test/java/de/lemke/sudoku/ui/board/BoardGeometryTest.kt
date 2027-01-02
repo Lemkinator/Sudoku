@@ -42,7 +42,6 @@ class BoardGeometryTest : ShouldSpec(
         val g1000 = geometry(SudokuSize.NINE, 1000f, 78f)
         val g16 = geometry(SudokuSize.SIXTEEN, 1152f, 78f)
         val g4 = geometry(SudokuSize.FOUR, 200f, 78f)
-        val phone16 = BoardGeometry(SudokuSize.SIXTEEN, BoardMetrics.of(945f, 68.25f, density = 2.625f))
         val square4 = geometry(SudokuSize.FOUR, 4f, 0f)
 
         should("9x9 edges of a 1000 px board") { (0..3).map(g1000::edge) shouldBe listOf(0f, 111f, 222f, 333f) }
@@ -54,53 +53,33 @@ class BoardGeometryTest : ShouldSpec(
             g1000.cellBox(10) shouldBe Box(111f, 111f, 222f, 222f)
         }
 
-        should("9x9 corner cell content") { g9.contentBox(0).shouldBeCloseTo(Box(28.845f, 28.845f, 94f, 94f)) }
-
-        should("9x9 top-right corner cell content") { g9.contentBox(8).shouldBeCloseTo(Box(806f, 28.845f, 871.155f, 94f)) }
-
-        should("9x9 bottom-left corner cell content") { g9.contentBox(72).shouldBeCloseTo(Box(28.845f, 806f, 94f, 871.155f)) }
-
-        should("9x9 corner cell insets sit on both outer sides") {
-            g9.cornerInsets(0).shouldBeCloseTo(Box(22.845f, 22.845f, 0f, 0f))
-            g9.cornerInsets(80).shouldBeCloseTo(Box(0f, 0f, 22.845f, 22.845f))
+        should("round a board by half a cell at most") {
+            listOf(g4, g9, g16).map { it.cornerRadius } shouldBe listOf(25f, 50f, 36f)
+            geometry(SudokuSize.NINE, 9000f, 78f).cornerRadius shouldBe 78f
         }
 
-        should("9x9 cell 1 has no inset") { g9.cornerInsets(1) shouldBe Box(0f, 0f, 0f, 0f) }
-
-        should("9x9 corner cells are the four corners") { g9.cornerCells shouldBe listOf(0, 8, 72, 80) }
-
-        should("16x16 arc neighbor gets a top inset") { g16.contentBox(1).top.toDouble() shouldBe (4.551 plusOrMinus TOLERANCE) }
-
-        should("16x16 arc neighbor insets only its outer side") {
-            g16.cornerInsets(1).shouldBeCloseTo(Box(0f, 0.231f, 0f, 0f))
-            g16.cornerInsets(16).shouldBeCloseTo(Box(0.231f, 0f, 0f, 0f))
+        should("the content box has the same padding in every cell") {
+            g9.contentBox(0).shouldBeCloseTo(Box(6f, 6f, 94f, 94f))
+            g9.contentBox(80).shouldBeCloseTo(Box(806f, 806f, 894f, 894f))
         }
 
-        should("16x16 cell 17 has padding only") { g16.contentBox(17).shouldBeCloseTo(Box(76.32f, 76.32f, 139.68f, 139.68f)) }
-
-        should("16x16 arc cells are the corners and their neighbors") {
-            g16.cornerCells.toSet() shouldBe setOf(0, 1, 16, 14, 15, 31, 224, 240, 241, 239, 254, 255)
+        should("notes of a 9x9 corner cell are smaller and further in") {
+            g9.noteBox(0).shouldBeCloseTo(Box(27f, 27f, 93f, 93f))
+            g9.noteBox(8).shouldBeCloseTo(Box(807f, 27f, 873f, 93f))
+            g9.noteBox(72).shouldBeCloseTo(Box(27f, 807f, 93f, 873f))
+            g9.noteBox(80).shouldBeCloseTo(Box(807f, 807f, 873f, 873f))
         }
 
-        should("4x4 arc neighbors on every board side get an inset") {
-            g4.cornerInsets(1).shouldBeCloseTo(Box(0f, 5.199f, 0f, 0f))
-            g4.cornerInsets(2).shouldBeCloseTo(Box(0f, 5.199f, 0f, 0f))
-            g4.cornerInsets(4).shouldBeCloseTo(Box(5.199f, 0f, 0f, 0f))
-            g4.cornerInsets(11).shouldBeCloseTo(Box(0f, 0f, 5.199f, 0f))
-            g4.cornerInsets(14).shouldBeCloseTo(Box(0f, 0f, 0f, 5.199f))
+        should("notes of a 16x16 corner cell are smaller and further in") {
+            g16.noteBox(0).shouldBeCloseTo(Box(19.44f, 19.44f, 66.96f, 66.96f))
         }
 
-        should("4x4 cells away from the corners have no inset") {
-            g4.cornerCells.toSet() shouldBe setOf(0, 1, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15)
+        should("notes of any other cell fill the content box") {
+            listOf(1, 9, 40).map(g9::noteBox) shouldBe listOf(1, 9, 40).map(g9::contentBox)
         }
 
-        should("4x4 corner cell content") { g4.contentBox(0).shouldBeCloseTo(Box(25.845f, 25.845f, 47f, 47f)) }
-
-        should("4x4 arc neighbor content") { g4.contentBox(1).shouldBeCloseTo(Box(53f, 8.199f, 97f, 47f)) }
-
-        should("a board without rounded corners has padding only") {
-            square4.cornerCells shouldBe emptyList()
-            square4.contentBox(0).shouldBeCloseTo(Box(0.06f, 0.06f, 0.94f, 0.94f))
+        should("notes of a 4x4 corner cell fill the content box") {
+            listOf(0, 3, 12, 15).map(g4::noteBox) shouldBe listOf(0, 3, 12, 15).map(g4::contentBox)
         }
 
         should("a tap in the cut corner hits nothing") { g9.contains(5f, 5f) shouldBe false }
@@ -130,15 +109,6 @@ class BoardGeometryTest : ShouldSpec(
         }
 
         should("a tap on the corner of a square board hits the corner cell") { square4.indexAt(0f, 0f) shouldBe 0 }
-
-        should("16x16 corner notes start inside the ring that follows the arc") {
-            phone16.noteBox(0).shouldBeCloseTo(Box(26.446f, 26.446f, 55.46f, 55.46f))
-            phone16.noteBox(255).shouldBeCloseTo(Box(889.54f, 889.54f, 918.554f, 918.554f))
-        }
-
-        should("notes away from the corner cells fill the content box") {
-            listOf(1, 16, 17).map(phone16::noteBox) shouldBe listOf(1, 16, 17).map(phone16::contentBox)
-        }
 
         should("round line weights to whole pixels") {
             BoardMetrics.of(900f, 78f, density = 2.625f) shouldBe
