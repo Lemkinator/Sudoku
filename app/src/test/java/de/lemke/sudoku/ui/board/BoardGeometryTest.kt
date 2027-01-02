@@ -92,6 +92,8 @@ class BoardGeometryTest : ShouldSpec(
             large16.valueBox(0, digit).shouldBeCloseTo(Box(15f, 15f, 115f, 115f))
         }
 
+        should("a character without an outline stays in the middle") { large16.valueBox(0, emptyList()) shouldBe Box(0f, 0f, 100f, 100f) }
+
         should("a number beside a corner cell stays in the middle") {
             large16.valueBox(1, outline(halfWidth = 30f, halfHeight = 30f)) shouldBe Box(100f, 0f, 200f, 100f)
             large16.valueBox(17, outline(halfWidth = 30f, halfHeight = 30f)) shouldBe Box(100f, 100f, 200f, 200f)

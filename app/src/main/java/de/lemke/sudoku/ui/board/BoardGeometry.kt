@@ -100,9 +100,9 @@ class BoardGeometry(
         val box = cellBox(index)
         if (index !in cornerCells) return box
         val (towardsX, towardsY) = inward(index)
-        val needed = outline.maxOf { overhang(index, box.centerX + it.x, box.centerY + it.y, it.radius) }
-        val room = box.width / 2 - outline.maxOf { maxOf(it.x * towardsX, it.y * towardsY) + it.radius }
-        val shift = minOf(needed, room)
+        val needed = outline.fold(0f) { most, dot -> maxOf(most, overhang(index, box.centerX + dot.x, box.centerY + dot.y, dot.radius)) }
+        val innerHalf = outline.fold(0f) { most, dot -> maxOf(most, maxOf(dot.x * towardsX, dot.y * towardsY) + dot.radius) }
+        val shift = minOf(needed, box.width / 2 - innerHalf)
         return box.inset(shift * towardsX, shift * towardsY, -shift * towardsX, -shift * towardsY)
     }
 

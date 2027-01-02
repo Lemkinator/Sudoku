@@ -406,10 +406,13 @@ class SudokuBoardView @JvmOverloads constructor(
         valueSizes = FloatArray(board.size.cellCount) { valueTextSize(geometry.cellBox(it).width) }
         valueBoxes =
             board.cells.mapIndexed { index, cell ->
-                cell.value?.let { value ->
+                val value = cell.value
+                if (value == null) {
+                    geometry.cellBox(index)
+                } else {
                     val outline = glyphOutlines.of(value.toSudokuDigitChar(), cell.origin.typeface)
                     geometry.valueBox(index, outline.map { it.scaledBy(valueSizes[index]) })
-                } ?: geometry.cellBox(index)
+                }
             }
         noteLayouts =
             Array(board.size.cellCount) { index ->
