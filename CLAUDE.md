@@ -177,7 +177,8 @@ next. Both change the page in place, so Back always returns to the list. `Strate
 the boards are empty.
 The board is passive, so its one TalkBack text names the
 cells of the scene (`Example.cellsOf`). A new step scrolls its text into view, with the board where both fit. A recreated page
-keeps its distance to the text of its step until the reader scrolls or goes on. Only if neither the text nor the tip showed, it scrolls to the text.
+keeps its distance to the text of its step until the reader scrolls or goes on. Only if neither the text nor a note below it showed, it scrolls to the text.
+A rotation from landscape to upright shows the board with the text where both fit.
 Every `Technique` has exactly one page. A page of the group `ONE_SOLUTION` says that its strategy proves nothing on a puzzle with several solutions.
 The last row of the list opens `StrategyNamesActivity`: other names of the explained strategies (`StrategyName`), each with the way to its page, and
 the names of strategies that the engine does not know (`strategy_names_only_list`), without one.

@@ -200,6 +200,27 @@ class StrategyActivityTest {
     }
 
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a page recreated before the engine has found the step shows the board at rest`() {
+        val engine = StandardTestDispatcher()
+        testDispatchers.default.redirectTo(engine)
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.recreate()
+            scenario.onActivity { activity ->
+                activity.label shouldBe "Look for"
+                activity.binding.board.render
+                    .shouldBeNull()
+
+                engine.scheduler.advanceUntilIdle()
+                activity.settle()
+
+                activity.binding.board.render shouldBe StrategyPage.POINTING.example.render(1)
+                activity.marksMove().shouldBeFalse()
+            }
+        }
+    }
+
+    @Test
     fun `each step is announced once`() =
         launch(StrategyPage.POINTING) { scenario ->
             var changes = 0
@@ -282,8 +303,11 @@ class StrategyActivityTest {
     @Config(qualifiers = "w360dp-h640dp-port-hdpi")
     fun `a rotation keeps the step text in view`() = shouldShowTheStepAfter { RuntimeEnvironment.setQualifiers("w640dp-h360dp-land") }
 
-    /** Recreates the page in the same layout at [scrollTo] and returns the scroll positions before and after. */
-    private fun ActivityScenario<StrategyActivity>.recreateAt(scrollTo: StrategyActivity.() -> Int): Pair<Int, Int> {
+    /** Recreates the page at [scrollTo], in the same layout without other [qualifiers]. Returns the scroll positions around it. */
+    private fun ActivityScenario<StrategyActivity>.recreateAt(
+        qualifiers: String = "+night",
+        scrollTo: StrategyActivity.() -> Int,
+    ): Pair<Int, Int> {
         var before = 0
         var after = 0
         onActivity { activity ->
@@ -291,7 +315,7 @@ class StrategyActivityTest {
             activity.binding.pageScroll.scrollTo(0, activity.scrollTo())
             before = activity.binding.pageScroll.scrollY
         }
-        RuntimeEnvironment.setQualifiers("+night")
+        RuntimeEnvironment.setQualifiers(qualifiers)
         recreate()
         onActivity { activity ->
             activity.settle()
@@ -348,6 +372,55 @@ class StrategyActivityTest {
 
             before shouldBe 0
             after shouldBeGreaterThan 0
+            scenario.onActivity { it.shouldShowStepText() }
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `a change to dark mode leaves the reader at the note about one solution`() {
+        RuntimeEnvironment.setFontScale(2f)
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
+            val (before, after) = scenario.recreateAt { pageEnd }
+
+            before shouldBeGreaterThan 0
+            after shouldBe before
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h400dp-port-hdpi")
+    fun `a recreated page shows the text where only the top of the step was in view`() =
+        launch(StrategyPage.POINTING) { scenario ->
+            scenario.goOn(steps = 1)
+
+            scenario.recreateAt { topInPage(binding.step.root) - binding.pageScroll.height + 5 }
+
+            scenario.onActivity { it.shouldShowStepText() }
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `a rotation to upright shows the board with the text where both fit`() =
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
+            scenario.goOn(steps = 3)
+
+            val (before, _) = scenario.recreateAt("w411dp-h731dp-port") { pageEnd }
+
+            before shouldBeGreaterThan 0
+            scenario.onActivity { activity ->
+                activity.topInPage(activity.binding.board) shouldBeInRange activity.shownPart()
+                activity.shouldShowStepText()
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "w640dp-h360dp-land-hdpi")
+    fun `a rotation to upright keeps to the text where the board does not fit`() =
+        launch(StrategyPage.UNIQUE_RECTANGLE_1) { scenario ->
+            scenario.goOn(steps = 3)
+
+            scenario.recreateAt("w360dp-h400dp-port") { 0 }
+
             scenario.onActivity { it.shouldShowStepText() }
         }
 

@@ -58,10 +58,14 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     private var renderedBoard: StrategyBoard? = null
     private var distanceToText = 0
     private var keptScrollY = 0
+    private var hasBoardJoinedPage = false
     private val placeKeeper = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> keepPlace() }
 
     @Inject
     lateinit var userSettings: UserSettings
+
+    /** False where the board stands beside the page that scrolls. */
+    private val isBoardInPage: Boolean get() = binding.pageScroll in binding.board.ancestors
 
     override fun getLayout(): ToolbarLayout = binding.toolbarLayout
 
@@ -86,6 +90,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         binding.navigation.nextButton.setOnClickListener { if (!viewModel.onNext()) finishAfterTransition() }
         if (savedInstanceState != null) {
             distanceToText = savedInstanceState.getInt(KEY_DISTANCE_TO_TEXT)
+            hasBoardJoinedPage = isBoardInPage && !savedInstanceState.getBoolean(KEY_BOARD_IN_PAGE)
             binding.pageScroll.addOnLayoutChangeListener(placeKeeper)
         }
         collectState(viewModel.state) { render(it) }
@@ -97,6 +102,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_DISTANCE_TO_TEXT, binding.pageScroll.scrollY - binding.pageScroll.boundsOf(binding.step.text).top)
+        outState.putBoolean(KEY_BOARD_IN_PAGE, isBoardInPage)
     }
 
     private fun render(state: StrategyState) {
@@ -196,18 +202,22 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         }
     }
 
-    /** Scrolls to the text of the step, together with the board where both fit. */
-    private fun showStep() {
+    private fun showStep() = binding.pageScroll.smoothScrollTo(0, scrollToShow(boundsOfStep()))
+
+    /** The text of the step, together with the board where both fit. */
+    private fun boundsOfStep(): Rect {
         val scroll = binding.pageScroll
         val text = scroll.boundsOf(binding.step.text)
-        val both = Rect(text).apply { if (scroll in binding.board.ancestors) union(scroll.boundsOf(binding.board)) }
-        val shown = if (both.height() <= scroll.height) both else text
-        scroll.smoothScrollTo(0, scrollToShow(shown.top..shown.bottom, scroll.scrollY, scroll.height))
+        val both = Rect(text).apply { if (isBoardInPage) union(scroll.boundsOf(binding.board)) }
+        return if (both.height() <= scroll.height) both else text
     }
 
+    private fun scrollToShow(part: Rect): Int = scrollToShow(part.top..part.bottom, binding.pageScroll.scrollY, binding.pageScroll.height)
+
     /**
-     * Brings a recreated page back to its place: as far from the text as before, and with the text or the tip in view. The page gets its
-     * final height only with the insets, after its first layout. So this runs at each layout until the reader scrolls or goes on.
+     * Brings a recreated page back to its place: as far from the text as before, and with the text or a note below it in view. A board
+     * that stood beside the page and now belongs to it comes into view too, where it fits with the text. The page gets its final height
+     * only with the insets, after its first layout. So this runs at each layout until the reader scrolls or goes on.
      */
     private fun keepPlace() {
         val scroll = binding.pageScroll
@@ -217,8 +227,11 @@ class StrategyActivity : AbsFloatingScrollActivity() {
         }
         val text = scroll.boundsOf(binding.step.text)
         scroll.scrollTo(0, text.top + distanceToText)
-        if (!scroll.shows(text) && !scroll.shows(scroll.boundsOf(binding.step.tip))) {
-            scroll.scrollTo(0, scrollToShow(text.top..text.bottom, scroll.scrollY, scroll.height))
+        val step = boundsOfStep()
+        val readable = with(binding.step) { listOf(this.text, oneSolution, tip) }
+        when {
+            hasBoardJoinedPage && step != text -> scroll.scrollTo(0, scrollToShow(step))
+            readable.none { it.isVisible && scroll.shows(scroll.boundsOf(it)) } -> scroll.scrollTo(0, scrollToShow(text))
         }
         keptScrollY = scroll.scrollY
     }
@@ -242,6 +255,7 @@ class StrategyActivity : AbsFloatingScrollActivity() {
     companion object {
         const val KEY_PAGE = "page"
         private const val KEY_DISTANCE_TO_TEXT = "distanceToText"
+        private const val KEY_BOARD_IN_PAGE = "boardInPage"
     }
 }
 
